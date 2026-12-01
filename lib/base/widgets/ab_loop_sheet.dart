@@ -39,8 +39,9 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
     if (abLoop.b == null) {
       final start = abLoop.a ?? Duration.zero;
       final fallback = start + const Duration(seconds: 30);
-      abLoop.end.value =
-          duration > start ? (fallback < duration ? fallback : duration) : start;
+      abLoop.end.value = duration > start
+          ? (fallback < duration ? fallback : duration)
+          : start;
     }
   }
 
@@ -108,6 +109,11 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                         abLoop.setStart(audioHandler.getPosition());
                         tryVibrateLight();
                       },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        backgroundColor: textColor.withAlpha(12),
+                        side: BorderSide(color: textColor.withAlpha(90)),
+                      ),
                       child: Text(l10n.abSetA),
                     ),
                   ),
@@ -118,6 +124,11 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                         abLoop.setEnd(audioHandler.getPosition());
                         tryVibrateLight();
                       },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: textColor,
+                        backgroundColor: textColor.withAlpha(12),
+                        side: BorderSide(color: textColor.withAlpha(90)),
+                      ),
                       child: Text(l10n.abSetB),
                     ),
                   ),
@@ -163,6 +174,12 @@ class _AbLoopSheetState extends State<_AbLoopSheet> {
                   const Spacer(),
                   FilledButton(
                     onPressed: () => Navigator.pop(context),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: textColor.computeLuminance() > 0.5
+                          ? Colors.black.withAlpha(105)
+                          : Colors.white,
+                      foregroundColor: textColor,
+                    ),
                     child: Text(l10n.confirm),
                   ),
                 ],
@@ -222,8 +239,10 @@ class _Timeline extends StatelessWidget {
               return inset;
             }
             return inset +
-                (value.inMilliseconds / duration.inMilliseconds)
-                    .clamp(0.0, 1.0) *
+                (value.inMilliseconds / duration.inMilliseconds).clamp(
+                      0.0,
+                      1.0,
+                    ) *
                     trackWidth;
           }
 
@@ -232,9 +251,10 @@ class _Timeline extends StatelessWidget {
               return Duration.zero;
             }
             return Duration(
-              milliseconds: (((x - inset) / trackWidth).clamp(0.0, 1.0) *
-                      duration.inMilliseconds)
-                  .round(),
+              milliseconds:
+                  (((x - inset) / trackWidth).clamp(0.0, 1.0) *
+                          duration.inMilliseconds)
+                      .round(),
             );
           }
 
@@ -330,7 +350,9 @@ class _Timeline extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: color.computeLuminance() > 0.5
+                    ? Colors.black
+                    : Colors.white,
               ),
             ),
           ),

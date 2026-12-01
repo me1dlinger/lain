@@ -170,6 +170,8 @@ Future<void> showTrackTransitionDialog(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8,
                         ),
+                        textColor: color,
+                        iconColor: color,
                         titleTextStyle: optionStyle,
                         title: Text(switch (value) {
                           TrackTransitionMode.off => l10n.transitionOff,
@@ -197,8 +199,7 @@ Future<void> showTrackTransitionDialog(
                             const Spacer(),
                             DropdownButton<int>(
                               value: seconds,
-                              dropdownColor: colorManager
-                                  .getSpecificOpaqueBgColor(),
+                              dropdownColor: dropdownColor,
                               style: optionStyle,
                               iconEnabledColor: color,
                               underline: const SizedBox.shrink(),

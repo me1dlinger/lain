@@ -121,7 +121,8 @@ class _CommentPageViewState extends State<CommentPageView>
   bool get _hasPrevious => _page > 1;
 
   /// Whether a next page exists: the server says so, or it is already loaded.
-  bool get _hasNext => _current?.page.hasMore == true || _pages.containsKey(_page + 1);
+  bool get _hasNext =>
+      _current?.page.hasMore == true || _pages.containsKey(_page + 1);
 
   /// Whether the song the server matched is clearly not this track. Comments
   /// of another song are worse than none, so they are held back and the user
@@ -136,9 +137,10 @@ class _CommentPageViewState extends State<CommentPageView>
   /// Loose on purpose: punctuation, spacing and case differences between the
   /// local tags and the server's names must not count as a mismatch.
   static bool _titlesMatch(String a, String b) {
-    String norm(String value) => value
-        .toLowerCase()
-        .replaceAll(RegExp(r'[\s\p{P}\p{S}]+', unicode: true), '');
+    String norm(String value) => value.toLowerCase().replaceAll(
+      RegExp(r'[\s\p{P}\p{S}]+', unicode: true),
+      '',
+    );
     final x = norm(a);
     final y = norm(b);
     if (x.isEmpty || y.isEmpty) {
@@ -231,13 +233,19 @@ class _CommentPageViewState extends State<CommentPageView>
 
   /// The replies of one comment, fetched a floor page at a time. A null return
   /// means the floor could not be read; the tile then keeps what it has.
-  Future<CommentReplyResult?> _loadReplies(String songId, String commentId, String? time) async {
+  Future<CommentReplyResult?> _loadReplies(
+    String songId,
+    String commentId,
+    String? time,
+  ) async {
     final server = _server;
     if (server == null) {
       return null;
     }
     try {
-      return await CommentClient(server).fetchReplies(songId, commentId, time: time);
+      return await CommentClient(
+        server,
+      ).fetchReplies(songId, commentId, time: time);
     } on CommentFetchException {
       return null;
     }
@@ -252,7 +260,8 @@ class _CommentPageViewState extends State<CommentPageView>
       backgroundColor: colorManager.getSpecificOpaqueBgColor(),
       builder: (context) => _SongPickerSheet(
         server: _server!,
-        initialKeywords: '${getTitle(widget.currentSong)} ${getArtist(widget.currentSong)}',
+        initialKeywords:
+            '${getTitle(widget.currentSong)} ${getArtist(widget.currentSong)}',
       ),
     );
     if (picked != null) {
@@ -270,7 +279,6 @@ class _CommentPageViewState extends State<CommentPageView>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textColor = colorManager.getSpecificTextColor();
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -280,6 +288,10 @@ class _CommentPageViewState extends State<CommentPageView>
         offlineModeNotifier,
       ]),
       builder: (context, child) {
+        // The page has its own opaque surface; every piece of text must
+        // contrast with that surface, not with the player's current lyrics
+        // palette. Recompute it when the surface changes.
+        final textColor = _fgOnPage();
         return Scaffold(
           backgroundColor: colorManager.getSpecificOpaqueBgColor(),
           body: SafeArea(
@@ -425,10 +437,7 @@ class _CommentPageViewState extends State<CommentPageView>
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
             child: Text(
               l10n.commentChangeSong,
-              style: TextStyle(
-                fontSize: 12,
-                color: _fgOnPage().withAlpha(220),
-              ),
+              style: TextStyle(fontSize: 12, color: _fgOnPage().withAlpha(220)),
             ),
           ),
         ),
@@ -529,7 +538,9 @@ class _CommentPageViewState extends State<CommentPageView>
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: _CommentTile(
-            key: ValueKey('${_sort.index}_${_song?.id}_${_page}_${comment.commentId}'),
+            key: ValueKey(
+              '${_sort.index}_${_song?.id}_${_page}_${comment.commentId}',
+            ),
             comment: comment,
             fade: _fadeController,
             textColor: textColor,
@@ -578,11 +589,7 @@ class _CommentPageViewState extends State<CommentPageView>
       padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 8),
       child: Column(
         children: [
-          Icon(
-            Icons.forum_outlined,
-            size: 40,
-            color: textColor.withAlpha(90),
-          ),
+          Icon(Icons.forum_outlined, size: 40, color: textColor.withAlpha(90)),
           const SizedBox(height: 12),
           Text(
             title,
@@ -674,7 +681,10 @@ class _CommentPageViewState extends State<CommentPageView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _pagerButton(l10n.commentPagePrevious, _hasPrevious ? () => _goTo(_page - 1) : null),
+          _pagerButton(
+            l10n.commentPagePrevious,
+            _hasPrevious ? () => _goTo(_page - 1) : null,
+          ),
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -689,7 +699,10 @@ class _CommentPageViewState extends State<CommentPageView>
               style: TextStyle(fontSize: 12, color: fg.withAlpha(200)),
             ),
           ),
-          _pagerButton(l10n.commentPageNext, _hasNext ? () => _goTo(_page + 1) : null),
+          _pagerButton(
+            l10n.commentPageNext,
+            _hasNext ? () => _goTo(_page + 1) : null,
+          ),
         ],
       ),
     );
@@ -717,10 +730,7 @@ class _CommentPageViewState extends State<CommentPageView>
         onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 13, color: foreground),
-          ),
+          child: Text(label, style: TextStyle(fontSize: 13, color: foreground)),
         ),
       ),
     );
@@ -811,20 +821,14 @@ class _CommentTileState extends State<_CommentTile> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Avatar(
-                  url: comment.avatarUrl,
-                  size: 36,
-                  textColor: textColor,
-                ),
+                _Avatar(url: comment.avatarUrl, size: 36, textColor: textColor),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        comment.nick.isEmpty
-                            ? l10n.unknown
-                            : comment.nick,
+                        comment.nick.isEmpty ? l10n.unknown : comment.nick,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -893,14 +897,14 @@ class _CommentTileState extends State<_CommentTile> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
-                      expanded
-                          ? l10n.commentHideReplies
-                          : l10n.commentShowReplies(comment.replyCount),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _fgOnPage().withAlpha(220),
+                        expanded
+                            ? l10n.commentHideReplies
+                            : l10n.commentShowReplies(comment.replyCount),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _fgOnPage().withAlpha(220),
+                        ),
                       ),
-                    ),
                     ),
                   ),
               ],
@@ -982,9 +986,7 @@ class _CommentTileState extends State<_CommentTile> {
 
   /// `yyyy-MM-dd`, in local time: the server sends unix seconds.
   static String _formatDate(int seconds) {
-    final date = DateTime.fromMillisecondsSinceEpoch(
-      seconds * 1000,
-    ).toLocal();
+    final date = DateTime.fromMillisecondsSinceEpoch(seconds * 1000).toLocal();
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
@@ -1053,10 +1055,7 @@ class _SongPickerSheet extends StatefulWidget {
   /// What the search field starts with: the local track's title and artist.
   final String initialKeywords;
 
-  const _SongPickerSheet({
-    required this.server,
-    required this.initialKeywords,
-  });
+  const _SongPickerSheet({required this.server, required this.initialKeywords});
 
   @override
   State<_SongPickerSheet> createState() => _SongPickerSheetState();
@@ -1136,7 +1135,9 @@ class _SongPickerSheetState extends State<_SongPickerSheet> {
     final textColor = _fgOnPage();
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.7,
