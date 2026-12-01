@@ -2148,6 +2148,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ramp the volume in when playback starts and out when it pauses or the track changes.';
 
   @override
+  String get resumeOnSkip => 'Play after skipping while paused';
+
+  @override
+  String get resumeOnSkipDescription =>
+      'Start the new track automatically when switching previous or next while paused.';
+
+  @override
   String get queueCleared => 'Queue cleared';
 
   @override

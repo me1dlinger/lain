@@ -3768,6 +3768,8 @@ class MyAudioHandler extends BaseAudioHandler {
   Future<void> skipToNext({bool automatic = false}) async {
     if (playQueue.isEmpty) return;
 
+    final resume =
+        !automatic && resumeOnSkipNotifier.value && !isPlayingNotifier.value;
     _trackEndReason = automatic ? 'completed' : 'next';
     currentIndex = (currentIndex + 1) % playQueue.length;
     if (_hasAdvancedRecently()) {
@@ -3776,15 +3778,22 @@ class MyAudioHandler extends BaseAudioHandler {
       );
     }
     await load();
+    if (resume && !isPlayingNotifier.value) {
+      await play();
+    }
   }
 
   @override
   Future<void> skipToPrevious() async {
     if (playQueue.isEmpty) return;
 
+    final resume = resumeOnSkipNotifier.value && !isPlayingNotifier.value;
     _trackEndReason = 'previous';
     currentIndex = (currentIndex + playQueue.length - 1) % playQueue.length;
     await load();
+    if (resume && !isPlayingNotifier.value) {
+      await play();
+    }
   }
 
   @override

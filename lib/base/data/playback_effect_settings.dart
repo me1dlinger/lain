@@ -17,6 +17,10 @@ final playbackSpeedNotifier = ValueNotifier<double>(1.0);
 /// audible as a slope rather than a click.
 final audioFadeNotifier = ValueNotifier<bool>(true);
 
+/// Whether pressing previous/next while paused starts the new track instead
+/// of leaving it paused.
+final resumeOnSkipNotifier = ValueNotifier<bool>(false);
+
 /// Whether the phone keeps the server's now-playing entry up to date. Turning
 /// it off stops the periodic position reports but leaves the play count that
 /// is recorded when a song finishes.

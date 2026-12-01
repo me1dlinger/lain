@@ -302,6 +302,7 @@ class Setting {
     playbackSpeedNotifier.value =
         (json['playbackSpeed'] as num?)?.toDouble() ?? 1.0;
     audioFadeNotifier.value = json['audioFade'] as bool? ?? true;
+    resumeOnSkipNotifier.value = json['resumeOnSkip'] as bool? ?? false;
     gaplessPlaybackNotifier.value = json['gaplessPlayback'] as bool? ?? true;
     trackTransitionModeNotifier.value =
         TrackTransitionMode.values
@@ -522,6 +523,7 @@ class Setting {
         'replayGainMode': replayGainModeNotifier.value.name,
         'playbackSpeed': playbackSpeedNotifier.value,
         'audioFade': audioFadeNotifier.value,
+        'resumeOnSkip': resumeOnSkipNotifier.value,
         'gaplessPlayback': gaplessPlaybackNotifier.value,
         'trackTransitionMode': trackTransitionModeNotifier.value.name,
         'trackTransitionSeconds': trackTransitionSecondsNotifier.value,

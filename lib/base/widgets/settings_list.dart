@@ -597,6 +597,7 @@ class _SettingsListState extends State<SettingsList> {
           replayGainListTile(context, l10n),
           playbackSpeedListTile(context, l10n),
           gaplessListTile(l10n),
+          resumeOnSkipListTile(l10n),
           trackTransitionListTile(context, l10n),
           lyricsAlignmentListTile(context, l10n),
           lyricsRomajiListTile(l10n),
@@ -2508,6 +2509,29 @@ class _SettingsListState extends State<SettingsList> {
       TrackTransitionMode.fixed => l10n.transitionFixed,
       TrackTransitionMode.adaptive => l10n.transitionAdaptive,
     };
+  }
+
+  Widget resumeOnSkipListTile(AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(
+        Icons.play_circle_outline_rounded,
+        size: iconSize,
+        color: iconColor.value,
+      ),
+      title: Text(l10n.resumeOnSkip),
+      subtitle: Text(
+        l10n.resumeOnSkipDescription,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: SizedBox(
+        width: 50,
+        child: MySwitch(
+          valueNotifier: resumeOnSkipNotifier,
+          onToggleCallBack: () => setting.save(),
+        ),
+      ),
+    );
   }
 
   Widget trackTransitionListTile(BuildContext context, AppLocalizations l10n) {

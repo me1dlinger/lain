@@ -946,6 +946,8 @@
   "playbackSpeed": "Playback speed",
   "audioFade": "Fade in and out",
   "audioFadeDescription": "Ramp the volume in when playback starts and out when it pauses or the track changes.",
+  "resumeOnSkip": "Play after skipping while paused",
+  "resumeOnSkipDescription": "Start the new track automatically when switching previous or next while paused.",
   "queueCleared": "Queue cleared",
   "undo": "Undo",
   "scanNow": "Scan library now",

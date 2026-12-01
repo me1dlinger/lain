@@ -2108,6 +2108,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioFadeDescription => '开始播放时音量渐入，暂停或切歌时音量渐出。';
 
   @override
+  String get resumeOnSkip => '暂停时切歌自动播放';
+
+  @override
+  String get resumeOnSkipDescription => '暂停时切换上一首或下一首后，自动开始播放。';
+
+  @override
   String get queueCleared => '播放队列已清空';
 
   @override

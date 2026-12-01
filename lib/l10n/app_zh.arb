@@ -876,6 +876,8 @@
   "playbackSpeed": "播放速度",
   "audioFade": "淡入淡出",
   "audioFadeDescription": "开始播放时音量渐入，暂停或切歌时音量渐出。",
+  "resumeOnSkip": "暂停时切歌自动播放",
+  "resumeOnSkipDescription": "暂停时切换上一首或下一首后，自动开始播放。",
   "queueCleared": "播放队列已清空",
   "undo": "撤销",
   "scanNow": "立即扫描曲库",

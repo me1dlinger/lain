@@ -4148,6 +4148,18 @@ abstract class AppLocalizations {
   /// **'Ramp the volume in when playback starts and out when it pauses or the track changes.'**
   String get audioFadeDescription;
 
+  /// No description provided for @resumeOnSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Play after skipping while paused'**
+  String get resumeOnSkip;
+
+  /// No description provided for @resumeOnSkipDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the new track automatically when switching previous or next while paused.'**
+  String get resumeOnSkipDescription;
+
   /// No description provided for @queueCleared.
   ///
   /// In en, this message translates to:

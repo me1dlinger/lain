@@ -631,6 +631,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                   replayGainModeNotifier,
                   playbackSpeedNotifier,
                   gaplessPlaybackNotifier,
+                  resumeOnSkipNotifier,
                   trackTransitionModeNotifier,
                   trackTransitionSecondsNotifier,
                   playerCoverStyleNotifier,
@@ -687,6 +688,32 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                           }
                         },
                       ),
+                      if (currentSong != null) ...[
+                        ActionMenuTile(
+                          icon: Icons.people_outline_rounded,
+                          label: l10n.go2Artist,
+                          onTap: () {
+                            final pageContext = Navigator.of(
+                              sheetContext,
+                              rootNavigator: true,
+                            ).context;
+                            Navigator.pop(sheetContext);
+                            goToArtist(currentSong, pageContext);
+                          },
+                        ),
+                        ActionMenuTile(
+                          icon: Icons.album_outlined,
+                          label: l10n.go2Album,
+                          onTap: () {
+                            final pageContext = Navigator.of(
+                              sheetContext,
+                              rootNavigator: true,
+                            ).context;
+                            Navigator.pop(sheetContext);
+                            goToAlbum(currentSong, context: pageContext);
+                          },
+                        ),
+                      ],
                       ActionMenuTile(
                         icon: Icons.lyrics_outlined,
                         label: l10n.adjustLyrics,
@@ -797,6 +824,17 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                               setting.save();
                               tryVibrateLight();
                             },
+                          ),
+                        ),
+                      ),
+                      ActionMenuTile(
+                        icon: Icons.play_circle_outline_rounded,
+                        label: l10n.resumeOnSkip,
+                        trailing: SizedBox(
+                          width: 50,
+                          child: MySwitch(
+                            valueNotifier: resumeOnSkipNotifier,
+                            onToggleCallBack: setting.save,
                           ),
                         ),
                       ),
