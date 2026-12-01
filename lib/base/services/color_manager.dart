@@ -52,9 +52,8 @@ void leavePlayerPalette() {
 }
 
 void updateHoverFocusColor() {
-  if (!_mainPagePalette &&
-      ((displayLyricsPage && lyricsPageThemeNotifier.value == .vivid) ||
-          viewModeNotifier.value == .mini)) {
+  if ((_lyricsPagePalette && lyricsPageThemeNotifier.value == .vivid) ||
+      viewModeNotifier.value == .mini) {
     double r = currentCoverArtColor.r;
     double g = currentCoverArtColor.g;
     double b = currentCoverArtColor.b;
@@ -277,6 +276,52 @@ final MyColor miniViewMenuColor = MyColor(
   pageType: 2,
 );
 
+/// Which palette the top-most page uses.
+///
+/// The lyrics page is a route, so it stays mounted (and [displayLyricsPage]
+/// stays true) while another page - an artist, an album, a settings page - is
+/// pushed on top of it. Deciding the palette from that flag alone painted the
+/// player's lyrics foreground onto those pages, whose backdrop is the
+/// main-page one: light biography text on a light page, or dark list text on a
+/// dark one. A route's palette therefore has to be decided by the route stack,
+/// not by whether the player exists somewhere underneath it.
+enum PagePalette { main, lyrics }
+
+class PagePaletteScopeToken {
+  PagePaletteScopeToken._(this.palette);
+
+  final PagePalette palette;
+}
+
+final List<PagePaletteScopeToken> _pagePaletteScopes = [];
+
+PagePalette get currentPagePalette => _pagePaletteScopes.isEmpty
+    ? PagePalette.main
+    : _pagePaletteScopes.last.palette;
+
+/// Marks the page that is currently being built as a main-page surface. The
+/// returned token is passed back to [leavePagePalette] when that page is
+/// removed; a stack keeps nested pushes and pops in the right order.
+PagePaletteScopeToken enterPagePalette(PagePalette palette) {
+  final token = PagePaletteScopeToken._(palette);
+  _pagePaletteScopes.add(token);
+  _scheduleHoverFocusColorUpdate();
+  return token;
+}
+
+void leavePagePalette(PagePaletteScopeToken token) {
+  _pagePaletteScopes.remove(token);
+  _scheduleHoverFocusColorUpdate();
+}
+
+/// Scopes enter and leave while the widget tree is building or being torn
+/// down. Notifying [lightHoverFocusColorNotifier] synchronously there would
+/// mark the app's root widget dirty during build, so the refresh waits for the
+/// end of the frame.
+void _scheduleHoverFocusColorUpdate() {
+  WidgetsBinding.instance.addPostFrameCallback((_) => updateHoverFocusColor());
+}
+
 /// While a dialog opened from the player is on screen, its surface and text
 /// must use the main-page palette. The player's lyrics palette follows the
 /// cover and can be light while the dialog's Material surface is dark (or the
@@ -284,6 +329,11 @@ final MyColor miniViewMenuColor = MyColor(
 int _mainPagePaletteDepth = 0;
 
 bool get _mainPagePalette => _mainPagePaletteDepth > 0;
+
+/// Whether the page being built uses the lyrics palette. A dialog's temporary
+/// main-page override wins over the page stack, as it does today.
+bool get _lyricsPagePalette =>
+    !_mainPagePalette && currentPagePalette == PagePalette.lyrics;
 
 void enterMainPagePalette() => _mainPagePaletteDepth++;
 
@@ -408,8 +458,10 @@ class ColorManager {
   }
 
   Color getSpecificBgBaseColor() {
-    return !_mainPagePalette &&
-            (viewModeNotifier.value == .mini || displayLyricsPage)
+    if (_mainPagePalette) {
+      return backgroundCoverArtColor;
+    }
+    return viewModeNotifier.value == .mini || _lyricsPagePalette
         ? currentCoverArtColor
         : backgroundCoverArtColor;
   }
@@ -420,7 +472,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? Colors.transparent
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageBackgroundColor.value
         : isMobile
         ? pageBackgroundColor.value
@@ -449,7 +501,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewForegroundColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageForegroundColor.value
         : textColor.value;
   }
@@ -460,7 +512,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewHighlightTextColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageHighlightTextColor.value
         : highlightTextColor.value;
   }
@@ -471,7 +523,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewForegroundColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageForegroundColor.value
         : iconColor.value;
   }
@@ -482,7 +534,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewButtonColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageButtonColor.value
         : buttonColor.value;
   }
@@ -493,7 +545,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewDividerColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageDividerColor.value
         : dividerColor.value;
   }
@@ -504,7 +556,7 @@ class ColorManager {
     }
     return viewModeNotifier.value == .mini
         ? miniViewSelectedItemColor.value
-        : displayLyricsPage
+        : _lyricsPagePalette
         ? lyricsPageSelectedItemColor.value
         : selectedItemColor.value;
   }
@@ -513,7 +565,7 @@ class ColorManager {
     if (viewModeNotifier.value == .mini) {
       return miniViewMenuColor.value;
     }
-    return displayLyricsPage ? lyricsPageMenuColor.value : menuColor.value;
+    return _lyricsPagePalette ? lyricsPageMenuColor.value : menuColor.value;
   }
 }
 

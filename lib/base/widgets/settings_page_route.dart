@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/widgets/page_palette_scope.dart';
 import 'package:lain/portrait_view/portrait_view.dart';
 
 /// How many pages this helper has pushed onto the settings navigator and that
@@ -33,15 +35,21 @@ Future<T?> pushSettingsPage<T>(BuildContext context, Route<T> route) async {
 /// iOS keeps MaterialPageRoute so its edge-swipe back gesture keeps working;
 /// that route already slides in from the side there.
 Route<T> settingsPageRoute<T>(Widget Function() builder) {
+  // Settings pages paint their own main-page background, so they must read
+  // main-page colours even when the player route is still mounted below them.
+  Widget page() => PagePaletteScope(
+    palette: PagePalette.main,
+    child: builder(),
+  );
   if (Platform.isIOS) {
-    return MaterialPageRoute<T>(builder: (_) => builder());
+    return MaterialPageRoute<T>(builder: (_) => page());
   }
   return PageRouteBuilder<T>(
     opaque: true,
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 300),
     reverseTransitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (context, animation, secondaryAnimation) => builder(),
+    pageBuilder: (context, animation, secondaryAnimation) => page(),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       // Forward: the page slides in. Back: the same page slides out, driven by
       // a reversed animation with the same curve as the root drawer's back

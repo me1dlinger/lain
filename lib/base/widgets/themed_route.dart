@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/media_query.dart';
-import 'package:lain/base/widgets/song_list.dart';
+import 'package:lain/base/widgets/page_palette_scope.dart';
 import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/portrait_view/play_bar.dart';
 
@@ -27,12 +28,18 @@ Route<T> themedRoute<T>(
       // registered before wrapping and styled from the page's own picture.
       final themed = layersManager.createPage(child);
       unawaited(layersManager.styleRouteLayer(child, picture));
+      // Everything opened with this route is a main-page surface, even when
+      // the player (and its lyrics palette) is the route underneath.
+      final page = PagePaletteScope(
+        palette: PagePalette.main,
+        child: themed,
+      );
       if (!isTooNarrow(context)) {
-        return themed;
+        return page;
       }
       return Stack(
         children: [
-          Positioned.fill(child: themed),
+          Positioned.fill(child: page),
           // Wrapped in a Material: text outside one renders in Flutter's
           // missing-Material style (red, double underlined).
           const Positioned(
