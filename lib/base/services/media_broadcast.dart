@@ -206,6 +206,12 @@ class MediaBroadcaster {
   /// Diagnostics for the `[media]` log line.
   int get publishCount => _publishes;
   int get skipCount => _skipped;
+
+  /// When the last snapshot actually reached the session, and what kind it was.
+  /// Read by the car protocol check page so a stuck head unit can be diagnosed
+  /// without a log file.
+  DateTime? get lastDeliveredAt => _deliveredAt;
+  MediaUpdateKind? get lastDeliveredKind => _deliveredKind;
   bool get hasPending => _pending != null;
 
   /// Starts a new broadcast: every async result started before this call now

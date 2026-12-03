@@ -20,6 +20,7 @@ import 'package:lain/base/data/transition_settings.dart';
 import 'package:lain/base/services/background_task_service.dart';
 import 'package:lain/base/services/ab_loop.dart';
 import 'package:lain/base/services/broadcast_inspector.dart';
+import 'package:lain/base/services/car_protocol_diagnostics.dart';
 import 'package:lain/base/services/cloud_queue_sync.dart';
 import 'package:lain/base/services/home_widget_service.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -250,6 +251,13 @@ class MyAudioHandler extends BaseAudioHandler {
   /// enough burst turns into one favourite instead of a skipped track each.
   final List<DateTime> _wheelNextPresses = <DateTime>[];
   Timer? _wheelNextSettle;
+
+  /// Diagnostics for the car protocol check page: the last item and state this
+  /// handler published, plus how many head-unit rebind announcements ran.
+  MediaItem? _lastPublishedItem;
+  PlaybackState? _lastPlaybackState;
+  int _sessionAnnounceCount = 0;
+  String? _lastSessionAnnounceReason;
 
   /// Whether the classic Bluetooth publishing shape is in use.
   ///
@@ -770,7 +778,7 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   void updatePlaybackState({Duration? postion, bool stop = false}) {
-    playbackState.add(
+    _publishPlaybackState(
       PlaybackState(
         controls: [
           MediaControl.skipToPrevious,
@@ -785,6 +793,12 @@ class MyAudioHandler extends BaseAudioHandler {
         queueIndex: _serviceQueueIndex,
       ),
     );
+  }
+
+  /// Publishes [state] and remembers it for the protocol check page.
+  void _publishPlaybackState(PlaybackState state) {
+    _lastPlaybackState = state;
+    playbackState.add(state);
   }
 
   /// Where the published queue window starts in [playQueue], and the index
@@ -2900,6 +2914,8 @@ class MyAudioHandler extends BaseAudioHandler {
     }
     _lastSessionAnnounceAt = now;
     _lastSessionAnnounceSongId = song.id;
+    _sessionAnnounceCount++;
+    _lastSessionAnnounceReason = reason;
     final token = ++_sessionAnnounceToken;
     _mediaLog(
       'session announce ($reason) id=${song.id} '
@@ -2950,7 +2966,7 @@ class MyAudioHandler extends BaseAudioHandler {
   /// UI must keep showing; this variant reports an explicit state, so the
   /// announce sequence can make the session look paused for a beat on purpose.
   void _pushPlaybackState({required bool playing}) {
-    playbackState.add(
+    _publishPlaybackState(
       PlaybackState(
         controls: [
           MediaControl.skipToPrevious,
@@ -2965,6 +2981,46 @@ class MyAudioHandler extends BaseAudioHandler {
         queueIndex: _serviceQueueIndex,
       ),
     );
+  }
+
+  /// A reading of what the media session is publishing, for the car protocol
+  /// check page. Every value comes from what this handler actually published or
+  /// from route flags it already tracks, so the page cannot show guesses.
+  CarSessionSnapshot get carSessionSnapshot {
+    final item = _lastPublishedItem;
+    final extras = item?.extras ?? const <String, Object?>{};
+    final state = _lastPlaybackState;
+    return CarSessionSnapshot(
+      playing: state?.playing ?? isPlayingNotifier.value,
+      processingState: state?.processingState.name ?? 'idle',
+      title: item?.title ?? '',
+      artist: item?.artist ?? '',
+      album: item?.album ?? '',
+      lyric: extras['android.media.metadata.LYRIC']?.toString() ?? '',
+      hasArtwork: (extras['artCacheFile']?.toString().isNotEmpty ?? false) ||
+          (extras['android.media.metadata.DISPLAY_ICON_URI']?.toString().isNotEmpty ??
+              false),
+      artworkCachePath: extras['artCacheFile']?.toString(),
+      artworkUri:
+          extras['android.media.metadata.DISPLAY_ICON_URI']?.toString(),
+      queueIndex: state?.queueIndex ?? -1,
+      queueLength: playQueue.length,
+      classicRoute: _classicBluetooth,
+      classicForced: classicBluetoothBroadcastNotifier.value,
+      classicPublisher: _useClassicPublisher,
+      publishCount: _broadcast.publishCount,
+      dedupedCount: _broadcast.skipCount,
+      lastPublishKind: _broadcast.lastDeliveredKind?.name,
+      lastPublishAt: _broadcast.lastDeliveredAt,
+      announceCount: _sessionAnnounceCount,
+      lastAnnounceAt: _lastSessionAnnounceAt,
+      lastAnnounceReason: _lastSessionAnnounceReason,
+    );
+  }
+
+  /// Runs the head-unit rebind announce once, from the protocol check page.
+  void debugReannounceSession() {
+    _scheduleSessionAnnounce('manual', force: true);
   }
 
   /// A lyric line was force-published. A neutral playback-state update after
@@ -3635,23 +3691,23 @@ class MyAudioHandler extends BaseAudioHandler {
       key: key,
       hasArt: bitmapPath != null || fetchUri != null,
       deliver: (_) {
-        mediaItem.add(
-          buildServiceMediaItem(
-            id: id,
-            songTitle: title,
-            artist: artist,
-            album: album,
-            duration: currentSong.duration,
-            lyric: line,
-            lyricInTitle: lyricsOn,
-            fileArtUri: fileUri,
-            artCacheFile: bitmapPath,
-            fetchableArtUri: fetchUri,
-            carLines: carLines,
-            trackNumber: currentIndex >= 0 ? currentIndex + 1 : null,
-            trackCount: playQueue.isEmpty ? null : playQueue.length,
-          ),
+        final item = buildServiceMediaItem(
+          id: id,
+          songTitle: title,
+          artist: artist,
+          album: album,
+          duration: currentSong.duration,
+          lyric: line,
+          lyricInTitle: lyricsOn,
+          fileArtUri: fileUri,
+          artCacheFile: bitmapPath,
+          fetchableArtUri: fetchUri,
+          carLines: carLines,
+          trackNumber: currentIndex >= 0 ? currentIndex + 1 : null,
+          trackCount: playQueue.isEmpty ? null : playQueue.length,
         );
+        _lastPublishedItem = item;
+        mediaItem.add(item);
 
         // The relay URL of whatever image this item carries. It is only a
         // diagnostic for the PC inspector: it does not change what the car

@@ -4904,6 +4904,84 @@ abstract class AppLocalizations {
   /// **'PC inspector'**
   String get pcInspector;
 
+  /// No description provided for @carProtocolCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Car Protocol Check'**
+  String get carProtocolCheck;
+
+  /// No description provided for @carProtocolCheckDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect output route, media session and publishing'**
+  String get carProtocolCheckDesc;
+
+  /// No description provided for @carRouteSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Route & output'**
+  String get carRouteSection;
+
+  /// No description provided for @carSessionSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Media session'**
+  String get carSessionSection;
+
+  /// No description provided for @carPublishSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishing & rebind'**
+  String get carPublishSection;
+
+  /// No description provided for @carLogSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent media log'**
+  String get carLogSection;
+
+  /// No description provided for @carNoDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'No output device reported'**
+  String get carNoDevices;
+
+  /// No description provided for @carNoLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'No media log lines yet'**
+  String get carNoLogs;
+
+  /// No description provided for @carOtherAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'System music activity'**
+  String get carOtherAudio;
+
+  /// No description provided for @carCopyDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics'**
+  String get carCopyDiagnostics;
+
+  /// No description provided for @carCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied'**
+  String get carCopied;
+
+  /// No description provided for @carReannounce.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-bind head unit session'**
+  String get carReannounce;
+
+  /// No description provided for @carReannounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-bind requested'**
+  String get carReannounced;
+
   /// No description provided for @debug.
   ///
   /// In en, this message translates to:

@@ -44,6 +44,7 @@ import 'package:lain/base/widgets/playback_options.dart';
 import 'package:lain/base/widgets/share_card_settings_page.dart';
 import 'package:lain/base/widgets/audio_quality_dashboard.dart';
 import 'package:lain/base/widgets/car_display_settings_page.dart';
+import 'package:lain/base/widgets/car_protocol_check_page.dart';
 import 'package:lain/base/widgets/debug_page.dart';
 import 'package:lain/base/widgets/backup_page.dart';
 import 'package:lain/base/services/scrobble_queue.dart';
@@ -716,6 +717,21 @@ class _SettingsListState extends State<SettingsList> {
             title: Text(l10n.feedback),
             onTap: () {
               launchUrl(Uri.parse('https://github.com/me1dlinger/lain/issues'));
+            },
+          ),
+          ListTile(
+            leading: Icon(
+              Icons.car_repair_rounded,
+              size: iconSize,
+              color: iconColor.value,
+            ),
+            title: Text(l10n.carProtocolCheck),
+            subtitle: Text(l10n.carProtocolCheckDesc),
+            onTap: () {
+              pushSettingsPage<void>(
+                context,
+                settingsPageRoute<void>(() => const CarProtocolCheckPage()),
+              );
             },
           ),
           ListTile(

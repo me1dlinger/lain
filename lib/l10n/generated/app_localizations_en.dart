@@ -2549,6 +2549,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pcInspector => 'PC inspector';
 
   @override
+  String get carProtocolCheck => 'Car Protocol Check';
+
+  @override
+  String get carProtocolCheckDesc =>
+      'Inspect output route, media session and publishing';
+
+  @override
+  String get carRouteSection => 'Route & output';
+
+  @override
+  String get carSessionSection => 'Media session';
+
+  @override
+  String get carPublishSection => 'Publishing & rebind';
+
+  @override
+  String get carLogSection => 'Recent media log';
+
+  @override
+  String get carNoDevices => 'No output device reported';
+
+  @override
+  String get carNoLogs => 'No media log lines yet';
+
+  @override
+  String get carOtherAudio => 'System music activity';
+
+  @override
+  String get carCopyDiagnostics => 'Copy diagnostics';
+
+  @override
+  String get carCopied => 'Diagnostics copied';
+
+  @override
+  String get carReannounce => 'Re-bind head unit session';
+
+  @override
+  String get carReannounced => 'Re-bind requested';
+
+  @override
   String get debug => 'Debug';
 
   @override

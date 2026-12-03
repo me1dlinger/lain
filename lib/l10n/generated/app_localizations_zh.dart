@@ -2502,6 +2502,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pcInspector => 'PC 检查服务';
 
   @override
+  String get carProtocolCheck => '车机协议自检';
+
+  @override
+  String get carProtocolCheckDesc => '查看输出路由、媒体会话与发布状态';
+
+  @override
+  String get carRouteSection => '路由与输出';
+
+  @override
+  String get carSessionSection => '媒体会话';
+
+  @override
+  String get carPublishSection => '发布与重绑';
+
+  @override
+  String get carLogSection => '最近媒体日志';
+
+  @override
+  String get carNoDevices => '未检测到输出设备';
+
+  @override
+  String get carNoLogs => '暂无媒体日志';
+
+  @override
+  String get carOtherAudio => '系统音乐活动';
+
+  @override
+  String get carCopyDiagnostics => '复制诊断信息';
+
+  @override
+  String get carCopied => '诊断信息已复制';
+
+  @override
+  String get carReannounce => '重新绑定车机会话';
+
+  @override
+  String get carReannounced => '已发送重绑请求';
+
+  @override
   String get debug => '调试';
 
   @override
