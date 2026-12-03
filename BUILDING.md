@@ -14,14 +14,14 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951216**（对应 `--build-number 949216`） |
-| 下一次打包的 build number | **949217**（预期 versionCode **951217**） |
+| 最近一次规范构建的 versionCode | **951218**（对应 `--build-number 949218`） |
+| 下一次打包的 build number | **949219**（预期 versionCode **951219**） |
 
-**当前状态（2026-12-01）**
+**当前状态（2026-12-02）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951216（已核对 `aapt dump badging`，APK 约 95.0MB）。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951218（已核对 `aapt dump badging`，APK 约 95.0MB）。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
-- 下一次打包用 `--build-number 949217`，得到 versionCode 951217；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
+- 下一次打包用 `--build-number 949219`，得到 versionCode 951219；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
 
 **版本号规则**
 
@@ -258,6 +258,7 @@ C++ 元数据生成会在 `build/jni/...` 写一个 timing 文件，**杀毒软�
    }
    ```
    路径要**短且每次新建**；复用上次失败的目录或过长的 Temp 路径仍可能被扫描器锁住。
+   E 盘持续被锁时可换系统盘的短目录（例如 `C:/jb8`），实测可以绕开扫描器对 E 盘的占用。
    打包成功后删掉这段临时补丁，APK 输出路径不变。
 
 > `:jni` 这个模块不是本工程加的，它来自 `path_provider` → `path_provider_android` → `jni` 这条
