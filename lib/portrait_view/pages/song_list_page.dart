@@ -138,11 +138,12 @@ extension _SongListPage on _SongListState {
                 );
               },
             ),
-          // A local playlist can be written out as a list of file paths, the
-          // shape it can be imported from again.
-          if (playlist != null && isNotStreamSource)
+          // A playlist can be written out as a text file on any source: a
+          // local one keeps file paths, a stream one keeps title/artist/album
+          // so it can be matched into a local library.
+          if (playlist != null)
             ListTile(
-              leading: Icon(Icons.ios_share_rounded),
+              leading: const Icon(Icons.ios_share_rounded),
               title: Text(
                 l10n.exportPlaylist,
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -178,10 +179,11 @@ extension _SongListPage on _SongListState {
                     SortEntry(l10n.album, 5, descValue: 6),
                     SortEntry(l10n.duration, 7, descValue: 8),
                     SortEntry(l10n.addedTime, 13, descValue: 14),
-                    if (sourceType == .navidrome || sourceType == .emby)
-                      // 18 ascending, 17 descending: the entry carries both
-                      // directions so the order switch acts on it.
-                      SortEntry(l10n.playCountLabel, 18, descValue: 17),
+                    // 18 ascending, 17 descending: the entry carries both
+                    // directions so the order switch acts on it. Local play
+                    // counts come from Lain's own history, server ones from the
+                    // server's counter, but both are song.playCount.
+                    SortEntry(l10n.playCountLabel, 18, descValue: 17),
                     if (widget.album != null)
                       SortEntry(l10n.track, 15, descValue: 16),
                     if ((isLibrary && isNotStreamSource) || folder != null) ...[
@@ -856,13 +858,17 @@ extension _SongListPage on _SongListState {
                 ]),
               );
             }
+            final statsRow =
+                isRediscovery ||
+                isFrequently ||
+                isRecently ||
+                isRecentlyAdded ||
+                sortTypeNotifier.value == 17 ||
+                sortTypeNotifier.value == 18;
             return SliverFixedExtentList.builder(
-              // Rows with a second subtitle line (rediscovery, most played)
-              // need a little more height.
-              itemExtent:
-                  (isRediscovery || (isFrequently && sourceType != .emby))
-                  ? 74
-                  : 60,
+              // Rows with a second subtitle line (play count, last played or
+              // added time) need a little more height.
+              itemExtent: statsRow ? 74 : 60,
               itemCount: currentSongList.length,
               itemBuilder: (context, index) {
                 return Center(child: songListTile(index, currentSongList));
@@ -957,10 +963,17 @@ extension _SongListPage on _SongListState {
 
   Widget songListTile(int index, List<MyAudioMetadata> currentSongList) {
     final song = currentSongList[index];
-    // Rediscovery adds the last-played date; most played only needs the
-    // count. Both get their own line, so artist and album keep the full width.
-    final showStatsLine =
-        isRediscovery || (isFrequently && sourceType != .emby);
+    // A second line is added when the list is about more than artist/album:
+    // the play count when the row is a "most played" row or the current order
+    // is by play count, the last-played date in the recent list, and the added
+    // date in the recently-added list. Icons + numbers only, so the line stays
+    // unobtrusive.
+    final sortType = sortTypeNotifier.value;
+    final sortedByPlayCount = sortType == 17 || sortType == 18;
+    final showPlayCount = isRediscovery || isFrequently || sortedByPlayCount;
+    final showLastPlayed = isRediscovery || isRecently;
+    final showAddedTime = isRecentlyAdded;
+    final showStatsLine = showPlayCount || showLastPlayed || showAddedTime;
     return ValueListenableBuilder(
       valueListenable: song.updateNotifier,
       builder: (context, value, child) {
@@ -1023,10 +1036,30 @@ extension _SongListPage on _SongListState {
                       ],
                     ),
                     const SizedBox(height: 2),
-                    if (isRediscovery)
-                      RediscoveryStats(song: song, fontSize: 10.5)
-                    else
-                      PlayCountStat(song: song, fontSize: 10.5),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (showPlayCount)
+                          PlayCountStat(song: song, fontSize: 10.5),
+                        if (showLastPlayed) ...[
+                          if (showPlayCount) const SizedBox(width: 9),
+                          LibraryTimeStat(
+                            date: song.lastPlayed,
+                            icon: Icons.schedule_rounded,
+                            fontSize: 10.5,
+                          ),
+                        ],
+                        if (showAddedTime) ...[
+                          if (showPlayCount || showLastPlayed)
+                            const SizedBox(width: 9),
+                          LibraryTimeStat(
+                            date: song.created ?? song.modified,
+                            icon: Icons.library_add_rounded,
+                            fontSize: 10.5,
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 )
               : Row(

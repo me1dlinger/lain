@@ -346,7 +346,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playNext => '下一首播放';
 
   @override
-  String get add2Queue => '添加到播放列表';
+  String get add2Queue => '添加到播放队列';
 
   @override
   String get edit => '编辑';

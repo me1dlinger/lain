@@ -995,6 +995,9 @@ class Library {
     unawaited(lyricIndex.removeSong(song.id));
     songList.remove(song);
     id2Song.remove(song.id);
+    // The song is gone from the library, so it must not linger in a playlist
+    // or the favourites list. This also clears its stored id for good.
+    await playlistManager.forgetSong(song);
     artistAlbumManager.updateNotifier.value++;
     changeNotifier.value++;
     layersManager.updateBackground();

@@ -465,9 +465,10 @@ class HomeLayerState extends State<HomeLayer> {
           SizedBox(height: 15),
         ];
       case HomeShelf.rediscovery:
-        if (history.rediscoverySongList.isEmpty) {
-          return const [];
-        }
+        // Keep the shelf even when nothing qualifies yet. A local library
+        // starts with an empty play history, and hiding the whole section made
+        // "long time no see" look like a streaming-only feature; it fills in as
+        // songs are listened to and then left alone.
         return [
           Row(
             mainAxisSize: .min,

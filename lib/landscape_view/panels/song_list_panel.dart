@@ -90,7 +90,7 @@ extension _SongListPanel on _SongListState {
                 );
               }
               return SliverReorderableList(
-                itemExtent: 60,
+                itemExtent: isRecently || isRecentlyAdded ? 74 : 60,
                 itemBuilder: (context, index) {
                   if (hideOthers) {
                     return SizedBox(key: ValueKey(index));
@@ -320,24 +320,22 @@ extension _SongListPanel on _SongListState {
                                                       ? Icon(Icons.check)
                                                       : null,
                                                 ),
-                                                if (sourceType == .navidrome ||
-                                                    sourceType == .emby)
-                                                  ListTile(
-                                                    title: Text(
-                                                      l10n.mostPlayed,
-                                                    ),
-                                                    onTap: () {
-                                                      Navigator.pop(context);
-                                                      sortTypeNotifier.value =
-                                                          17;
-                                                    },
-                                                    trailing:
-                                                        sortTypeNotifier
-                                                                .value ==
-                                                            17
-                                                        ? Icon(Icons.check)
-                                                        : null,
+                                                ListTile(
+                                                  title: Text(
+                                                    l10n.mostPlayed,
                                                   ),
+                                                  onTap: () {
+                                                    Navigator.pop(context);
+                                                    sortTypeNotifier.value =
+                                                        17;
+                                                  },
+                                                  trailing:
+                                                      sortTypeNotifier
+                                                              .value ==
+                                                          17
+                                                      ? Icon(Icons.check)
+                                                      : null,
+                                                ),
 
                                                 if (isLibrary &&
                                                         isNotStreamSource ||
@@ -571,14 +569,21 @@ extension _SongListPanel on _SongListState {
               ),
             ),
           ),
-          if (isFrequently && sourceType != .emby)
-            SizedBox(
-              width: 50,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Text(l10n.times, overflow: TextOverflow.ellipsis),
-              ),
-            ),
+          ValueListenableBuilder(
+            valueListenable: sortTypeNotifier,
+            builder: (context, value, child) {
+              if (!isFrequently && value != 17 && value != 18) {
+                return const SizedBox.shrink();
+              }
+              return SizedBox(
+                width: 50,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Text(l10n.times, overflow: TextOverflow.ellipsis),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -711,14 +716,23 @@ extension _SongListPanel on _SongListState {
                           ),
                         ),
 
-                        if (widget.isFrequently && sourceType != .emby)
-                          SizedBox(
-                            width: 50,
-                            child: Text(
-                              song.playCount.toString(),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
+                        ValueListenableBuilder(
+                          valueListenable: sortTypeNotifier,
+                          builder: (context, sortType, child) {
+                            if (!widget.isFrequently &&
+                                sortType != 17 &&
+                                sortType != 18) {
+                              return const SizedBox.shrink();
+                            }
+                            return SizedBox(
+                              width: 50,
+                              child: Text(
+                                song.playCount.toString(),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            );
+                          },
+                        ),
 
                         playNextButton(context, song, size: 18),
                       ],
@@ -848,11 +862,32 @@ extension _SongListPanel on _SongListState {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 15),
       ),
-      subtitle: Text(
-        getArtist(song),
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12),
-      ),
+      subtitle: (isRecently || isRecentlyAdded)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  getArtist(song),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12),
+                ),
+                LibraryTimeStat(
+                  date: isRecently
+                      ? song.lastPlayed
+                      : song.created ?? song.modified,
+                  icon: isRecently
+                      ? Icons.schedule_rounded
+                      : Icons.library_add_rounded,
+                  fontSize: 10.5,
+                ),
+              ],
+            )
+          : Text(
+              getArtist(song),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12),
+            ),
     );
   }
 

@@ -302,13 +302,7 @@ class SelectableSongListPage extends StatelessWidget {
                       color: color,
                     ),
 
-                    Transform.translate(
-                      offset: Offset(0, -10),
-                      child: Text(
-                        l10n.playNext,
-                        style: TextStyle(color: color, fontSize: 12),
-                      ),
-                    ),
+                    _bulkActionLabel(l10n.playNext, color),
                   ],
                 ),
               ),
@@ -339,13 +333,7 @@ class SelectableSongListPage extends StatelessWidget {
                       color: color,
                     ),
 
-                    Transform.translate(
-                      offset: Offset(0, -10),
-                      child: Text(
-                        l10n.add2Queue,
-                        style: TextStyle(color: color, fontSize: 12),
-                      ),
-                    ),
+                    _bulkActionLabel(l10n.add2Queue, color),
                   ],
                 ),
               ),
@@ -371,13 +359,7 @@ class SelectableSongListPage extends StatelessWidget {
                         color: color,
                       ),
 
-                      Transform.translate(
-                        offset: Offset(0, -10),
-                        child: Text(
-                          l10n.add2Playlist,
-                          style: TextStyle(color: color, fontSize: 12),
-                        ),
-                      ),
+                      _bulkActionLabel(l10n.add2Playlist, color),
                     ],
                   ),
                 ),
@@ -403,13 +385,7 @@ class SelectableSongListPage extends StatelessWidget {
                         icon: Icon(Icons.search_rounded),
                         color: color,
                       ),
-                      Transform.translate(
-                        offset: Offset(0, -10),
-                        child: Text(
-                          l10n.batchSearchTags,
-                          style: TextStyle(color: color, fontSize: 12),
-                        ),
-                      ),
+                      _bulkActionLabel(l10n.batchSearchTags, color),
                     ],
                   ),
                 ),
@@ -431,13 +407,7 @@ class SelectableSongListPage extends StatelessWidget {
                         color: color,
                       ),
 
-                      Transform.translate(
-                        offset: Offset(0, -10),
-                        child: Text(
-                          l10n.delete,
-                          style: TextStyle(color: color, fontSize: 12),
-                        ),
-                      ),
+                      _bulkActionLabel(l10n.delete, color),
                     ],
                   ),
                 ),
@@ -447,4 +417,27 @@ class SelectableSongListPage extends StatelessWidget {
       },
     );
   }
+}
+
+/// A caption under one bulk-selection action. The bar can carry up to five
+/// actions on a phone, and Chinese labels such as 添加到播放列表 are wider than
+/// the fifth of the screen each column gets; wrapping left them on two lines
+/// and pushed the bar out of shape. Scaling the one-line label down keeps every
+/// caption readable without changing the row height.
+Widget _bulkActionLabel(String text, Color color) {
+  return Transform.translate(
+    offset: const Offset(0, -10),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(color: color, fontSize: 12),
+        ),
+      ),
+    ),
+  );
 }

@@ -153,6 +153,18 @@ class PlaylistManager {
     return playlistMap[name];
   }
 
+  /// Removes [song] from every playlist after it is taken out of the library.
+  /// A playlist is the listener's own data, but it should not keep showing a
+  /// song they just removed; the stored id goes with it so a reload cannot
+  /// bring it back.
+  Future<void> forgetSong(MyAudioMetadata song) async {
+    for (final playlist in List<Playlist>.of(playlists)) {
+      if (playlist.songList.any((item) => item.id == song.id)) {
+        await playlist.forgetSong(song);
+      }
+    }
+  }
+
   void addPlaylist(Playlist playlist) {
     playlists.add(playlist);
     playlistMap[playlist.name] = playlist;
@@ -572,7 +584,10 @@ class Playlist {
     }
     for (MyAudioMetadata song in songList) {
       final targetSongList = this.songList;
-      if (targetSongList.contains(song)) {
+      // Identity is enough within one source, but a server playlist can hand
+      // back a fresh instance for the same id; compare by id so a bulk add
+      // from another playlist never creates a second row for the same song.
+      if (targetSongList.any((item) => item.id == song.id)) {
         continue;
       }
       targetSongList.insert(0, song);
@@ -600,6 +615,29 @@ class Playlist {
       if (isFavorite) {
         song.isFavoriteNotifier.value = false;
       }
+    }
+    await update();
+  }
+
+  /// Drops a song that was removed from the library.
+  ///
+  /// This is deliberately stronger than [remove]: the stored id is removed
+  /// too, so a later reload cannot resolve the song back into the playlist.
+  /// (Loading a playlist keeps ids it cannot resolve, because a half-finished
+  /// scan must not erase the user's data; an explicit library removal is
+  /// different - the listener asked for the song to be gone.)
+  Future<void> forgetSong(MyAudioMetadata song) async {
+    if (!canModify) {
+      return;
+    }
+    final hadStoredId = _storedIds.remove(song.id);
+    final before = songList.length;
+    songList.removeWhere((item) => item.id == song.id);
+    if (!hadStoredId && songList.length == before) {
+      return;
+    }
+    if (isFavorite) {
+      song.isFavoriteNotifier.value = false;
     }
     await update();
   }

@@ -13,7 +13,7 @@ import 'package:lain/base/services/home_widget_service.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/utils/common_utils.dart';
-import 'package:lain/base/utils/path.dart';
+import 'package:lain/base/utils/playlist_portability.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/data/playlist.dart';
@@ -125,18 +125,13 @@ Future<bool> showCreatePlaylistDialog(BuildContext context) async {
   return false;
 }
 
-/// Creates a playlist from a text file: the file's name (without its suffix) is
-/// the playlist's name, every line is one song's path, and lines that match no
-/// song are skipped.
+/// Writes a playlist to `Download/<name>.txt`.
 ///
-/// The songs go in from the *last* line backwards, because a playlist keeps its
-/// newest song first: that way the file's first line ends up as the newest
-/// entry, so reading the playlist by added time (newest first) gives the file
-/// back in the order it was written.
-/// Writes a playlist to `Download/<name>.txt`: one song path per line, which is
-/// what [showImportPlaylistDialog] reads back. The order is the playlist's own
-/// (newest first), which is the order the importer expects - so exporting and
-/// importing the same file leaves the playlist as it was.
+/// A local playlist keeps its file paths, which is the most exact match when
+/// the file is imported again. A stream playlist has no usable path, so its
+/// lines carry title, artist and album instead; the local importer matches
+/// those against the local library. Both shapes start with [playlistFileMagic]
+/// so the importer can tell them apart from the old path-only files.
 Future<void> exportPlaylist(Playlist playlist) async {
   final l10n = getAppLocalizations();
 
@@ -147,20 +142,18 @@ Future<void> exportPlaylist(Playlist playlist) async {
     }
   }
 
-  final lines = <String>[];
+  final lines = <String>[playlistFileMagic];
   for (final song in playlist.songList) {
-    final path = song.path;
-    if (path != null && path.isNotEmpty) {
-      lines.add(path);
-    }
+    lines.add(playlistLineFor(song, includePath: isNotStreamSource));
   }
 
-  if (lines.isEmpty) {
+  if (playlist.songList.isEmpty) {
     showCenterMessage(l10n.exportFailed, duration: 3000);
     return;
   }
 
-  var name = playlist.name.replaceAll(RegExp(r'[\/:*?"<>|]'), '_').trim();
+  final displayName = playlist.isFavorite ? l10n.favorites : playlist.name;
+  var name = displayName.replaceAll(RegExp(r'[\/:*?"<>|]'), '_').trim();
   if (name.isEmpty) {
     name = 'playlist';
   }
@@ -212,12 +205,9 @@ Future<void> showImportPlaylistDialog(BuildContext context) async {
   }
 
   final content = await file.readAsString();
-  final paths = [
-    for (final line in content.split(RegExp(r'\r?\n')))
-      if (line.trim().isNotEmpty && !line.trim().startsWith('#')) line.trim(),
-  ];
+  final entries = parsePlaylistText(content);
 
-  final songs = _matchSongs(paths);
+  final songs = matchPlaylistEntries(entries, library.songList);
   if (songs.isEmpty) {
     showCenterMessage(l10n.noMatchingSongs);
     return;
@@ -239,42 +229,12 @@ Future<void> showImportPlaylistDialog(BuildContext context) async {
     playlistManager.update();
   }
 
-  // Reversed: see the note above about the order.
+  // Reversed: a playlist keeps its newest song first, and add() inserts each
+  // one at the front. Adding the file backwards therefore ends up in the same
+  // order the file was written.
   await playlist.add(songs.reversed.toList());
 
   showCenterMessage('${l10n.importedSongs} ${songs.length}');
-}
-
-/// The songs named by [paths], in the order they appear, skipping the ones that
-/// match nothing. A path is looked up as it is, then by its file name, so a list
-/// written on another device still lands.
-List<MyAudioMetadata> _matchSongs(List<String> paths) {
-  final byName = <String, MyAudioMetadata>{};
-  for (final song in library.songList) {
-    final path = song.path;
-    if (path == null || path.isEmpty) {
-      continue;
-    }
-    final index = path.lastIndexOf(Platform.pathSeparator);
-    final name = index == -1 ? path : path.substring(index + 1);
-    byName.putIfAbsent(name.toLowerCase(), () => song);
-  }
-
-  final result = <MyAudioMetadata>[];
-  for (final path in paths) {
-    final exact = library.id2Song[path];
-    if (exact != null) {
-      result.add(exact);
-      continue;
-    }
-    final index = path.lastIndexOf(Platform.pathSeparator);
-    final name = index == -1 ? path : path.substring(index + 1);
-    final matched = byName[name.toLowerCase()];
-    if (matched != null) {
-      result.add(matched);
-    }
-  }
-  return result;
 }
 
 void showAddPlaylistDialog(
