@@ -365,7 +365,7 @@ class MyAudioHandler extends BaseAudioHandler {
       'yes',
     );
     (_player.platform as NativePlayer).setProperty('gapless-audio', 'yes');
-    if (_player.state.volume > 0) {
+    if (!isMobile && _player.state.volume > 0) {
       _volumeTarget = _player.state.volume;
     }
     _applyReplayGain();
@@ -1528,6 +1528,16 @@ class MyAudioHandler extends BaseAudioHandler {
   /// Called by `initAudioService` once the handler exists.
   void startPlaybackModeHandling() {
     final session = _session;
+    if (isMobile) {
+      // On a phone the system mixer owns the output level, so the player runs
+      // at its own full level. Clearing any reduced/ducked level here means a
+      // session that was interrupted under the old mode cannot carry a quieter
+      // player into this one.
+      _volumeTarget = 100;
+      _playbackVolumeDucked = false;
+      _wasPlayingOnLastDuck = false;
+      _restorePlayerVolume();
+    }
     unawaited(_applyCurrentPlaybackMode());
     playbackModeNotifier.addListener(_applyCurrentPlaybackMode);
 

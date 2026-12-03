@@ -45,19 +45,15 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
             }
         }
 
-        // Audio focus is owned here, not by audio_session: Android's focus
-        // request cannot be changed in place, so switching exclusive/duck/mix
-        // needs an explicit abandon + request. The raw focus code is forwarded
-        // to the Dart interruption controller.
+        // Audio focus is owned here, not by audio_session. Playback is fixed to
+        // mix, so this channel only releases any old request and keeps the
+        // noisy receiver; it never takes focus from another app.
         val focusChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.meidlinger.lain.audio_focus"
         )
         audioFocusController = AudioFocusController(
             this,
-            onFocusChange = { code ->
-                focusChannel.invokeMethod("onAudioFocusChange", code)
-            },
             onNoisy = {
                 focusChannel.invokeMethod("onAudioBecomingNoisy", null)
             },
@@ -65,8 +61,7 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
         focusChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "request" -> {
-                    val mode = call.argument<String>("mode") ?: "exclusive"
-                    result.success(audioFocusController?.request(mode) ?: false)
+                    result.success(audioFocusController?.request() ?: false)
                 }
                 "abandon" -> {
                     audioFocusController?.abandon()

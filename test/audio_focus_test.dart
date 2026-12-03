@@ -3,6 +3,13 @@ import 'package:lain/base/data/playback_mode.dart';
 import 'package:lain/base/services/audio_focus.dart';
 
 void main() {
+  test('playback mode is fixed to mix even when an old value is assigned', () {
+    playbackModeNotifier.value = AudioPlaybackMode.exclusive;
+    expect(playbackModeNotifier.value, AudioPlaybackMode.mix);
+    playbackModeNotifier.value = AudioPlaybackMode.duck;
+    expect(playbackModeNotifier.value, AudioPlaybackMode.mix);
+  });
+
   test('exclusive pauses on interruption and resumes when it ends', () {
     var mode = AudioPlaybackMode.exclusive;
     var playing = true;
