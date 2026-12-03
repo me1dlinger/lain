@@ -668,6 +668,18 @@ abstract class AppLocalizations {
   /// **'Grid'**
   String get grid;
 
+  /// No description provided for @wheelFavorited.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Favorites'**
+  String get wheelFavorited;
+
+  /// No description provided for @wheelUnfavorited.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Favorites'**
+  String get wheelUnfavorited;
+
   /// No description provided for @favorited.
   ///
   /// In en, this message translates to:
