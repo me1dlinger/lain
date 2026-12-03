@@ -109,7 +109,21 @@ Future<void> initAudioService() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.meidlinger.lain',
       androidNotificationChannelName: 'Lain',
-      androidNotificationOngoing: true,
+      // Keep the foreground service alive across a pause.
+      //
+      // With the default (true) the service leaves the foreground on pause,
+      // and the next play has to restart it from the background. On Android 12+
+      // that restart throws ForegroundServiceStartNotAllowedException before
+      // audio_service can call MediaSession.setActive(true) (see its
+      // enterPlayingState()), so a play command that arrives from a car head
+      // unit leaves the app audible but with an inactive session - the unit
+      // then keeps showing its previous (empty) item, "not provided".
+      //
+      // Continuing in the foreground avoids that restart entirely. The
+      // notification is no longer pinned (the two settings are mutually
+      // exclusive in AudioServiceConfig), which is harmless: the playback
+      // controls still keep the service and the session alive.
+      androidStopForegroundOnPause: false,
     ),
   );
   _session = await AudioSession.instance;
@@ -221,7 +235,11 @@ class MyAudioHandler extends BaseAudioHandler {
   /// can sit at the old line until the unit sees a playback-state change, so
   /// this route gets an explicit re-publish after the session is active.
   bool _classicBluetooth = false;
-  int _classicBluetoothRefreshToken = 0;
+  /// Token invalidating staged session announcements and refresh work that
+  /// belongs to an earlier track or an earlier output route.
+  int _sessionAnnounceToken = 0;
+  DateTime? _lastSessionAnnounceAt;
+  String? _lastSessionAnnounceSongId;
 
   /// Whether the classic Bluetooth publishing shape is in use.
   ///
@@ -850,10 +868,20 @@ class MyAudioHandler extends BaseAudioHandler {
       start = math.max(0, playQueue.length - window);
     }
     final current = playQueue[currentIndex];
+    final lyricsOn = carLyricsEnabled(
+      config: carDisplayConfigNotifier.value,
+      legacySwitch: controlCenterLyricsNotifier.value,
+      classicRoute: _useClassicPublisher,
+    );
     final signature =
         '${playQueue.length}|$start|$end|$currentIndex|${current.id}|'
         '${playQueue.first.id}|${playQueue.last.id}|'
-        '${playQueue[start].id}|${playQueue[end - 1].id}';
+        '${playQueue[start].id}|${playQueue[end - 1].id}|'
+        '${currentLyricsIndexNotifier.value}|$lyricsOn|'
+        // A cover that arrived after the row was first published must rebuild
+        // the row, or the current item keeps the placeholder it had.
+        '${_queueArtSongId ?? ''}|${_queueArtBitmap ?? ''}|'
+        '${_queueArtFileUri ?? ''}|${_queueArtFetchUri ?? ''}';
     _serviceQueueIndex = currentIndex - start;
     if (signature == _queueWindowSignature) {
       return;
@@ -866,6 +894,25 @@ class MyAudioHandler extends BaseAudioHandler {
       final song = playQueue[i];
       final isCurrent = i == currentIndex;
       final hasQueueArt = isCurrent && _queueArtSongId == song.id;
+      // Some smart-link units (CarLink/HiCar-style projection included) read
+      // the now-playing item out of this queue instead of the session's own
+      // item. Publishing the current row with the same car lines as the session
+      // item is what lets those units show the lyric line at all; the other
+      // rows keep their plain title/artist/album.
+      final carLyric = isCurrent ? _currentCarLyricPair() : null;
+      final carLines = isCurrent && carLyric != null
+          ? composeCarLinesForRoute(
+              config: carDisplayConfigNotifier.value,
+              classic: _useClassicPublisher,
+              title: getTitle(song),
+              artist: getArtist(song),
+              album: getAlbum(song),
+              lyric: carLyric.original,
+              translation: carLyric.translation,
+              lyricsEnabled: lyricsOn,
+              lyricOnPrimaryLine: controlCenterLyricsNotifier.value,
+            )
+          : null;
       items.add(
         buildServiceMediaItem(
           id: song.id,
@@ -873,6 +920,9 @@ class MyAudioHandler extends BaseAudioHandler {
           artist: getArtist(song),
           album: getAlbum(song),
           duration: song.duration,
+          lyric: isCurrent && lyricsOn ? carLyric?.original : null,
+          lyricInTitle: isCurrent && lyricsOn,
+          carLines: carLines,
           trackNumber: i + 1,
           trackCount: playQueue.length,
           artCacheFile: hasQueueArt ? _queueArtBitmap : null,
@@ -1909,7 +1959,7 @@ class MyAudioHandler extends BaseAudioHandler {
 
     updateServiceMediaItem(next, kind: MediaUpdateKind.track, force: true);
     updatePlaybackState(postion: Duration.zero);
-    _scheduleClassicBluetoothRefresh();
+    _scheduleSessionAnnounce('gapless');
     _reportServerProgress(force: true);
     saveAllStates();
     if (isMobile) {
@@ -2070,7 +2120,14 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   /// How long the artwork and lyrics are waited for before giving up on a song.
-  static const _prepareTimeout = Duration(seconds: 8);
+  ///
+  /// Only the local-file path is gated on this (streamed sources open
+  /// immediately), and a head unit shows the previous track while it waits -
+  /// so this is a cap on the worst case, not a target. Extracting a cover from
+  /// a large file or reading a sidecar lyric file normally takes a few hundred
+  /// milliseconds; anything much slower is resumed after playback has started
+  /// by the cover/lyric republishes instead of holding the first item back.
+  static const _prepareTimeout = Duration(seconds: 3);
 
   /// Fetches what the media session needs - the artwork and the lyrics - so a
   /// track does not start before there is anything to show on the head unit.
@@ -2327,6 +2384,9 @@ class MyAudioHandler extends BaseAudioHandler {
     // while the phone has already moved on. Losing the cover for a moment is
     // far cheaper than losing the title, the artist and the lyric line.
     currentSongNotifier.value = currentSong;
+    // The published-artwork state still belongs to the previous track at this
+    // point; the cover wait below and `_artworkFor` both read it.
+    _resetPublishedArtFor(currentSong);
     if (_started) {
       // A track change is a queue update; the first load at launch is only
       // restoring what was already here and must not replace the server's.
@@ -2569,9 +2629,7 @@ class MyAudioHandler extends BaseAudioHandler {
     // head unit that ignored the early item still gets the current track (and
     // the current lyric) together with a fresh playback state.
     refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
-    if (_useClassicPublisher) {
-      _scheduleClassicBluetoothRefresh();
-    }
+    _scheduleSessionAnnounce('load');
     _planNextTransition();
     unawaited(_prepareGaplessNext());
   }
@@ -2736,7 +2794,7 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     _session.devicesChangedEventStream.listen((_) {
-      unawaited(_refreshClassicBluetoothRoute());
+      unawaited(_onAudioDevicesChanged());
     });
     // Resolve the initial route before the first track is published. A classic
     // head unit can miss a metadata item that was written while the media
@@ -2764,11 +2822,9 @@ class MyAudioHandler extends BaseAudioHandler {
         'classic Bluetooth route ${bluetooth ? 'on' : 'off'} '
         'publisher=${_useClassicPublisher ? 'classic' : 'adaptive'}',
       );
-      if (bluetooth) {
-        _scheduleClassicBluetoothRefresh();
-      } else {
-        // Invalidate staged refreshes from the old route.
-        _classicBluetoothRefreshToken++;
+      if (!bluetooth) {
+        // Invalidate staged announcements from the old route.
+        _sessionAnnounceToken++;
         // The smart-link route publishes the browse queue again, so refresh
         // the current item to bring it back.
         final song = currentSongNotifier.value;
@@ -2781,34 +2837,124 @@ class MyAudioHandler extends BaseAudioHandler {
     }
   }
 
-  /// Re-sends the current item and playback state shortly after a track starts
-  /// (and after a Bluetooth route appears). The first publish happens before
-  /// audio_service activates the session; some older AVRCP units read that as
-  /// "not found" until a later metadata event arrives.
-  void _scheduleClassicBluetoothRefresh() {
-    if (!_useClassicPublisher) {
+  /// Handles an output-device change: re-read the route, then rebuild the
+  /// head unit's binding when a Bluetooth unit is (still) the route.
+  ///
+  /// The announce is forced here. A car that connects a few seconds into a
+  /// track would otherwise hit the same-song throttle and never get a second
+  /// chance, because nothing else fires when the unit appears.
+  Future<void> _onAudioDevicesChanged() async {
+    await _refreshClassicBluetoothRoute();
+    if (isPlayingNotifier.value && _classicBluetooth) {
+      _scheduleSessionAnnounce('devices', force: true);
+    }
+  }
+
+  /// Re-announces the current track once the session has been activated, and
+  /// nudges the platform into binding the head unit to *this* session.
+  ///
+  /// A Bluetooth/AVRCP unit keeps showing whichever media session the phone
+  /// last bound as "the player", and it re-reads only when that session makes a
+  /// real playback-state transition - which is why pausing and pressing play by
+  /// hand repairs a unit stuck on "not provided". The sequence below is that
+  /// same transition, performed once the audio is already running, so it is
+  /// done on every mobile output: smart-link cars (Android Auto / CarLink /
+  /// HiCar) read the same session, and gating the repair on the classic
+  /// Bluetooth route meant it never ran for a car the route detection missed.
+  ///
+  /// Order matters. The item goes out first and the state a beat later, because
+  /// audio_service posts `setMediaItem` on a fresh executor while `setState` is
+  /// synchronous - sending the state first makes the unit read the previous
+  /// item and then ignore the metadata that follows it.
+  void _scheduleSessionAnnounce(String reason, {bool force = false}) {
+    // iOS maps the reported state onto MPNowPlayingInfo and has no AVRCP
+    // binding to repair, so this is an Android-only action.
+    if (!isMobile || !Platform.isAndroid) {
       return;
     }
     final song = currentSongNotifier.value;
-    if (song == null) {
+    if (song == null || !isPlayingNotifier.value) {
       return;
     }
-    final token = ++_classicBluetoothRefreshToken;
-    for (final delay in const [
-      Duration.zero,
-      Duration(milliseconds: 450),
-      Duration(seconds: 2),
-    ]) {
-      Timer(delay, () {
-        if (token != _classicBluetoothRefreshToken ||
-            !_useClassicPublisher ||
-            currentSongNotifier.value?.id != song.id) {
+    final now = DateTime.now();
+    final last = _lastSessionAnnounceAt;
+    final sameSong = song.id == _lastSessionAnnounceSongId;
+    if (!force &&
+        sameSong &&
+        last != null &&
+        now.difference(last) < const Duration(seconds: 8)) {
+      // Repeated plays of the same track were already announced; a burst of
+      // steering-wheel presses must not turn into a queue of items the unit
+      // walks through after the phone has moved on.
+      return;
+    }
+    _lastSessionAnnounceAt = now;
+    _lastSessionAnnounceSongId = song.id;
+    final token = ++_sessionAnnounceToken;
+    _mediaLog(
+      'session announce ($reason) id=${song.id} '
+      'classic=$_useClassicPublisher',
+    );
+
+    void step(int milliseconds, void Function() action) {
+      Timer(Duration(milliseconds: milliseconds), () {
+        if (token != _sessionAnnounceToken ||
+            currentSongNotifier.value?.id != song.id ||
+            !isPlayingNotifier.value) {
           return;
         }
-        updateServiceMediaItem(song, kind: MediaUpdateKind.track, force: true);
+        action();
+      });
+    }
+
+    // The item now: if the session is already active this is the real first
+    // item; if it is not, it is harmless and the one after the state is the one
+    // the unit reads. Going through [refreshServiceMediaItem] keeps the current
+    // lyric line in the item; a bare [updateServiceMediaItem] would publish the
+    // song title and clear the line until the next one is reached.
+    refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
+    // A paused beat, then playing again. The audio never stops; only the state
+    // the session reports does, and that transition is what makes the platform
+    // report a new now-playing player to the unit.
+    step(120, () => _pushPlaybackState(playing: false));
+    step(260, () => _pushPlaybackState(playing: true));
+    // Publish the item again now that the unit is listening to this session, so
+    // a unit that re-reads on the state event finds the current text.
+    step(360, () {
+      refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
+    });
+    step(520, () => updatePlaybackState());
+    // Classic Bluetooth units can additionally need one later re-send; keep
+    // that as the stronger tier rather than the only one.
+    if (_useClassicPublisher) {
+      step(2000, () {
+        refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
         updatePlaybackState();
       });
     }
+  }
+
+  /// Publishes one playback state without touching the player.
+  ///
+  /// [updatePlaybackState] reads the app's playing notifier, which is what the
+  /// UI must keep showing; this variant reports an explicit state, so the
+  /// announce sequence can make the session look paused for a beat on purpose.
+  void _pushPlaybackState({required bool playing}) {
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.skipToNext,
+        ],
+        systemActions: {MediaAction.seek},
+        playing: playing,
+        processingState: .ready,
+        speed: _player.state.rate,
+        updatePosition: _player.state.position,
+        queueIndex: _serviceQueueIndex,
+      ),
+    );
   }
 
   /// A lyric line was force-published. A neutral playback-state update after
@@ -2934,6 +3080,23 @@ class MyAudioHandler extends BaseAudioHandler {
   void _onServerAddressChanged() {
     _coverUriCache.clear();
     refreshServiceMediaItem();
+  }
+
+  /// Forgets the artwork state that belonged to the previous track.
+  ///
+  /// This has to happen when the track switches, before the broadcast-sized
+  /// cover is waited for: that wait checks [_pubSmallArtPath], and without this
+  /// reset it still held the *previous* track's thumbnail, so the wait returned
+  /// instantly for every track after the first and the new item was published
+  /// without its cover - which then needed a second, cover-carrying item a beat
+  /// later. Every switch on a local library therefore showed the cover late.
+  void _resetPublishedArtFor(MyAudioMetadata song) {
+    _pubSongId = song.id;
+    _pubFileArtUri = null;
+    _pubCoverPath = null;
+    _pubSmallArtPath = null;
+    _pubFetchArtUri = null;
+    _songSwitchedAt = DateTime.now();
   }
 
   /// The artwork to announce for [song].
@@ -3356,7 +3519,14 @@ class MyAudioHandler extends BaseAudioHandler {
     // The smaller broadcast copy is the normal choice, but a local cover
     // whose thumbnail could not be made still has its original on disk - and
     // an original image is far better than no artwork at all.
-    var bitmapPath = art.smallArtPath ?? art.coverPath;
+    // Only the broadcast-sized copy is handed to `artCacheFile` by default.
+    // The original can be several megabytes and audio_service decodes it on the
+    // platform side *before* the metadata reaches the session, which is exactly
+    // the delay a local track used to show on a head unit. When no small copy
+    // is ready yet the item is published text-first and the cover follows in a
+    // later item; a fetchable relay URI still rides along for units that can
+    // fetch the image themselves.
+    var bitmapPath = art.smallArtPath;
     var fileUri = art.fileUri;
     var fetchUri = art.fetchUri;
     // The classic cover shapes belong to the classic Bluetooth route (or to
@@ -3538,6 +3708,14 @@ class MyAudioHandler extends BaseAudioHandler {
     }
   }
 
+  /// The notification is not pinned any more, so Android 13+ lets the listener
+  /// swipe it away. audio_service forwards that to `onNotificationDeleted`,
+  /// whose default implementation stops the handler - which would silently kill
+  /// playback from a dismissed panel. Dismissing the notification is not a stop
+  /// command, so it is ignored here.
+  @override
+  Future<void> onNotificationDeleted() async {}
+
   /// Plays [song] on the main player for the lyric timeline editor.
   ///
   /// The editor needs the same sound and the same controls as the rest of the
@@ -3650,13 +3828,11 @@ class MyAudioHandler extends BaseAudioHandler {
         ),
       );
     }
-    // The session is foreground and active now. Classic Bluetooth units can
-    // need this second, post-activation publish before they show any metadata.
-    if (_useClassicPublisher) {
-      _scheduleClassicBluetoothRefresh();
-    } else {
-      refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
-    }
+    // The session is foreground and active now. Announce the track again so a
+    // head unit that ignored the pre-activation item gets it together with the
+    // playback-state transition that binds the unit to this session.
+    refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
+    _scheduleSessionAnnounce('play');
 
     if (generation != _transportGeneration) {
       return;
@@ -3711,6 +3887,9 @@ class MyAudioHandler extends BaseAudioHandler {
 
   @override
   Future<void> pause() async {
+    // A pause owns the reported state from here on; an announce still in flight
+    // would push `playing` again after the player has already stopped.
+    _sessionAnnounceToken++;
     if (!_pausingFromInterruption) {
       _cancelOtherAudioResumeWatch();
       _interruptions?.clearPendingResume();
@@ -3742,6 +3921,7 @@ class MyAudioHandler extends BaseAudioHandler {
 
   @override
   Future<void> stop() async {
+    _sessionAnnounceToken++;
     _cancelOtherAudioResumeWatch();
     _transportGeneration++;
     _cancelFade();

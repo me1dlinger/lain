@@ -79,11 +79,20 @@ MediaItem buildServiceMediaItem({
   final displayTitle = configured
       ? (carLines[0].trim().isEmpty ? songTitle : carLines[0].trim())
       : titleText;
+  // A configured layout is the source of these lines, but an empty second or
+  // third line must not become an empty AVRCP field: units render a missing
+  // ARTIST/ALBUM as "not provided", which is the failure this mapping exists to
+  // avoid. The first line already falls back to the song title inside the
+  // layout; these two fall back to the real values instead of a blank.
   final displayArtist = configured
-      ? (carLines.length > 1 ? carLines[1].trim() : '')
+      ? (carLines.length > 1 && carLines[1].trim().isNotEmpty
+            ? carLines[1].trim()
+            : artistText)
       : artistText;
   final displayAlbum = configured
-      ? (carLines.length > 2 ? carLines[2].trim() : '')
+      ? (carLines.length > 2 && carLines[2].trim().isNotEmpty
+            ? carLines[2].trim()
+            : album)
       : album;
 
   return MediaItem(

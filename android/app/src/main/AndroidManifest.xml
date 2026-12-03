@@ -50,6 +50,16 @@
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="true">
+            <!-- audio_service serves the media browser tree from this service.
+                 Without this filter the service cannot be discovered as a
+                 MediaBrowserService, so browse-based car links (Android Auto,
+                 CarLink/HiCar-style projection, and AVRCP browsing units) get
+                 no browse tree and fall back to an empty "not provided" item
+                 even while the app is playing. The consumer side of that
+                 failure is the car, not the phone, so no Dart code sees it. -->
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
         </service>
 
         <!-- Exposes cached cover art as content:// URIs. The media session
@@ -92,6 +102,19 @@
         <receiver
             android:name=".widget.MusicWidgetActionReceiver"
             android:exported="false" />
+
+        <!-- audio_service's media-button receiver. The session still receives
+             steering-wheel keys through the media session callback, but this
+             receiver is the fallback the platform uses when another app was
+             the last media-button session - without it those keys are dropped
+             instead of being routed back to the active player. -->
+        <receiver
+            android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
 
     </application>
 
