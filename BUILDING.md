@@ -14,12 +14,12 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951227**（对应 `--build-number 949227`） |
-| 下一次打包的 build number | **949228**（预期 versionCode **951228**） |
+| 最近一次规范构建的 versionCode | **951228**（对应 `--build-number 949228`） |
+| 下一次打包的 build number | **949229**（预期 versionCode **951229**） |
 
-**当前状态（2026-12-04）**
+**当前状态（2026-12-05）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951227（已核对 `aapt dump badging`，APK 约 95.2MB），在 951226 的基础上新增 **无真实 TTML 时的自动逐字歌词**（`3795aab`/`389d977`，参考 folia-major `estimatedLineTiming`）：设置 → 播放和歌词 →「自动逐字歌词」开关，按 CJK 字符/空格词分配行内时间，独立 `auto_karaoke_cache.json` 缓存（与 TTML/罗马音缓存 key 隔离）。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951228（已核对 `aapt dump badging`，APK 约 95.2MB），在 951227 的基础上修复：**Navidrome 源 TTML 歌词的中文译文不显示**（`588f2c3`，改读 Navidrome 原生 `/api/song/{id}` 的分离行并重建 TTML，旧歌词缓存一次性迁移）和 **TTML 歌曲罗马音切歌/播放时短暂消失**（`9502a25`，同步内存缓存 + 歌词签名判定，不再清空重算）。
 - 签名：`android/lain-release.jks`（`CN=Sylvakru Test`，alias `lain`），与手机已装版本一致，可直接覆盖安装。
 - 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。

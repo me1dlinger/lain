@@ -10,6 +10,8 @@
 | F8 | 修复 TTML 搜索后返回导航错乱 | `75e2078` | `edit_metadata.dart`、`lyric_timeline_page.dart`、`settings_list.dart`（去掉 TTML 服务小字） | 路由返回值改为 Object?，returnOnly 时回传文本、否则留在原页；回滚后回到 bool 弹栈会再次破坏导航 |
 | F9 | 本地音乐按上游逻辑直接推送媒体会话 | `0a650ea` | `audio_handler.dart` | 仅当 `sourceType == .local`：标题=当前原词(+翻译)、艺术家="艺术家 - 歌名"、封面=artUri；屏蔽队列窗口/封面额外推送/classic 逻辑；流媒体路径不变 |
 | F10 | 修复 QQ/网易云刮削无结果 | `4361fff` | `metadata_scraper.dart` | 网易云改 GET cloudsearch/pc（修 POST JSON 空结果）+ 旧接口回退；QQ 改 musicu.fcg + shc 镜像回退；修 source 被 id 遮蔽导致封面/歌词取不到 |
+| F14 | 修复 Navidrome 源 TTML 中文译文不显示 | `588f2c3` | `navidrome_client.dart`、`lyric.dart`、`test/navidrome_lyrics_test.dart`（新） | 原生 `/api/song/{id}` 的 `lyrics` 分离行重建 TTML；Subsonic 结构化值是拼接文本无法拆分；流媒体歌词缓存加版本标记，旧缓存自动重取一次 |
+| F15 | 修复 TTML 歌曲罗马音短暂消失 | `9502a25` | `romaji.dart`、`lyric_list_view.dart` | 同步内存 LRU + `peekSong` 同帧安装；歌词签名不变不清空；回滚后切歌/播放可能闪空一下 |
 | F13 | 无真实 TTML 时自动分词逐字歌词（开关 + 独立缓存） | `3795aab` | `auto_karaoke.dart`（新）、`lyrics_display_settings.dart`、`lyric.dart`、`setting.dart`、`settings_list.dart`、`lyric_list_view.dart`、l10n、`test/auto_karaoke_test.dart`（新） | 参考 folia-major `buildTimedWords`/`estimateLrcLineEndTime`；只对行级歌词生效，TTML/Enhanced LRC 不动；缓存文件与 key 命名空间独立；回滚后开关消失、歌词回到整行 |
 | F12 | 修复 TTML 中文译文重载后消失 | `81f205c` | `lyric.dart`、`ttml_lyrics.dart`、`test/ttml_translation_display_test.dart`（新） | 本地 `.ttml` 侧车优先于内嵌标签；应用 TTML 同步写标签；Emby/WebDAV 写缓存并优先读；回滚后译文可能被旧标签/服务端歌词覆盖 |
 | F11 | 逐词罗马音 + 持久缓存 | `92c0dae` | `romaji.dart`、`romaji_cache.dart`（新）、`lyric_list_view.dart`、`lyrics_display_settings.dart`、`test/romaji_cache_test.dart`（新） | 逐 token 显示；缓存键含歌词/歌曲信息/版本，随更新失效；回滚后恢复整行罗马音且不再缓存 |
