@@ -21,6 +21,26 @@ export 'package:lain/base/data/lyrics_display_settings.dart';
 
 final updateLyricsNotifier = ValueNotifier(0);
 
+/// Whether the current karaoke line draws one reading under each token.
+///
+/// Only a TTML that brought its own romanisation (`LyricLine.romanization`)
+/// qualifies: a computed reading is a whole phrase whose syllables were split
+/// over per-character tokens only as a fallback, and drawing those fragments
+/// under single characters reads as misaligned noise.
+bool showWordRomajiFor({
+  required bool isCurrent,
+  required bool isKaraoke,
+  required bool wordTimed,
+  required bool autoTimed,
+  required String? romanization,
+  required bool hasWords,
+}) => isCurrent &&
+    isKaraoke &&
+    wordTimed &&
+    !autoTimed &&
+    romanization != null &&
+    hasWords;
+
 class LyricsListView extends StatefulWidget {
   final bool expanded;
   final List<LyricLine> lines;
@@ -532,13 +552,14 @@ class LyricLineWidget extends StatelessWidget {
               final wordTimed = line.tokens.length > 1;
               // The current karaoke line gets one reading under each word; all
               // other lines keep a single reading line below the lyric.
-              final showWordRomaji =
-                  isCurrent &&
-                  isKaraoke &&
-                  wordTimed &&
-                  !line.autoTimed &&
-                  romaji != null &&
-                  romaji!.hasWords;
+              final showWordRomaji = showWordRomajiFor(
+                isCurrent: isCurrent,
+                isKaraoke: isKaraoke,
+                wordTimed: wordTimed,
+                autoTimed: line.autoTimed,
+                romanization: line.romanization,
+                hasWords: romaji?.hasWords ?? false,
+              );
               final showLineRomaji =
                   romaji != null && romaji!.hasText && !showWordRomaji;
               final romajiFontSize = (fontSize * (expanded ? 0.66 : 0.72))
