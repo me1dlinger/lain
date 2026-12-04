@@ -13,7 +13,7 @@ import 'package:lain/base/widgets/lyric_list_view.dart' show updateLyricsNotifie
 
 /// Bump whenever the synthesis or the disk format changes; old cache entries
 /// are then ignored and rewritten.
-const int autoKaraokeCacheVersion = 1;
+const int autoKaraokeCacheVersion = 2;
 
 /// One synthesized word/character of a line.
 class AutoKaraokeToken {
@@ -69,10 +69,41 @@ List<AutoKaraokeToken> synthesizeTokensForLine(
 ) {
   final durationMs = (end - start).inMilliseconds;
   final safeDuration = durationMs < 100 ? 100 : durationMs;
-  final rawTokens = text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
+
+  // Whitespace is part of the lyric text and has to survive into the tokens:
+  // KaraokeText paints the tokens, not line.text, so a plain split used to glue
+  // English words together. Each whitespace run is glued to the end of the
+  // token before it (zero weight, so it adds no duration); a leading run goes
+  // onto the first token.
+  final chunks = <({String text, String trailing})>[];
+  var leading = '';
+  var cursor = 0;
+  for (final match in RegExp(r'\s+').allMatches(text)) {
+    if (match.start > cursor) {
+      chunks.add((
+        text: text.substring(cursor, match.start),
+        trailing: match.group(0)!,
+      ));
+      cursor = match.end;
+    } else if (chunks.isEmpty) {
+      leading = '$leading${match.group(0)!}';
+      cursor = match.end;
+    } else {
+      final last = chunks.removeLast();
+      chunks.add((text: last.text, trailing: '${last.trailing}${match.group(0)!}'));
+      cursor = match.end;
+    }
+  }
+  if (cursor < text.length) {
+    chunks.add((text: text.substring(cursor), trailing: ''));
+  }
+
   final parts = <({String text, double weight})>[];
 
-  for (final token in rawTokens) {
+  for (var ci = 0; ci < chunks.length; ci++) {
+    final chunk = chunks[ci];
+    final token = chunk.text;
+    final startIndex = parts.length;
     if (_cjk.hasMatch(token)) {
       for (final char in _graphemes(token)) {
         final weight = _punctuation.hasMatch(char) ? 0.0 : 1.0;
@@ -80,6 +111,22 @@ List<AutoKaraokeToken> synthesizeTokensForLine(
       }
     } else {
       parts.add((text: token, weight: 1.0 + token.length * 0.15));
+    }
+    if (parts.length > startIndex) {
+      if (ci == 0 && leading.isNotEmpty) {
+        // Whitespace at the very start belongs before the first glyph, not
+        // glued behind it.
+        final first = parts[startIndex];
+        parts[startIndex] = (
+          text: '$leading${first.text}',
+          weight: first.weight,
+        );
+        leading = '';
+      }
+      if (chunk.trailing.isNotEmpty) {
+        final last = parts.removeLast();
+        parts.add((text: '${last.text}${chunk.trailing}', weight: last.weight));
+      }
     }
   }
 

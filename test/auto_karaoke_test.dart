@@ -46,10 +46,30 @@ void main() {
         Duration.zero,
         const Duration(seconds: 2),
       );
-      expect(tokens.map((t) => t.text), ['hello', 'hi']);
+      expect(tokens.map((t) => t.text.trim()), ['hello', 'hi']);
       final first = tokens[0].endMs - tokens[0].startMs;
       final second = tokens[1].endMs - tokens[1].startMs;
       expect(first, greaterThan(second));
+    });
+
+    test('spaces between words survive into the tokens', () {
+      for (final text in [
+        'hello world',
+        '君が hello world を',
+        ' leading and trailing ',
+        'a  b   c',
+      ]) {
+        final tokens = synthesizeTokensForLine(
+          text,
+          Duration.zero,
+          const Duration(seconds: 4),
+        );
+        expect(
+          tokens.map((token) => token.text).join(),
+          text,
+          reason: 'round trip of $text',
+        );
+      }
     });
 
     test('an empty line has no tokens', () {
