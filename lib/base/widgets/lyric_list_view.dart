@@ -6,11 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/romaji.dart';
+import 'package:lain/base/services/romaji_cache.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:lain/base/services/lyric_scroll.dart';
 import 'package:smooth_corner/smooth_corner.dart';
@@ -46,10 +48,17 @@ class LyricsListViewState extends State<LyricsListView>
   double? _lastParentHeight;
   bool _initialScrollDone = false;
 
-  /// Line index -> romaji, only for lines that could be romanised. Null while
-  /// romaji is off, not generated yet, or when the song has no Japanese text.
-  Map<int, String>? _romajiLines;
+  /// Line index -> romaji. Null while romaji is off, not generated yet, or
+  /// when the song has no Japanese text. Word-timed lines also carry one
+  /// reading per token; the karaoke view renders those under each word.
+  List<RomajiLine?>? _romaji;
   int _romajiGeneration = 0;
+
+  /// The song whose metadata/lyrics the cached romaji was computed from. A
+  /// metadata write bumps its [MyAudioMetadata.updateNotifier], which forces a
+  /// re-conversion because the cache key includes the song info.
+  MyAudioMetadata? _trackedSong;
+  ValueNotifier<int>? _trackedSongUpdate;
 
   void scroll2CurrentIndex() async {
     final currentIndex = currentLyricsIndexNotifier.value;
@@ -97,38 +106,85 @@ class LyricsListViewState extends State<LyricsListView>
     _loadRomaji();
   }
 
+  void _onCurrentSongChanged() {
+    _trackSong();
+    if (lyricsRomajiNotifier.value) {
+      _loadRomaji();
+    }
+  }
+
+  void _onSongInfoUpdated() {
+    // The title/artist/album feed the Japanese hint and the cache key, so a tag
+    // write has to rebuild the readings for this song.
+    if (lyricsRomajiNotifier.value) {
+      _loadRomaji();
+    }
+  }
+
+  void _trackSong() {
+    final song = currentSongNotifier.value;
+    if (identical(song, _trackedSong)) {
+      return;
+    }
+    _trackedSongUpdate?.removeListener(_onSongInfoUpdated);
+    _trackedSong = song;
+    _trackedSongUpdate = song?.updateNotifier;
+    _trackedSongUpdate?.addListener(_onSongInfoUpdated);
+  }
+
   void _loadRomaji() {
     final generation = ++_romajiGeneration;
     if (!lyricsRomajiNotifier.value) {
-      if (_romajiLines != null) {
-        setState(() => _romajiLines = null);
+      if (_romaji != null) {
+        setState(() => _romaji = null);
+      }
+      return;
+    }
+    if (lines.isEmpty) {
+      if (_romaji != null) {
+        setState(() => _romaji = null);
       }
       return;
     }
 
-    final texts = [for (final line in lines) line.text];
     final song = currentSongNotifier.value;
     final hintText = [
       song?.title ?? '',
       song?.artist ?? '',
       song?.album ?? '',
     ].join(' ');
+    final lineTexts = [for (final line in lines) line.text];
+    // Per-token readings only make sense for word-timed lines; a line with one
+    // token is a normal line and uses its whole-line reading.
+    final tokenTexts = <List<String>>[
+      for (final line in lines)
+        line.tokens.length > 1
+            ? [for (final token in line.tokens) token.text]
+            : const <String>[],
+    ];
     unawaited(
       romajiService
-          .convertLines(texts, preferJapanese: hasJapaneseKana(hintText))
+          .convertSong(
+            songId: song?.id ?? '',
+            lines: lineTexts,
+            tokenTexts: tokenTexts,
+            songInfo: hintText,
+            preferJapanese: hasJapaneseKana(hintText),
+          )
           .then((result) {
             if (!mounted || generation != _romajiGeneration) {
               return;
             }
-            final converted = <int, String>{};
-            for (var i = 0; i < result.length; i++) {
-              final value = result[i];
-              if (value != null && value.trim().isNotEmpty) {
-                converted[i] = value.trim();
-              }
-            }
+            final converted = <RomajiLine?>[
+              for (var i = 0; i < lines.length; i++)
+                i < result.length && result[i] != null && !result[i]!.isEmpty
+                    ? result[i]
+                    : null,
+            ];
             setState(() {
-              _romajiLines = converted.isEmpty ? null : converted;
+              _romaji = converted.any((line) => line != null)
+                  ? converted
+                  : null;
             });
           }),
     );
@@ -141,6 +197,8 @@ class LyricsListViewState extends State<LyricsListView>
     lines = widget.lines;
     currentLyricsIndexNotifier.addListener(scroll2CurrentIndex);
     lyricsRomajiNotifier.addListener(_onRomajiSettingChanged);
+    currentSongNotifier.addListener(_onCurrentSongChanged);
+    _trackSong();
     if (lyricsRomajiNotifier.value) {
       _loadRomaji();
     }
@@ -154,10 +212,11 @@ class LyricsListViewState extends State<LyricsListView>
       lines = widget.lines;
       _initialScrollDone = false;
       jump = true;
+      // The old readings belong to the old lines; never show them against the
+      // new ones while the new conversion is running.
+      _romaji = null;
       if (lyricsRomajiNotifier.value) {
         _loadRomaji();
-      } else {
-        _romajiLines = null;
       }
     }
   }
@@ -167,6 +226,10 @@ class LyricsListViewState extends State<LyricsListView>
     WidgetsBinding.instance.removeObserver(this);
     currentLyricsIndexNotifier.removeListener(scroll2CurrentIndex);
     lyricsRomajiNotifier.removeListener(_onRomajiSettingChanged);
+    currentSongNotifier.removeListener(_onCurrentSongChanged);
+    _trackedSongUpdate?.removeListener(_onSongInfoUpdated);
+    _trackedSongUpdate = null;
+    _trackedSong = null;
     _romajiGeneration++;
 
     timer?.cancel();
@@ -252,7 +315,9 @@ class LyricsListViewState extends State<LyricsListView>
                 line: lines[index - 1],
                 expanded: widget.expanded,
                 isKaraoke: widget.isKaraoke,
-                romaji: _romajiLines?[index - 1],
+                romaji: _romaji != null && index - 1 < _romaji!.length
+                    ? _romaji![index - 1]
+                    : null,
               );
             },
           ),
@@ -268,7 +333,7 @@ class LyricLineWidget extends StatelessWidget {
   final LyricLine line;
   final bool expanded;
   final bool isKaraoke;
-  final String? romaji;
+  final RomajiLine? romaji;
 
   const LyricLineWidget({
     super.key,
@@ -350,6 +415,21 @@ class LyricLineWidget extends StatelessWidget {
                   : lyricsPageForegroundColor.value;
               final fontFamily = fontFamilyNotifier.value;
 
+              final wordTimed = line.tokens.length > 1;
+              // The current karaoke line gets one reading under each word; all
+              // other lines keep a single reading line below the lyric.
+              final showWordRomaji =
+                  isCurrent &&
+                  isKaraoke &&
+                  wordTimed &&
+                  romaji != null &&
+                  romaji!.hasWords;
+              final showLineRomaji =
+                  romaji != null && romaji!.hasText && !showWordRomaji;
+              final romajiFontSize = (fontSize * (expanded ? 0.66 : 0.72))
+                  .clamp(9.0, 26.0);
+              final romajiColor = textColor.withAlpha(isCurrent ? 190 : 110);
+
               return AnimatedScale(
                 scale: isCurrent ? 1.05 : 0.95,
                 duration: Duration(milliseconds: 300),
@@ -371,6 +451,7 @@ class LyricLineWidget extends StatelessWidget {
                             fontWeight: weight,
                             expanded: expanded,
                             textAlign: textAlign,
+                            tokenRomaji: showWordRomaji ? romaji!.words : null,
                           );
                         },
                       )
@@ -387,16 +468,20 @@ class LyricLineWidget extends StatelessWidget {
                               : textColor.withAlpha(128),
                         ),
                       ),
-                    if (romaji != null)
-                      Text(
-                        romaji!,
-                        textAlign: textAlign,
-                        style: TextStyle(
-                          fontSize: fontSize - (expanded ? 8 : 4),
-                          fontWeight: FontWeight.normal,
-                          fontFamily: fontFamily,
-                          height: 1.25,
-                          color: textColor.withAlpha(isCurrent ? 175 : 110),
+                    if (showLineRomaji)
+                      Padding(
+                        padding: EdgeInsets.only(top: expanded ? 2 : 1),
+                        child: Text(
+                          romaji!.text!,
+                          textAlign: textAlign,
+                          style: TextStyle(
+                            fontSize: romajiFontSize,
+                            fontWeight: FontWeight.normal,
+                            fontFamily: fontFamily,
+                            height: 1.2,
+                            letterSpacing: 0.1,
+                            color: romajiColor,
+                          ),
                         ),
                       ),
                     for (final translate in line.translates)
@@ -430,6 +515,11 @@ class KaraokeText extends StatefulWidget {
   final TextAlign textAlign;
   final bool isDesktopLyrics;
 
+  /// One romaji reading per token, aligned to `line.tokens`. When null the
+  /// karaoke line is drawn without per-word readings (the caller shows the
+  /// whole-line reading instead).
+  final List<String?>? tokenRomaji;
+
   const KaraokeText({
     super.key,
     required this.line,
@@ -439,6 +529,7 @@ class KaraokeText extends StatefulWidget {
     required this.expanded,
     this.textAlign = TextAlign.left,
     this.isDesktopLyrics = false,
+    this.tokenRomaji,
   });
 
   @override
@@ -518,20 +609,29 @@ class KaraokeTextState extends State<KaraokeText>
 
   @override
   Widget build(BuildContext context) {
+    final tokenRomaji = widget.tokenRomaji;
+    // Smaller than the lyric and clearly subordinate: the reading must fit
+    // under a single word without widening the line noticeably.
+    final romajiFontSize = (widget.fontSize * 0.46).clamp(8.0, 18.0);
     return Text.rich(
       TextSpan(
         children: [
-          for (final token in widget.line.tokens)
+          for (var i = 0; i < widget.line.tokens.length; i++)
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
               child: _KaraokeTokenText(
-                token: token,
+                token: widget.line.tokens[i],
                 position: positionNotifier,
                 fontSize: widget.fontSize,
                 fontWeight: widget.fontWeight,
                 textColor: textColor,
                 isDesktopLyrics: widget.isDesktopLyrics,
+                showRomaji: tokenRomaji != null,
+                romaji: tokenRomaji != null && i < tokenRomaji.length
+                    ? tokenRomaji[i]
+                    : null,
+                romajiFontSize: romajiFontSize,
               ),
             ),
         ],
@@ -550,6 +650,9 @@ class _KaraokeTokenText extends StatefulWidget {
   final FontWeight fontWeight;
   final Color textColor;
   final bool isDesktopLyrics;
+  final bool showRomaji;
+  final String? romaji;
+  final double romajiFontSize;
 
   const _KaraokeTokenText({
     required this.token,
@@ -558,6 +661,9 @@ class _KaraokeTokenText extends StatefulWidget {
     required this.fontWeight,
     required this.textColor,
     required this.isDesktopLyrics,
+    this.showRomaji = false,
+    this.romaji,
+    this.romajiFontSize = 10,
   });
 
   @override
@@ -627,7 +733,7 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
     final token = widget.token;
     final fontFamily = fontFamilyNotifier.value;
 
-    return Stack(
+    final karaoke = Stack(
       children: [
         Text(
           token.text,
@@ -666,7 +772,10 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
               stops = const [0, 1];
             } else {
               colors = [widget.textColor, widget.textColor.withAlpha(128)];
-              stops = [(p - feather).clamp(0.0, 1.0), (p + feather).clamp(0.0, 1.0)];
+              stops = [
+                (p - feather).clamp(0.0, 1.0),
+                (p + feather).clamp(0.0, 1.0),
+              ];
             }
             return LinearGradient(
               colors: colors,
@@ -683,6 +792,42 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
             ),
           ),
         ),
+      ],
+    );
+
+    if (!widget.showRomaji) {
+      return karaoke;
+    }
+
+    // The Column keeps the word's text baseline as the baseline of the whole
+    // inline placeholder (the parent uses PlaceholderAlignment.baseline), so
+    // the extra reading row grows below the line instead of shifting it.
+    final romaji = widget.romaji;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        karaoke,
+        // Every word reserves the reading row, even punctuation without a
+        // reading: an empty Text would otherwise collapse and make the words
+        // beside it sit at a different height.
+        if (romaji == null || romaji.trim().isEmpty)
+          SizedBox(height: widget.romajiFontSize * 1.15)
+        else
+          Text(
+            romaji,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            style: TextStyle(
+              fontSize: widget.romajiFontSize,
+              height: 1.15,
+              letterSpacing: 0.15,
+              fontWeight: FontWeight.normal,
+              fontFamily: fontFamily,
+              color: widget.textColor.withAlpha(155),
+            ),
+          ),
       ],
     );
   }

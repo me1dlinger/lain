@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:kuroshiro/kuroshiro.dart';
+import 'package:lain/base/services/romaji_cache.dart';
 
 /// Kana ranges only: kanji is shared with Chinese, so a line without kana is
 /// left alone instead of being romanised as Japanese.
@@ -62,7 +63,7 @@ String sanitizeRomajiText(String text) {
   return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-bool _containsJapaneseScript(String text) =>
+bool containsJapaneseScript(String text) =>
     _japaneseScriptPattern.hasMatch(text);
 
 /// Lyrics sometimes carry inline readings such as `運命(さだめ)`. Use the
@@ -79,6 +80,123 @@ String normalizeRomajiSpacing(String text) {
   return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+bool _isKanaRune(int rune) =>
+    (rune >= 0x3040 && rune <= 0x30ff) || (rune >= 0x31f0 && rune <= 0x31ff);
+
+bool _isKanjiRune(int rune) =>
+    (rune >= 0x3400 && rune <= 0x4dbf) ||
+    (rune >= 0x4e00 && rune <= 0x9fff) ||
+    (rune >= 0xf900 && rune <= 0xfaff) ||
+    rune == 0x3005; // 々, the ideographic iteration mark
+
+/// How many spoken Japanese characters [text] carries. Kana and kanji each
+/// count as one; punctuation and latin text count as zero. It is the weight
+/// used to divide a whole-line reading between word-timed tokens when a token
+/// has no reading of its own.
+int romajiSpokenWeight(String text) {
+  var weight = 0;
+  for (final rune in text.runes) {
+    if (_isKanaRune(rune) || _isKanjiRune(rune)) {
+      weight++;
+    }
+  }
+  return weight;
+}
+
+/// Converts a whole-line [lineRomaji] into one slice per token, splitting the
+/// romaji words in proportion to each token's [romajiSpokenWeight].
+///
+/// This is the fallback for tokens whose own conversion failed: Japanese
+/// tokenisers are context-sensitive, so a single kanji converted alone can be
+/// wrong or fail outright, while the whole-line conversion is reliable. Tokens
+/// without any Japanese character (punctuation, latin words) receive null.
+List<String?> distributeRomajiAcrossTokens(
+  String? lineRomaji,
+  List<String> tokenTexts,
+) {
+  final result = List<String?>.filled(tokenTexts.length, null);
+  if (lineRomaji == null || tokenTexts.isEmpty) {
+    return result;
+  }
+  final words = normalizeRomajiSpacing(
+    lineRomaji,
+  ).split(' ').where((word) => word.isNotEmpty).toList();
+  if (words.isEmpty) {
+    return result;
+  }
+
+  final weights = [for (final text in tokenTexts) romajiSpokenWeight(text)];
+  final totalWeight = weights.fold(0, (sum, weight) => sum + weight);
+  if (totalWeight == 0) {
+    return result;
+  }
+
+  // Largest remainder method: every token gets its proportional floor, then
+  // the leftover words go to the tokens with the largest fractional part.
+  final quotas = [
+    for (final weight in weights) words.length * weight / totalWeight,
+  ];
+  final counts = [for (final quota in quotas) quota.floor()];
+  var assigned = counts.fold(0, (sum, count) => sum + count);
+  if (assigned < words.length) {
+    final order = List<int>.generate(tokenTexts.length, (index) => index)
+      ..sort((a, b) {
+        final fractionA = quotas[a] - counts[a];
+        final fractionB = quotas[b] - counts[b];
+        final diff = fractionB - fractionA;
+        if (diff.abs() > 1e-9) {
+          return diff > 0 ? 1 : -1;
+        }
+        return a.compareTo(b);
+      });
+    final leftover = words.length - assigned;
+    for (var i = 0; i < leftover; i++) {
+      counts[order[i % order.length]]++;
+    }
+  }
+
+  var cursor = 0;
+  for (var i = 0; i < tokenTexts.length; i++) {
+    final count = counts[i];
+    if (count <= 0) {
+      continue;
+    }
+    final end = (cursor + count).clamp(0, words.length);
+    if (end <= cursor) {
+      continue;
+    }
+    result[i] = words.sublist(cursor, end).join(' ');
+    cursor = end;
+  }
+  return result;
+}
+
+/// Turns per-token conversions into the readings shown under a karaoke line.
+///
+/// A token keeps its own conversion when it is usable (non-empty and fully
+/// romanised); otherwise the matching slice of [lineRomaji] is used, so a
+/// single difficult token does not leave a hole under the word.
+List<String?> mergeRomajiWords({
+  required List<String> tokenTexts,
+  required List<String?> tokenRomaji,
+  required String? lineRomaji,
+}) {
+  final fallback = distributeRomajiAcrossTokens(lineRomaji, tokenTexts);
+  final merged = <String?>[];
+  for (var i = 0; i < tokenTexts.length; i++) {
+    final own = i < tokenRomaji.length ? tokenRomaji[i] : null;
+    final normalized = own == null ? null : normalizeRomajiSpacing(own);
+    if (normalized != null &&
+        normalized.isNotEmpty &&
+        !containsJapaneseScript(normalized)) {
+      merged.add(normalized);
+    } else {
+      merged.add(fallback[i]);
+    }
+  }
+  return merged;
+}
+
 /// Generates romaji for lyric lines on a background isolate.
 ///
 /// The Japanese tokeniser needs its dictionary loaded once (hundreds of
@@ -86,8 +204,12 @@ String normalizeRomajiSpacing(String text) {
 /// means only the first request pays that cost. Results are cached by the
 /// lyric text, so switching back to a song is immediate. Any failure yields
 /// `null` entries - the lyrics page simply keeps showing the original lines.
+///
+/// [convertSong] additionally produces per-token readings for word-timed
+/// lyrics and keeps both levels in a persistent song-level cache, so a song is
+/// converted once and re-used across switches and app restarts.
 class RomajiService {
-  RomajiService();
+  RomajiService({RomajiCache? cache}) : _songCache = cache ?? RomajiCache();
 
   Isolate? _isolate;
   ReceivePort? _replies;
@@ -95,8 +217,11 @@ class RomajiService {
   Future<void>? _starting;
   int _nextId = 1;
   final _pending = <int, Completer<List<String?>?>>{};
+  final _pendingSongs = <int, Completer<List<RomajiLine?>?>>{};
   final _cache = <String, List<String?>>{};
   final _inFlight = <String, Future<List<String?>?>>{};
+  final RomajiCache _songCache;
+  final _inFlightSongs = <String, Future<List<RomajiLine?>?>>{};
 
   static const _cacheLimit = 8;
   static const _requestTimeout = Duration(seconds: 20);
@@ -138,6 +263,87 @@ class RomajiService {
       return result;
     } finally {
       _inFlight.remove(key);
+    }
+  }
+
+  /// Generates the romaji of one song, with per-token readings for word-timed
+  /// lines, and keeps the result in the persistent song cache.
+  ///
+  /// [songId], [songInfo] and the lyric content all take part in the cache key:
+  /// a new lyric file, a re-timing of one word or an updated title/artist/album
+  /// tag changes the key and recomputes; an unchanged song is served from
+  /// memory or disk without touching the tokeniser.
+  ///
+  /// [tokenTexts] is indexed like [lines]; each inner list is the token text of
+  /// a word-timed line (empty for a line-level line). The returned list is
+  /// aligned to [lines] and never shorter than it.
+  Future<List<RomajiLine?>> convertSong({
+    required String songId,
+    required List<String> lines,
+    List<List<String>> tokenTexts = const [],
+    String songInfo = '',
+    bool preferJapanese = false,
+  }) async {
+    final empty = List<RomajiLine?>.filled(lines.length, null);
+    if (!preferJapanese &&
+        !lines.where(isLyricContentLine).any(hasJapaneseKana)) {
+      return empty;
+    }
+
+    final key = romajiCacheKey(
+      songId: songId,
+      contentSignature: romajiContentSignature(lines, tokenTexts),
+      infoSignature: romajiSongInfoSignature(songInfo),
+      preferJapanese: preferJapanese,
+    );
+
+    try {
+      final cached = await _songCache.get(key);
+      if (cached != null && cached.length == lines.length) {
+        return cached;
+      }
+    } catch (_) {
+      // A broken cache is a cache miss, not a failure.
+    }
+
+    final running = _inFlightSongs[key];
+    if (running != null) {
+      return await running ?? empty;
+    }
+
+    final request = _requestSong(lines, tokenTexts, preferJapanese);
+    _inFlightSongs[key] = request;
+    try {
+      final result = await request;
+      if (result == null) {
+        return empty;
+      }
+      try {
+        await _songCache.put(key, songId, result);
+      } catch (_) {
+        // Showing the result matters more than persisting it.
+      }
+      return result;
+    } finally {
+      _inFlightSongs.remove(key);
+    }
+  }
+
+  Future<List<RomajiLine?>?> _requestSong(
+    List<String> lines,
+    List<List<String>> tokenTexts,
+    bool preferJapanese,
+  ) async {
+    try {
+      await _ensureWorker();
+      final id = _nextId++;
+      final completer = Completer<List<RomajiLine?>?>();
+      _pendingSongs[id] = completer;
+      _requests!.send([id, lines, preferJapanese, tokenTexts]);
+      return await completer.future.timeout(_requestTimeout);
+    } catch (_) {
+      _shutdown();
+      return null;
     }
   }
 
@@ -203,16 +409,41 @@ class RomajiService {
     if (id is! int) {
       return;
     }
-    final completer = _pending.remove(id);
-    if (completer == null) {
+    final result = message[1];
+    final lineCompleter = _pending.remove(id);
+    if (lineCompleter != null) {
+      lineCompleter.complete(
+        result is List
+            ? [for (final value in result) value is String ? value : null]
+            : null,
+      );
       return;
     }
-    final result = message[1];
-    completer.complete(
-      result is List
-          ? [for (final value in result) value is String ? value : null]
-          : null,
-    );
+    final songCompleter = _pendingSongs.remove(id);
+    if (songCompleter != null) {
+      songCompleter.complete(_parseSongResult(result));
+    }
+  }
+
+  List<RomajiLine?>? _parseSongResult(Object? result) {
+    if (result is! List) {
+      return null;
+    }
+    return [
+      for (final value in result)
+        if (value is List && value.length == 2)
+          RomajiLine(
+            text: value[0] is String ? value[0] as String : null,
+            words: value[1] is List
+                ? [
+                    for (final word in value[1] as List)
+                      word is String ? word : null,
+                  ]
+                : const [],
+          )
+        else
+          null,
+    ];
   }
 
   void _shutdown() {
@@ -228,6 +459,12 @@ class RomajiService {
       }
     }
     _pending.clear();
+    for (final completer in _pendingSongs.values) {
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
+    }
+    _pendingSongs.clear();
   }
 
   void dispose() => _shutdown();
@@ -250,7 +487,7 @@ Future<String?> _convertLine(Kuroshiro kuroshiro, String raw) async {
       // Never publish a half-converted line. Some tokenisers leave rare kanji
       // untouched; mixing Japanese and romaji in one line is worse than
       // showing no pronunciation for that line.
-      if (normalized.isEmpty || _containsJapaneseScript(normalized)) {
+      if (normalized.isEmpty || containsJapaneseScript(normalized)) {
         return null;
       }
       return normalized;
@@ -285,13 +522,19 @@ Future<void> _romajiWorkerMain(SendPort reply) async {
 
   Kuroshiro? kuroshiro;
   await for (final message in inbound) {
-    if (message is! List || (message.length != 2 && message.length != 3)) {
+    if (message is! List || message.length < 2 || message.length > 4) {
       continue;
     }
     final id = message[0];
     final rawLines = message[1];
-    final preferJapanese = message.length == 3 && message[2] == true;
     if (id is! int || rawLines is! List) {
+      continue;
+    }
+    // Old callers send [id, lines] or [id, lines, preferJapanese]; the song
+    // request adds the per-line token texts as a fourth element.
+    final preferJapanese = message.length >= 3 && message[2] == true;
+    final songMode = message.length == 4;
+    if (songMode && message[3] is! List) {
       continue;
     }
 
@@ -304,15 +547,56 @@ Future<void> _romajiWorkerMain(SendPort reply) async {
       final songIsJapanese =
           preferJapanese ||
           texts.where(isLyricContentLine).any(hasJapaneseKana);
-      final result = <String?>[];
-      for (final raw in texts) {
-        if (!isLyricContentLine(raw) ||
-            (!hasJapaneseKana(raw) &&
-                !(songIsJapanese && hasCjkIdeographs(raw)))) {
+      bool shouldRomanise(String raw) =>
+          isLyricContentLine(raw) &&
+          (hasJapaneseKana(raw) || (songIsJapanese && hasCjkIdeographs(raw)));
+
+      if (!songMode) {
+        final result = <String?>[];
+        for (final raw in texts) {
+          result.add(
+            shouldRomanise(raw) ? await _convertLine(kuroshiro, raw) : null,
+          );
+        }
+        reply.send([id, result, null]);
+        continue;
+      }
+
+      final tokenRows = message[3] as List;
+      final result = <List<Object?>?>[];
+      for (var i = 0; i < texts.length; i++) {
+        final raw = texts[i];
+        if (!shouldRomanise(raw)) {
           result.add(null);
           continue;
         }
-        result.add(await _convertLine(kuroshiro, raw));
+        final lineRomaji = await _convertLine(kuroshiro, raw);
+
+        final rawTokens = i < tokenRows.length && tokenRows[i] is List
+            ? [
+                for (final token in tokenRows[i] as List)
+                  if (token is String) token,
+              ]
+            : const <String>[];
+        var words = const <String?>[];
+        if (rawTokens.length > 1) {
+          final tokenRomaji = <String?>[];
+          for (final token in rawTokens) {
+            tokenRomaji.add(
+              shouldRomanise(token)
+                  ? await _convertLine(kuroshiro, token)
+                  : null,
+            );
+          }
+          // A token keeps its own reading when it has one; the rest of the
+          // line is apportioned over the remaining tokens.
+          words = mergeRomajiWords(
+            tokenTexts: rawTokens,
+            tokenRomaji: tokenRomaji,
+            lineRomaji: lineRomaji,
+          );
+        }
+        result.add([lineRomaji, words]);
       }
       reply.send([id, result, null]);
     } catch (error) {
