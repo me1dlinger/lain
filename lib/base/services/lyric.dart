@@ -148,18 +148,72 @@ String _normalizeWhitespace(String text) {
   return text.replaceAll(RegExp(r'\s+'), ' ');
 }
 
+/// The TTML metadata namespace, where `ttm:role` lives.
+const _ttmNamespace = 'http://www.w3.org/ns/ttml#metadata';
+
+/// The XML namespace, where `xml:lang` lives.
+const _xmlNamespace = 'http://www.w3.org/XML/1998/namespace';
+
+/// The `ttm:role` of [element] (`x-translation`, `x-roman`, ...), or null.
+String? _ttmRole(XmlElement element) =>
+    element.getAttribute('role', namespace: _ttmNamespace) ??
+    element.getAttribute('ttm:role');
+
+/// Whether [element] carries content that is not part of the sung line: an
+/// inline translation or a romanisation. Their text must not reach `line.text`
+/// or the word tokens, or the line would contain the translation twice.
+bool _isMetaSpan(XmlElement element) {
+  final role = _ttmRole(element);
+  return role == 'x-translation' || role == 'x-roman';
+}
+
+/// Whether [node] is inside a meta span (translation / romanisation).
+bool _insideMetaSpan(XmlNode node) {
+  XmlNode? current = node.parent;
+  while (current != null) {
+    if (current is XmlElement && _isMetaSpan(current)) {
+      return true;
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
 /// Text content of [element] with `<br/>` turned into a space — innerText
 /// alone would fuse the words around it.
-String _elementText(XmlElement element) {
+///
+/// [includeMeta] keeps the text of translation/romanisation spans, which is
+/// only wanted when the element itself is such a span.
+String _elementText(XmlElement element, {bool includeMeta = false}) {
   final buffer = StringBuffer();
   for (final node in element.descendants) {
     if (node is XmlText) {
+      if (!includeMeta && _insideMetaSpan(node)) {
+        continue;
+      }
       buffer.write(node.value);
     } else if (node is XmlElement && node.name.local == 'br') {
       buffer.write(' ');
     }
   }
   return buffer.toString();
+}
+
+/// The inline translations of [paragraph] (`ttm:role="x-translation"`), in
+/// document order. A translation span normally has no timing of its own: it
+/// belongs to the whole line.
+List<String> _translationsOf(XmlElement paragraph) {
+  final translations = <String>[];
+  for (final span in paragraph.descendants.whereType<XmlElement>()) {
+    if (_ttmRole(span) != 'x-translation') {
+      continue;
+    }
+    final text = _normalizeWhitespace(_elementText(span, includeMeta: true)).trim();
+    if (text.isNotEmpty) {
+      translations.add(text);
+    }
+  }
+  return translations;
 }
 
 /// Collects the timed leaf spans of a TTML element in document order: a
@@ -170,7 +224,7 @@ List<LyricToken> _collectTimedTokens(XmlElement node) {
   final tokens = <LyricToken>[];
 
   for (final child in node.children.whereType<XmlElement>()) {
-    if (child.name.local == 'br') {
+    if (child.name.local == 'br' || _isMetaSpan(child)) {
       continue;
     }
     final beginAttr = child.getAttribute('begin');
@@ -468,7 +522,14 @@ void applyTtmlParsing(
 
   final parsedParagraphs =
       <
-        ({Duration begin, Duration? end, String text, List<LyricToken> tokens})
+        ({
+          Duration begin,
+          Duration? end,
+          String text,
+          List<LyricToken> tokens,
+          List<String> translations,
+          bool isTranslation,
+        })
       >[];
   for (final paragraph in paragraphs) {
     final tokens = _collectTimedTokens(paragraph);
@@ -479,11 +540,20 @@ void applyTtmlParsing(
       continue;
     }
     final endAttr = paragraph.getAttribute('end');
+    final isTranslation = _ttmRole(paragraph) == 'x-translation';
     parsedParagraphs.add((
       begin: begin,
       end: endAttr != null ? parseTtmlTime(endAttr) : null,
-      text: _normalizeWhitespace(_elementText(paragraph)).trim(),
+      // A translation paragraph keeps its text even though it lives inside the
+      // meta spans the normal extraction skips.
+      text: _normalizeWhitespace(
+        isTranslation
+            ? _elementText(paragraph, includeMeta: true)
+            : _elementText(paragraph),
+      ).trim(),
       tokens: tokens,
+      translations: _translationsOf(paragraph),
+      isTranslation: isTranslation,
     ));
   }
 
@@ -498,6 +568,12 @@ void applyTtmlParsing(
     final wordA = parsedParagraphs[a].tokens.length > 1;
     final wordB = parsedParagraphs[b].tokens.length > 1;
     if (wordA != wordB) return wordA ? -1 : 1;
+    // A translation-only paragraph (ttm:role="x-translation") must follow the
+    // sung paragraph it translates, never lead it.
+    if (parsedParagraphs[a].isTranslation !=
+        parsedParagraphs[b].isTranslation) {
+      return parsedParagraphs[a].isTranslation ? 1 : -1;
+    }
     return a.compareTo(b);
   });
 
@@ -508,7 +584,8 @@ void applyTtmlParsing(
     }
 
     final lastLyric = result.lines.isNotEmpty ? result.lines.last : null;
-    final isTranslate = lastLyric?.start == paragraph.begin;
+    final isTranslate =
+        paragraph.isTranslation || lastLyric?.start == paragraph.begin;
 
     if (!isTranslate && lastLyric?.tokens.last.end == null) {
       lastLyric?.tokens.last.end = paragraph.begin;
@@ -531,9 +608,14 @@ void applyTtmlParsing(
     }
 
     if (isTranslate) {
-      lastLyric!.translates.add(paragraph.text);
+      if (lastLyric != null && paragraph.text.isNotEmpty) {
+        lastLyric.translates.add(paragraph.text);
+      }
     } else {
-      result.lines.add(LyricLine(paragraph.begin, paragraph.text, tokens));
+      result.lines.add(
+        LyricLine(paragraph.begin, paragraph.text, tokens)
+          ..translates.addAll(paragraph.translations),
+      );
     }
   }
 
