@@ -47,6 +47,10 @@ class LyricLine {
   /// coming from a real TTML / Enhanced LRC word timing.
   bool autoTimed = false;
 
+  /// The romanisation the TTML itself carries (`ttm:role="x-roman"`), if any.
+  /// When present it is displayed as-is and no romaji is computed or cached.
+  String? romanization;
+
   LyricLine(this.start, this.text, this.tokens);
 
   Map<String, dynamic> toMap() {
@@ -56,6 +60,7 @@ class LyricLine {
       'tokens': tokens.map((t) => t.toMap()).toList(),
       'translates': translates,
       'autoTimed': autoTimed,
+      'romanization': romanization,
     };
   }
 
@@ -68,6 +73,7 @@ class LyricLine {
     );
     lyricLine.translates = List<String>.from(map['translates']);
     lyricLine.autoTimed = map['autoTimed'] as bool? ?? false;
+    lyricLine.romanization = map['romanization'] as String?;
     return lyricLine;
   }
 }
@@ -218,6 +224,23 @@ List<String> _translationsOf(XmlElement paragraph) {
     }
   }
   return translations;
+}
+
+/// The inline romanisation of [paragraph] (`ttm:role="x-roman"`), joined in
+/// document order. AMLL files put one span per line; other producers may split
+/// it, so the pieces are joined with a space.
+List<String> _romanizationsOf(XmlElement paragraph) {
+  final pieces = <String>[];
+  for (final span in paragraph.descendants.whereType<XmlElement>()) {
+    if (_ttmRole(span) != 'x-roman') {
+      continue;
+    }
+    final text = _normalizeWhitespace(_elementText(span, includeMeta: true)).trim();
+    if (text.isNotEmpty) {
+      pieces.add(text);
+    }
+  }
+  return pieces;
 }
 
 /// Collects the timed leaf spans of a TTML element in document order: a
@@ -683,6 +706,7 @@ void applyTtmlParsing(
           String text,
           List<LyricToken> tokens,
           List<String> translations,
+          List<String> romanizations,
           bool isTranslation,
         })
       >[];
@@ -708,6 +732,7 @@ void applyTtmlParsing(
       ).trim(),
       tokens: tokens,
       translations: _translationsOf(paragraph),
+      romanizations: _romanizationsOf(paragraph),
       isTranslation: isTranslation,
     ));
   }
@@ -769,7 +794,10 @@ void applyTtmlParsing(
     } else {
       result.lines.add(
         LyricLine(paragraph.begin, paragraph.text, tokens)
-          ..translates.addAll(paragraph.translations),
+          ..translates.addAll(paragraph.translations)
+          ..romanization = paragraph.romanizations.isEmpty
+              ? null
+              : paragraph.romanizations.join(' '),
       );
     }
   }

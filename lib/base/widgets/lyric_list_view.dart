@@ -169,6 +169,13 @@ class LyricsListViewState extends State<LyricsListView>
     ];
     final signature = _linesSignature(lines);
     final preferJapanese = hasJapaneseKana(hintText);
+    final embedded = _embeddedRomaji();
+    if (embedded != null && _allRomanized(embedded)) {
+      // The TTML brought its own romanisation: show it directly, never compute
+      // or cache a reading for this song.
+      _installRomaji(const [], signature, embedded: embedded);
+      return;
+    }
     // A finished conversion is kept in memory, so switching back to a known
     // song installs the readings in this same frame instead of waiting for the
     // disk cache and showing a blank line in between.
@@ -180,7 +187,7 @@ class LyricsListViewState extends State<LyricsListView>
       preferJapanese: preferJapanese,
     );
     if (sync != null) {
-      _installRomaji(sync, signature);
+      _installRomaji(sync, signature, embedded: embedded);
       return;
     }
     unawaited(
@@ -196,7 +203,7 @@ class LyricsListViewState extends State<LyricsListView>
             if (!mounted || generation != _romajiGeneration) {
               return;
             }
-            _installRomaji(result, signature);
+            _installRomaji(result, signature, embedded: embedded);
           }),
     );
   }
@@ -210,26 +217,87 @@ class LyricsListViewState extends State<LyricsListView>
         ..write(line.text)
         ..write('\u0001')
         ..write(line.autoTimed ? '1' : '0')
+        ..write(line.romanization ?? '')
+        ..write('\u0002')
         ..write(line.tokens.map((token) => token.text).join('\u0002'))
         ..write('\u0003');
     }
     return buffer.toString();
   }
 
-  void _installRomaji(List<RomajiLine?> result, String signature) {
+  void _installRomaji(
+    List<RomajiLine?> result,
+    String signature, {
+    List<RomajiLine?>? embedded,
+  }) {
     if (!mounted) {
       return;
     }
     final converted = <RomajiLine?>[
       for (var i = 0; i < lines.length; i++)
-        i < result.length && result[i] != null && !result[i]!.isEmpty
-            ? result[i]
-            : null,
+        _firstNonEmpty([
+          if (embedded != null && i < embedded.length) embedded[i],
+          if (i < result.length) result[i],
+        ]),
     ];
     setState(() {
       _romaji = converted.any((line) => line != null) ? converted : null;
       _romajiSignature = signature;
     });
+  }
+
+  RomajiLine? _firstNonEmpty(List<RomajiLine?> candidates) {
+    for (final candidate in candidates) {
+      if (candidate != null && !candidate.isEmpty) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /// Readings a TTML already carries (`ttm:role="x-roman"`), turned into the
+  /// same per-token shape the computed ones use.
+  ///
+  /// The files that carry them put the whole line's romaji in one span, so it
+  /// is distributed over the line's tokens by their Japanese weight: the
+  /// current karaoke line then shows one reading under each word even though
+  /// nothing was computed.
+  List<RomajiLine?>? _embeddedRomaji() {
+    final result = <RomajiLine?>[];
+    for (final line in lines) {
+      final text = line.romanization?.trim() ?? '';
+      if (text.isEmpty) {
+        result.add(null);
+        continue;
+      }
+      final tokenTexts = line.tokens.length > 1 && !line.autoTimed
+          ? [for (final token in line.tokens) token.text]
+          : const <String>[];
+      result.add(
+        RomajiLine(
+          text: text,
+          words: tokenTexts.isEmpty
+              ? const <String?>[]
+              : distributeRomajiAcrossTokens(text, tokenTexts),
+        ),
+      );
+    }
+    return result.any((line) => line != null) ? result : null;
+  }
+
+  bool _allRomanized(List<RomajiLine?> embedded) {
+    for (var i = 0; i < lines.length; i++) {
+      final text = lines[i].text.trim();
+      if (text.isEmpty || !isLyricContentLine(text)) {
+        // Empty and credit lines need no reading; a TTML that romanises only
+        // the sung lines is still complete.
+        continue;
+      }
+      if (i >= embedded.length || embedded[i] == null) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @override
