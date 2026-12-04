@@ -14,12 +14,12 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951222**（对应 `--build-number 949222`） |
-| 下一次打包的 build number | **949223**（预期 versionCode **951223**） |
+| 最近一次规范构建的 versionCode | **951223**（对应 `--build-number 949223`） |
+| 下一次打包的 build number | **949224**（预期 versionCode **951224**） |
 
 **当前状态（2026-12-04）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951222（已核对 `aapt dump badging`，APK 约 95.0MB），在 951220 的基础上加入「歌词平滑滚动 + 逐字扫光柔化」与「播放页流体渐变背景（设置 → 用户界面可开关）」，并把渐变从近纯色改成可辨识的流动色场（`d7517b1`）。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951223（已核对 `aapt dump badging`，APK 约 95.0MB），在 951222 的基础上修复 **TTML 译文丢失**（`c073194`）：TTML `ttm:role="x-translation"` 的内嵌译文现在进入 `translates`，逐字行下方显示对应中文，且原词不再被译文污染。
 - 签名：`android/lain-release.jks`（`CN=Sylvakru Test`，alias `lain`），与手机已装版本一致，可直接覆盖安装。
 - 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
