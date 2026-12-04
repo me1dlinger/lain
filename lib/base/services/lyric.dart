@@ -262,6 +262,35 @@ List<LyricToken> _collectTimedTokens(XmlElement node) {
   return tokens;
 }
 
+/// Version marker of the cached lyric for a streamed source.
+///
+/// Older caches hold a line-level LRC built before the Navidrome native lyric
+/// path existed, and would hide the translations forever. A cache without the
+/// marker is treated as a miss once, refetched and rewritten with it. A cached
+/// TTML (written by the TTML apply path) is trusted without the marker.
+const lyricCacheMarker = '//lain-lyric-cache:2';
+
+String _lyricCacheText(String lyrics) => '$lyricCacheMarker\n$lyrics';
+
+Future<String?> _readLyricCache(File file) async {
+  try {
+    if (!await file.exists()) {
+      return null;
+    }
+    final raw = await file.readAsString();
+    final text = raw.startsWith(lyricCacheMarker)
+        ? raw.substring(lyricCacheMarker.length).trimLeft()
+        : null;
+    if (text != null) {
+      return text.trim().isEmpty ? null : text;
+    }
+    // A TTML applied by the app lives in the same cache file; keep trusting it.
+    return looksLikeTtml(raw) ? raw : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<void> setParsedLyrics(MyAudioMetadata song) async {
   if (song.parsedLyrics != null) {
     return;
@@ -272,13 +301,14 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
 
   if (sourceType == .navidrome || sourceType == .feiniu) {
     final lycFile = File(song.lrcPath!);
-    if (await lycFile.exists()) {
-      lyrics = await lycFile.readAsString();
+    final cached = await _readLyricCache(lycFile);
+    if (cached != null) {
+      lyrics = cached;
     } else {
       lyrics = await streamClient?.getLyricsById(song.id) ?? '';
       if (lyrics.isNotEmpty) {
         await lycFile.create(recursive: true);
-        await lycFile.writeAsString(lyrics);
+        await lycFile.writeAsString(_lyricCacheText(lyrics));
       }
     }
   } else if (sourceType == .emby) {

@@ -938,8 +938,75 @@ class NavidromeClient extends StreamClient {
     return result;
   }
 
+  /// Lyrics from Navidrome's own `/api/song/{id}`, rebuilt as TTML so the
+  /// original and the translation stay separate timed lines.
+  Future<String> _nativeLyricsForSong(String songId) async {
+    final token = await _nativeTokenIfAvailable();
+    if (token == null) {
+      return '';
+    }
+    try {
+      final response = await _nativeDio.get(
+        '$_nativeRoot/api/song/$songId',
+        options: Options(headers: {'x-nd-authorization': 'Bearer $token'}),
+      );
+      final data = response.data;
+      if (data is! Map) {
+        return '';
+      }
+      final raw = data['lyrics'];
+      if (raw is! String || raw.trim().isEmpty) {
+        return '';
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return '';
+      }
+      final lines = <({int start, String value})>[];
+      for (final entry in decoded) {
+        if (entry is! Map) {
+          continue;
+        }
+        final items = entry['line'];
+        if (items is! List) {
+          continue;
+        }
+        for (final item in items) {
+          if (item is! Map) {
+            continue;
+          }
+          final start = item['start'];
+          final value = item['value'];
+          if (start is num && value is String && value.trim().isNotEmpty) {
+            lines.add((start: start.toInt(), value: value));
+          }
+        }
+        // Every entry is another language/version of the same lyric; the first
+        // one with lines is the one the server would show.
+        if (lines.isNotEmpty) {
+          break;
+        }
+      }
+      return nativeLyricsToTtml(lines);
+    } catch (e) {
+      logger.output('[Navidrome] native lyrics: $e');
+      return '';
+    }
+  }
+
   @override
   Future<String> getLyricsById(String songId) async {
+    // Navidrome's own API keeps the TTML parser's separate lines: an original
+    // and its translation share a `start`, and the raw `lyrics` field is a JSON
+    // array of {start, value}. The Subsonic structured response flattens those
+    // into one value ("original" + "translation" + "romaji" glued together)
+    // with no way to split them again, which is why translations disappeared on
+    // a TTML lyric from this source.
+    final native = await _nativeLyricsForSong(songId);
+    if (native.trim().isNotEmpty) {
+      return native;
+    }
+
     final response = await safeRequest(
       '/rest/getLyricsBySongId.view',
       query: {'id': songId, 'enhanced': true},
@@ -1422,3 +1489,89 @@ String _cueText(Map cueLine, Map cue) {
 }
 
 int _intOf(dynamic raw) => raw is num ? raw.toInt() : 0;
+
+
+/// Builds a line-level TTML document from Navidrome's native lyric lines,
+/// keeping lines that share a `start` with the sung line as translations.
+///
+/// Navidrome hands a TTML lyric back as `{start, value}` rows in order: the sung
+/// line first, then its translation at the same start. Rebuilding a TTML lets
+/// the existing parser attach the translation to the line and lets every page
+/// (lyrics view, car, editor) keep working unchanged.
+@visibleForTesting
+String nativeLyricsToTtml(List<({int start, String value})> lines) {
+  if (lines.isEmpty) {
+    return '';
+  }
+  final order = <int>[];
+  final groups = <int, List<String>>{};
+  for (final line in lines) {
+    final values = groups.putIfAbsent(line.start, () {
+      order.add(line.start);
+      return <String>[];
+    });
+    values.add(line.value);
+  }
+  order.sort();
+
+  final buffer = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>')
+    ..write(
+      '<tt xmlns="http://www.w3.org/ns/ttml" '
+      'xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>',
+    );
+  for (var i = 0; i < order.length; i++) {
+    final start = order[i];
+    final values = groups[start]!;
+    final original = values.first.trim();
+    if (original.isEmpty) {
+      continue;
+    }
+    final end = i + 1 < order.length ? order[i + 1] : null;
+    buffer
+      ..write('<p begin="${_ttmlClock(start)}"')
+      ..write(end == null ? '' : ' end="${_ttmlClock(end)}"')
+      ..write('>')
+      ..write(_escapeTtmlText(original));
+    for (final value in values.skip(1)) {
+      if (!_looksLikeTranslation(value)) {
+        continue;
+      }
+      buffer.write(
+        '<span ttm:role="x-translation">${_escapeTtmlText(value.trim())}</span>',
+      );
+    }
+    buffer.write('</p>');
+  }
+  buffer.write('</div></body></tt>');
+  return buffer.toString();
+}
+
+bool _looksLikeTranslation(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) {
+    return false;
+  }
+  final hasKana = RegExp(r'[\u3040-\u30ff]').hasMatch(trimmed);
+  final hasHan = RegExp(r'[\u4e00-\u9fff]').hasMatch(trimmed);
+  // A second row with Han but no kana is a translation; kana means another
+  // Japanese sung layer, and pure latin is a romanisation we compute ourselves.
+  return hasHan && !hasKana;
+}
+
+String _ttmlClock(int milliseconds) {
+  final total = milliseconds < 0 ? 0 : milliseconds;
+  final hours = total ~/ 3600000;
+  final minutes = (total % 3600000) ~/ 60000;
+  final seconds = (total % 60000) ~/ 1000;
+  final millis = total % 1000;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(hours)}:${two(minutes)}:${two(seconds)}.'
+      '${millis.toString().padLeft(3, '0')}';
+}
+
+String _escapeTtmlText(String text) => text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
