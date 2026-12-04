@@ -151,9 +151,6 @@ String _normalizeWhitespace(String text) {
 /// The TTML metadata namespace, where `ttm:role` lives.
 const _ttmNamespace = 'http://www.w3.org/ns/ttml#metadata';
 
-/// The XML namespace, where `xml:lang` lives.
-const _xmlNamespace = 'http://www.w3.org/XML/1998/namespace';
-
 /// The `ttm:role` of [element] (`x-translation`, `x-roman`, ...), or null.
 String? _ttmRole(XmlElement element) =>
     element.getAttribute('role', namespace: _ttmNamespace) ??

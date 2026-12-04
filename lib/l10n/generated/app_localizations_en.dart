@@ -2290,6 +2290,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewComments => 'View comments';
 
   @override
+  String get ttmlTestConnection => 'Test connection';
+
+  @override
+  String get ttmlServers => 'TTML lyric servers';
+
+  @override
+  String get addTtmlServer => 'Add TTML server';
+
+  @override
+  String get ttmlServerHint =>
+      'Search word-level lyrics (Enhanced LRC / TTML) from lain-ttml-api';
+
+  @override
+  String get ttmlSearch => 'Search TTML lyrics';
+
+  @override
+  String get ttmlSearchTitle => 'TTML lyric search';
+
+  @override
+  String get ttmlNoServer =>
+      'No TTML lyric server configured. Add one in Settings → Playback & lyrics → TTML lyric servers.';
+
+  @override
+  String get ttmlNoResults => 'No matching TTML lyrics found';
+
+  @override
+  String get ttmlApplied => 'TTML lyrics applied';
+
+  @override
+  String ttmlCandidates(int total, int shown) {
+    return '$total matches, showing $shown';
+  }
+
+  @override
   String get meshGradient => 'Mesh gradient background';
 
   @override

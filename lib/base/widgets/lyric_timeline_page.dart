@@ -17,7 +17,10 @@ import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/data/ttml_setting.dart';
+import 'package:lain/base/services/ttml_lyrics.dart';
 import 'package:lain/base/widgets/lyric_search_dialog.dart';
+import 'package:lain/base/widgets/ttml_search_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -523,6 +526,40 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
     }
   }
 
+  /// Searches a configured TTML server for this song's lyrics and applies the
+  /// chosen one. The TTML editor (per-word) is still the timeline editor's
+  /// line-level one, so a TTML picked here is applied and the page closes.
+  Future<void> _searchTtml() async {
+    final l10n = AppLocalizations.of(context);
+    if (activeTtmlServer == null) {
+      showCenterMessage(l10n.ttmlNoServer, duration: 4000);
+      return;
+    }
+    if (!await _confirmDiscard()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final result = await showAnimationDialog<TtmlSearchResult>(
+      context: context,
+      child: TtmlSearchDialog(song: song),
+    );
+    if (result == null || !mounted) {
+      return;
+    }
+    final ok = await applyTtmlLyrics(song, result.ttml);
+    if (!mounted) {
+      return;
+    }
+    if (!ok) {
+      showCenterMessage(l10n.saveFailed);
+      return;
+    }
+    showCenterMessage(l10n.ttmlApplied);
+    Navigator.of(context).pop(true);
+  }
+
   Future<void> _save() async {
     final document = _document;
     if (document == null || _saving) {
@@ -729,6 +766,14 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            tooltip: AppLocalizations.of(context).ttmlSearch,
+            icon: Icon(
+              Icons.download_for_offline_outlined,
+              color: textColor.withAlpha(190),
+            ),
+            onPressed: _searchTtml,
           ),
         ],
       ),

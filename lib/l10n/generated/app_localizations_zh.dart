@@ -2245,6 +2245,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get viewComments => '查看评论';
 
   @override
+  String get ttmlTestConnection => '测试连接';
+
+  @override
+  String get ttmlServers => 'TTML 歌词服务';
+
+  @override
+  String get addTtmlServer => '添加 TTML 服务';
+
+  @override
+  String get ttmlServerHint => '从 lain-ttml-api 搜索逐词歌词（Enhanced LRC / TTML）';
+
+  @override
+  String get ttmlSearch => '搜索 TTML 歌词';
+
+  @override
+  String get ttmlSearchTitle => 'TTML 歌词搜索';
+
+  @override
+  String get ttmlNoServer =>
+      '还没有配置 TTML 歌词服务。请先在 设置 → 播放和歌词 → TTML 歌词服务 里添加一个。';
+
+  @override
+  String get ttmlNoResults => '没有找到匹配的 TTML 歌词';
+
+  @override
+  String get ttmlApplied => 'TTML 歌词已应用';
+
+  @override
+  String ttmlCandidates(int total, int shown) {
+    return '共 $total 条，显示 $shown 条';
+  }
+
+  @override
   String get meshGradient => '流体渐变背景';
 
   @override

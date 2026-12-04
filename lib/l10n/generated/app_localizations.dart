@@ -4400,6 +4400,66 @@ abstract class AppLocalizations {
   /// **'View comments'**
   String get viewComments;
 
+  /// No description provided for @ttmlTestConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get ttmlTestConnection;
+
+  /// No description provided for @ttmlServers.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML lyric servers'**
+  String get ttmlServers;
+
+  /// No description provided for @addTtmlServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add TTML server'**
+  String get addTtmlServer;
+
+  /// No description provided for @ttmlServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search word-level lyrics (Enhanced LRC / TTML) from lain-ttml-api'**
+  String get ttmlServerHint;
+
+  /// No description provided for @ttmlSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search TTML lyrics'**
+  String get ttmlSearch;
+
+  /// No description provided for @ttmlSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML lyric search'**
+  String get ttmlSearchTitle;
+
+  /// No description provided for @ttmlNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'No TTML lyric server configured. Add one in Settings → Playback & lyrics → TTML lyric servers.'**
+  String get ttmlNoServer;
+
+  /// No description provided for @ttmlNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching TTML lyrics found'**
+  String get ttmlNoResults;
+
+  /// No description provided for @ttmlApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML lyrics applied'**
+  String get ttmlApplied;
+
+  /// No description provided for @ttmlCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} matches, showing {shown}'**
+  String ttmlCandidates(int total, int shown);
+
   /// No description provided for @meshGradient.
   ///
   /// In en, this message translates to:

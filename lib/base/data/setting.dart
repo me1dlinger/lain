@@ -9,6 +9,8 @@ import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
+import 'package:lain/base/data/ttml_setting.dart';
+import 'package:lain/base/data/ttml_server.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
 import 'package:lain/base/data/cover_broadcast_mode.dart';
@@ -432,6 +434,20 @@ class Setting {
 
     // From here on a change to the comment notifiers writes the file itself.
     watchCommentSettings();
+
+    // TTML lyric servers (lain-ttml-api), the same optional-server shape.
+    final ttmlServersRaw = json['ttmlServers'];
+    ttmlServers
+      ..clear()
+      ..addAll([
+        if (ttmlServersRaw is List)
+          for (final raw in ttmlServersRaw) ?TtmlServer.fromJson(raw),
+      ]);
+    final ttmlActiveId = json['ttmlActiveServerId']?.toString() ?? '';
+    ttmlActiveServerIdNotifier.value = ttmlActiveId.isEmpty
+        ? null
+        : ttmlActiveId;
+    watchTtmlSettings();
   }
 
   void save() {
@@ -575,6 +591,9 @@ class Setting {
           for (final server in commentServers) server.toJson(),
         ],
         'commentActiveServerId': commentActiveServerIdNotifier.value,
+
+        'ttmlServers': [for (final server in ttmlServers) server.toJson()],
+        'ttmlActiveServerId': ttmlActiveServerIdNotifier.value,
       }),
     );
   }
