@@ -730,7 +730,10 @@ class MyAudioHandler extends BaseAudioHandler {
         'lyric index $current/${lines.length} broadcast=$wantsLyrics '
         'line=${lineText == null ? '-' : '"$lineText"'}',
       );
-      if (wantsLyrics && lineText != _publishedLyric) {
+      if (_useLocalSylvakruBroadcast) {
+        _publishLocalSylvakruItem(currentSong);
+        updatePlaybackState();
+      } else if (wantsLyrics && lineText != _publishedLyric) {
         refreshServiceMediaItem(force: true, kind: MediaUpdateKind.lyric);
         if (_useClassicPublisher) {
           _nudgeClassicBluetoothPlaybackState(currentSong.id);
@@ -844,6 +847,14 @@ class MyAudioHandler extends BaseAudioHandler {
   /// current one are sent. The track number/count extras still describe the
   /// full queue, so the unit reports the real position rather than the window.
   void _publishQueueWindow() {
+    if (_useLocalSylvakruBroadcast) {
+      if (_queueWindowSignature != null) {
+        _queueWindowSignature = null;
+        _serviceQueueIndex = null;
+        queue.add(const <MediaItem>[]);
+      }
+      return;
+    }
     // A pure Bluetooth head unit reads the now-playing item over AVRCP; it has
     // no browse tree to fill. Some units do read the queue entry instead, and
     // the queue entry has no current lyric line - that is how the unit ended
@@ -3016,7 +3027,7 @@ class MyAudioHandler extends BaseAudioHandler {
   /// it makes units that only re-read metadata on a state event notice the new
   /// line; it does not change playing/paused.
   void _nudgeClassicBluetoothPlaybackState(String songId) {
-    if (!_useClassicPublisher) {
+    if (_useLocalSylvakruBroadcast || !_useClassicPublisher) {
       return;
     }
     Future<void>.delayed(const Duration(milliseconds: 60), () {
@@ -3105,6 +3116,16 @@ class MyAudioHandler extends BaseAudioHandler {
     bool force = false,
     MediaUpdateKind kind = MediaUpdateKind.artwork,
   }) {
+    if (_useLocalSylvakruBroadcast) {
+      final local = currentSongNotifier.value;
+      if (local != null) {
+        _publishLocalSylvakruItem(local);
+        if (force) {
+          updatePlaybackState();
+        }
+      }
+      return;
+    }
     final song = currentSongNotifier.value;
     if (song != null) {
       final wantsLyrics = carLyricsEnabled(
@@ -3241,6 +3262,14 @@ class MyAudioHandler extends BaseAudioHandler {
   /// Decides which URI (if any) the head unit may fetch itself, according to
   /// [coverBroadcastModeNotifier]. The bitmap is always published as well.
   void _announceCover(MyAudioMetadata song, bool onDisk) {
+    if (_useLocalSylvakruBroadcast) {
+      // The cover is already in the item's artUri; publishing an extra
+      // artwork item is what the local path deliberately does not do.
+      if (currentSongNotifier.value?.id == song.id) {
+        _publishLocalSylvakruItem(song);
+      }
+      return;
+    }
     final mode = _effectiveCoverMode;
     switch (mode) {
       case CoverBroadcastMode.auto:
@@ -3287,8 +3316,11 @@ class MyAudioHandler extends BaseAudioHandler {
   void _announceRelay(
     MyAudioMetadata song,
     bool onDisk, {
-    required bool original,
+    bool original = false,
   }) {
+    if (_useLocalSylvakruBroadcast) {
+      return;
+    }
     final small = _pubSmallArtPath;
     final key = original
         ? (onDisk ? song.picture.path : small)
@@ -3560,12 +3592,62 @@ class MyAudioHandler extends BaseAudioHandler {
   /// phone fetches artwork or lyrics. Anything not known yet is re-published as
   /// soon as it is (artwork when it lands on disk, the lyric line as playback
   /// passes it).
+  /// Local libraries publish the way the upstream project does.
+  ///
+  /// The custom broadcast layers (queue window, classic route, cover announce
+  /// items, smart-link layout) were built for streamed sources and kept showing
+  /// the local track late or stale on a head unit. For a local file the plain
+  /// upstream shape is used again: one MediaItem with the current lyric line
+  /// as its title, "artist - song" as its artist and the cover file as
+  /// `artUri`, re-published on every lyric line change.
+  bool get _useLocalSylvakruBroadcast => sourceType == .local;
+
+  /// The current lyric line, with its translation appended when there is one.
+  String? _localSylvakruLyricLine(MyAudioMetadata song) {
+    final lines = song.parsedLyrics?.lines;
+    if (lines == null || lines.isEmpty) {
+      return null;
+    }
+    final index = currentLyricsIndexNotifier.value;
+    if (index < 0 || index >= lines.length) {
+      return null;
+    }
+    final line = lines[index];
+    final text = line.text.trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    if (line.translates.isEmpty) {
+      return text;
+    }
+    return '$text ${line.translates.join(' ')}';
+  }
+
+  void _publishLocalSylvakruItem(MyAudioMetadata song) {
+    final artUri = song.picture.isExist ? File(song.picture.path).uri : null;
+    final line = _localSylvakruLyricLine(song);
+    mediaItem.add(
+      MediaItem(
+        id: song.id,
+        title: line ?? getTitle(song),
+        artist: '${getArtist(song)} - ${getTitle(song)}',
+        album: getAlbum(song),
+        artUri: artUri,
+        duration: song.duration,
+      ),
+    );
+  }
+
   void updateServiceMediaItem(
     MyAudioMetadata currentSong, {
     String? lyric,
     MediaUpdateKind kind = MediaUpdateKind.artwork,
     bool force = false,
   }) {
+    if (_useLocalSylvakruBroadcast) {
+      _publishLocalSylvakruItem(currentSong);
+      return;
+    }
     final art = _artworkFor(currentSong);
     final line = (lyric != null && lyric.trim().isNotEmpty) ? lyric : null;
     _publishedLyric = line;
