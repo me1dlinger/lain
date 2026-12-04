@@ -64,3 +64,11 @@ final lyricsFullscreenTextAlignNotifier = ValueNotifier(LyricsTextAlign.auto);
 /// A word-timed (karaoke) line shows one reading under each word instead, with
 /// the line-level reading used only for lines that are not currently playing.
 final lyricsRomajiNotifier = ValueNotifier(false);
+
+/// Whether line-synced lyrics without real word timings get synthesized
+/// word/character timings (the folia-major `buildTimedWords` behaviour).
+///
+/// Off by default: it changes how every line is drawn and is meant as an
+/// opt-in for songs whose source has no TTML/Enhanced LRC timing. A real
+/// word-level lyric is never touched.
+final lyricsAutoKaraokeNotifier = ValueNotifier(false);

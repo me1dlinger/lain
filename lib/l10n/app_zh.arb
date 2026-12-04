@@ -389,6 +389,7 @@
   "lyricsAlignAuto": "跟随布局",
   "lyricsAlignLeft": "左对齐",
   "lyricsAlignCenter": "居中",
+  "lyricsAutoKaraoke": "自动逐字歌词",
   "lyricsRomaji": "罗马音歌词",
   "lyricsRomajiDescription": "在日文歌词下方显示罗马音",
   "offset": "偏移",

@@ -459,6 +459,7 @@
   "lyricsAlignAuto": "Match layout",
   "lyricsAlignLeft": "Left",
   "lyricsAlignCenter": "Center",
+  "lyricsAutoKaraoke": "Auto word timing",
   "lyricsRomaji": "Romaji lyrics",
   "lyricsRomajiDescription": "Show a romaji pronunciation line under Japanese lyrics",
   "offset": "Offset",

@@ -270,6 +270,8 @@ class Setting {
       json['lyricsFullscreenTextAlign'],
     );
     lyricsRomajiNotifier.value = json['lyricsRomaji'] as bool? ?? false;
+    lyricsAutoKaraokeNotifier.value =
+        json['lyricsAutoKaraoke'] as bool? ?? false;
     lyricsCoverMotionNotifier.value =
         json['lyricsCoverMotion'] as bool? ?? true;
     lyricsMeshGradientNotifier.value =
@@ -516,6 +518,7 @@ class Setting {
         'lyricsFullscreenTextAlign':
             lyricsFullscreenTextAlignNotifier.value.name,
         'lyricsRomaji': lyricsRomajiNotifier.value,
+        'lyricsAutoKaraoke': lyricsAutoKaraokeNotifier.value,
         'lyricsCoverMotion': lyricsCoverMotionNotifier.value,
         'lyricsMeshGradient': lyricsMeshGradientNotifier.value,
         'exitOnClose': exitOnCloseNotifier.value,

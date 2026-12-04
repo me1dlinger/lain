@@ -1177,6 +1177,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsAlignCenter => 'Center';
 
   @override
+  String get lyricsAutoKaraoke => 'Auto word timing';
+
+  @override
   String get lyricsRomaji => 'Romaji lyrics';
 
   @override

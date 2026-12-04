@@ -6,6 +6,7 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/webdav_client.dart';
+import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/utils/common_utils.dart';
 
@@ -42,6 +43,10 @@ class LyricLine {
 
   List<String> translates = [];
 
+  /// True when [tokens] were synthesized from a line-synced lyric instead of
+  /// coming from a real TTML / Enhanced LRC word timing.
+  bool autoTimed = false;
+
   LyricLine(this.start, this.text, this.tokens);
 
   Map<String, dynamic> toMap() {
@@ -50,6 +55,7 @@ class LyricLine {
       'text': text,
       'tokens': tokens.map((t) => t.toMap()).toList(),
       'translates': translates,
+      'autoTimed': autoTimed,
     };
   }
 
@@ -61,6 +67,7 @@ class LyricLine {
       (map['tokens'] as List).map((e) => LyricToken.fromMap(e as Map)).toList(),
     );
     lyricLine.translates = List<String>.from(map['translates']);
+    lyricLine.autoTimed = map['autoTimed'] as bool? ?? false;
     return lyricLine;
   }
 }
@@ -335,6 +342,12 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
   }
 
   song.parsedLyrics = result;
+
+  // A real TTML keeps its own timing and cache; only a line-synced lyric is
+  // eligible for synthesized word timings.
+  if (!looksLikeTtml(lyrics)) {
+    await autoKaraokeService.decorate(song);
+  }
 }
 
 /// Picks the lyric text for a local song.

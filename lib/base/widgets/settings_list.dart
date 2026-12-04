@@ -44,6 +44,7 @@ import 'package:lain/base/widgets/playback_options.dart';
 import 'package:lain/base/widgets/share_card_settings_page.dart';
 import 'package:lain/base/widgets/audio_quality_dashboard.dart';
 import 'package:lain/base/widgets/car_display_settings_page.dart';
+import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/widgets/ttml_server_page.dart';
 import 'package:lain/base/widgets/car_protocol_check_page.dart';
 import 'package:lain/base/widgets/debug_page.dart';
@@ -619,6 +620,7 @@ class _SettingsListState extends State<SettingsList> {
           trackTransitionListTile(context, l10n),
           lyricsAlignmentListTile(context, l10n),
           lyricsRomajiListTile(l10n),
+          lyricsAutoKaraokeListTile(l10n),
           ListTile(
             leading: Icon(
               Icons.download_for_offline_outlined,
@@ -2724,6 +2726,27 @@ class _SettingsListState extends State<SettingsList> {
           onTap: () => showLyricsAlignmentDialog(context, l10n),
         );
       },
+    );
+  }
+
+  Widget lyricsAutoKaraokeListTile(AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(
+        Icons.text_fields_rounded,
+        size: iconSize,
+        color: iconColor.value,
+      ),
+      title: Text(l10n.lyricsAutoKaraoke),
+      trailing: SizedBox(
+        width: 50,
+        child: MySwitch(
+          valueNotifier: lyricsAutoKaraokeNotifier,
+          onToggleCallBack: () {
+            setting.save();
+            unawaited(refreshAutoKaraokeForCurrentSong());
+          },
+        ),
+      ),
     );
   }
 

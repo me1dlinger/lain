@@ -158,7 +158,7 @@ class LyricsListViewState extends State<LyricsListView>
     // token is a normal line and uses its whole-line reading.
     final tokenTexts = <List<String>>[
       for (final line in lines)
-        line.tokens.length > 1
+        line.tokens.length > 1 && !line.autoTimed
             ? [for (final token in line.tokens) token.text]
             : const <String>[],
     ];
@@ -422,6 +422,7 @@ class LyricLineWidget extends StatelessWidget {
                   isCurrent &&
                   isKaraoke &&
                   wordTimed &&
+                  !line.autoTimed &&
                   romaji != null &&
                   romaji!.hasWords;
               final showLineRomaji =

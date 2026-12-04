@@ -2354,6 +2354,12 @@ abstract class AppLocalizations {
   /// **'Center'**
   String get lyricsAlignCenter;
 
+  /// No description provided for @lyricsAutoKaraoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto word timing'**
+  String get lyricsAutoKaraoke;
+
   /// No description provided for @lyricsRomaji.
   ///
   /// In en, this message translates to:

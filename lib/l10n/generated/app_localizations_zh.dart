@@ -1161,6 +1161,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsAlignCenter => '居中';
 
   @override
+  String get lyricsAutoKaraoke => '自动逐字歌词';
+
+  @override
   String get lyricsRomaji => '罗马音歌词';
 
   @override
