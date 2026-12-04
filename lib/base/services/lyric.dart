@@ -275,12 +275,42 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
       }
     }
   } else if (sourceType == .emby) {
-    lyrics = song.lyrics ?? '';
-  } else {
-    if (song.lyrics == null || song.lyrics!.isEmpty) {
-      lyrics = await _readSidecarLyrics(song);
-    } else {
+    // The TTML chosen for this song is also written to the lyric cache, so a
+    // cached TTML wins over the server's (older, line-level) lyric.
+    final cached = song.lrcPath == null
+        ? null
+        : await _readIfExists(File(song.lrcPath!));
+    lyrics = cached != null && looksLikeTtml(cached)
+        ? cached
+        : (song.lyrics ?? '');
+  } else if (sourceType == .webdav) {
+    final cached = song.lrcPath == null
+        ? null
+        : await _readIfExists(File(song.lrcPath!));
+    if (cached != null && looksLikeTtml(cached)) {
+      lyrics = cached;
+    } else if (song.lyrics != null && song.lyrics!.isNotEmpty) {
       lyrics = song.lyrics!;
+    } else {
+      lyrics = await _readSidecarLyrics(song);
+    }
+  } else {
+    // A `.ttml` sidecar wins over the embedded tag. The TTML is the word-level
+    // copy the user chose (or wrote with the word editor); an embedded tag may
+    // still be the old line-level lyric without translations, and reading it
+    // first made the TTML's translations look like they had been lost.
+    final ttmlSidecar = _localTtmlSidecar(song.path);
+    final ttmlText = ttmlSidecar == null
+        ? null
+        : await _readIfExists(ttmlSidecar);
+    final chosen = chooseLocalLyrics(
+      embedded: song.lyrics,
+      ttmlSidecar: ttmlText,
+    );
+    if (chosen != null && chosen.trim().isNotEmpty) {
+      lyrics = chosen;
+    } else {
+      lyrics = await _readSidecarLyrics(song);
     }
   }
 
@@ -305,6 +335,49 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
   }
 
   song.parsedLyrics = result;
+}
+
+/// Picks the lyric text for a local song.
+///
+/// A TTML sidecar wins over an embedded lyric tag: it is the word-level copy
+/// the user chose, while the tag may still be the old line-level lyric without
+/// translations. Anything else falls back to the embedded tag, then to the
+/// `.lrc`/`.xml` sidecar reader.
+String? chooseLocalLyrics({String? embedded, String? ttmlSidecar}) {
+  final ttml = ttmlSidecar?.trim() ?? '';
+  if (ttml.isNotEmpty && looksLikeTtml(ttml)) {
+    return ttmlSidecar;
+  }
+  final tag = embedded?.trim() ?? '';
+  if (tag.isNotEmpty) {
+    return embedded;
+  }
+  return null;
+}
+
+/// The `.ttml` sidecar for a local audio path, or null when the path has no
+/// extension.
+File? _localTtmlSidecar(String? audioPath) {
+  final path = audioPath?.trim() ?? '';
+  final dot = path.lastIndexOf('.');
+  if (path.isEmpty || dot <= 0) {
+    return null;
+  }
+  return File('${path.substring(0, dot)}.ttml');
+}
+
+Future<String?> _readIfExists(File file) async {
+  try {
+    if (await file.exists()) {
+      final text = await file.readAsString();
+      if (text.trim().isNotEmpty) {
+        return text;
+      }
+    }
+  } catch (_) {
+    // An unreadable sidecar is a miss; the embedded tag is the fallback.
+  }
+  return null;
 }
 
 /// Reads the lyric sidecar for a local/WebDAV song, trying `.lrc`, `.ttml`

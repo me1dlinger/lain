@@ -4,6 +4,7 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/services/metadata_write.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/widgets/lyric_list_view.dart';
 
@@ -47,6 +48,14 @@ Future<bool> applyTtmlLyrics(MyAudioMetadata song, String ttml) async {
       await file.writeAsString(text, flush: true);
       song.lyrics = null;
     } else if (sourceType == .emby) {
+      // Emby owns the stored lyric, so the in-memory field is the only copy the
+      // app controls; caching it keeps the word-level text across reloads.
+      final path = song.lrcPath;
+      if (path != null && path.isNotEmpty) {
+        final file = File(path);
+        await file.parent.create(recursive: true);
+        await file.writeAsString(text, flush: true);
+      }
       song.lyrics = text;
     } else if (sourceType == .webdav) {
       final path = song.lrcPath;
@@ -68,7 +77,18 @@ Future<bool> applyTtmlLyrics(MyAudioMetadata song, String ttml) async {
         await existingLrc.rename('$stem.lrc.bak');
         logger.output('[ttml] kept the previous line-level lyrics as .lrc.bak');
       }
-      song.lyrics = null;
+      // The sidecar alone was not enough: the next load read the old embedded
+      // lyric tag first and the TTML (with its translations) disappeared. Write
+      // the same text into the tag so both copies agree and survive a reload.
+      final tagged = await writeSongTags(
+        song: song,
+        lyrics: text,
+        lyricsChanged: true,
+      );
+      if (!tagged) {
+        logger.output('[ttml] embedded tag write failed; the sidecar stays');
+      }
+      song.lyrics = text;
     }
 
     song.parsedLyrics = null;
