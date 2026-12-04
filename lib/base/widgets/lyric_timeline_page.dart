@@ -20,6 +20,8 @@ import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/services/ttml_lyrics.dart';
 import 'package:lain/base/widgets/lyric_search_dialog.dart';
+import 'package:lain/base/widgets/settings_page_route.dart';
+import 'package:lain/base/widgets/ttml_editor_page.dart';
 import 'package:lain/base/widgets/ttml_search_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -529,6 +531,28 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
   /// Searches a configured TTML server for this song's lyrics and applies the
   /// chosen one. The TTML editor (per-word) is still the timeline editor's
   /// line-level one, so a TTML picked here is applied and the page closes.
+  /// Opens the per-word TTML editor. The edited TTML is written by that page
+  /// (or returned when this page is in return-only mode).
+  Future<void> _openTtmlEditor() async {
+    final result = await Navigator.of(context).push<Object?>(
+      settingsPageRoute<Object?>(
+        () => TtmlEditorPage(
+          song: song,
+          text: _originalText,
+          returnOnly: widget.returnOnly,
+        ),
+      ),
+    );
+    if (!mounted || result == null) {
+      return;
+    }
+    if (result is String) {
+      Navigator.of(context).pop(result);
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
   Future<void> _searchTtml() async {
     final l10n = AppLocalizations.of(context);
     if (activeTtmlServer == null) {
@@ -955,10 +979,26 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
-          child: Text(
-            l10n.ttmlNotEditable,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: textColor.withAlpha(150)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.ttmlNotEditable,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textColor.withAlpha(150),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 200,
+                child: appleFilledButton(
+                  l10n.ttmlEditWords,
+                  _openTtmlEditor,
+                ),
+              ),
+            ],
           ),
         ),
       );

@@ -3827,7 +3827,7 @@ abstract class AppLocalizations {
   /// No description provided for @ttmlNotEditable.
   ///
   /// In en, this message translates to:
-  /// **'This lyric is TTML; line-level timeline editing is not supported'**
+  /// **'Edit TTML word timing in the word editor'**
   String get ttmlNotEditable;
 
   /// No description provided for @noLyricLines.
@@ -4435,6 +4435,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TTML (word)'**
   String get lyricsFormatTtml;
+
+  /// No description provided for @ttmlWordEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML word editor'**
+  String get ttmlWordEditor;
+
+  /// No description provided for @ttmlAlignLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Align line'**
+  String get ttmlAlignLine;
+
+  /// No description provided for @ttmlTapWordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a word while playing, then set times'**
+  String get ttmlTapWordHint;
+
+  /// No description provided for @ttmlSetStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set start'**
+  String get ttmlSetStart;
+
+  /// No description provided for @ttmlSetEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set end'**
+  String get ttmlSetEnd;
+
+  /// No description provided for @ttmlSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get ttmlSplit;
+
+  /// No description provided for @ttmlMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get ttmlMerge;
+
+  /// No description provided for @ttmlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid TTML'**
+  String get ttmlInvalid;
+
+  /// No description provided for @ttmlTimeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Start must be before end'**
+  String get ttmlTimeOrder;
+
+  /// No description provided for @ttmlEditWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit words'**
+  String get ttmlEditWords;
+
+  /// No description provided for @unsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get unsavedChanges;
 
   /// No description provided for @ttmlServers.
   ///

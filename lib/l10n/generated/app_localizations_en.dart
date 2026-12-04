@@ -1972,8 +1972,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stripWordTimestamps => 'Remove Word Timestamps';
 
   @override
-  String get ttmlNotEditable =>
-      'This lyric is TTML; line-level timeline editing is not supported';
+  String get ttmlNotEditable => 'Edit TTML word timing in the word editor';
 
   @override
   String get noLyricLines => 'No lyric lines yet';
@@ -2306,6 +2305,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lyricsFormatTtml => 'TTML (word)';
+
+  @override
+  String get ttmlWordEditor => 'TTML word editor';
+
+  @override
+  String get ttmlAlignLine => 'Align line';
+
+  @override
+  String get ttmlTapWordHint => 'Select a word while playing, then set times';
+
+  @override
+  String get ttmlSetStart => 'Set start';
+
+  @override
+  String get ttmlSetEnd => 'Set end';
+
+  @override
+  String get ttmlSplit => 'Split';
+
+  @override
+  String get ttmlMerge => 'Merge';
+
+  @override
+  String get ttmlInvalid => 'Invalid TTML';
+
+  @override
+  String get ttmlTimeOrder => 'Start must be before end';
+
+  @override
+  String get ttmlEditWords => 'Edit words';
+
+  @override
+  String get unsavedChanges => 'Unsaved changes';
 
   @override
   String get ttmlServers => 'TTML lyric servers';

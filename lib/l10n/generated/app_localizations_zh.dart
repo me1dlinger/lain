@@ -1936,7 +1936,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stripWordTimestamps => '移除逐字轴';
 
   @override
-  String get ttmlNotEditable => '此歌词为 TTML，暂不支持逐行时间轴编辑';
+  String get ttmlNotEditable => 'TTML 逐词歌词请用「逐词编辑」修改时间轴';
 
   @override
   String get noLyricLines => '暂无歌词行';
@@ -2261,6 +2261,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lyricsFormatTtml => 'TTML（逐字）';
+
+  @override
+  String get ttmlWordEditor => 'TTML 逐词编辑';
+
+  @override
+  String get ttmlAlignLine => '整行对齐';
+
+  @override
+  String get ttmlTapWordHint => '播放时选中词再打点';
+
+  @override
+  String get ttmlSetStart => '设为起点';
+
+  @override
+  String get ttmlSetEnd => '设为终点';
+
+  @override
+  String get ttmlSplit => '切分';
+
+  @override
+  String get ttmlMerge => '合并';
+
+  @override
+  String get ttmlInvalid => 'TTML 解析失败';
+
+  @override
+  String get ttmlTimeOrder => '起点必须早于终点';
+
+  @override
+  String get ttmlEditWords => '逐词编辑';
+
+  @override
+  String get unsavedChanges => '未保存的修改';
 
   @override
   String get ttmlServers => 'TTML 歌词服务';
