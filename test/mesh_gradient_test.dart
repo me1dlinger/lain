@@ -3,22 +3,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
 
 void main() {
-  test('the palette keeps the cover hue but stays dark enough for lyrics', () {
+  test('the base stays dark for the lyrics and the fields are saturated', () {
     final palette = meshGradientPalette(const Color(0xFFFFE066));
-    expect(palette, hasLength(4));
-    for (final color in palette) {
+    expect(palette, hasLength(5));
+    // HSL -> RGB -> HSL round-trips by a fraction of a percent.
+    expect(
+      HSLColor.fromColor(palette.first).lightness,
+      lessThanOrEqualTo(0.28),
+    );
+    for (final color in palette.skip(1)) {
       final hsl = HSLColor.fromColor(color);
-      expect(hsl.lightness, lessThanOrEqualTo(0.5));
-      expect(hsl.lightness, greaterThanOrEqualTo(0.08));
+      expect(hsl.lightness, greaterThan(0.3));
+      expect(hsl.lightness, lessThanOrEqualTo(0.6));
+      expect(hsl.saturation, greaterThanOrEqualTo(0.45));
     }
-    final base = HSLColor.fromColor(const Color(0xFFFFE066));
-    final second = HSLColor.fromColor(palette[1]);
-    final expectedHue = (base.hue + 36) % 360;
-    expect((second.hue - expectedHue).abs(), lessThan(0.5));
   });
 
-  test('a dark cover still yields four distinct colours', () {
-    final palette = meshGradientPalette(const Color(0xFF101820));
-    expect(palette.toSet(), hasLength(4));
+  test('the accent hues follow the cover hue', () {
+    const cover = Color(0xFFFFE066);
+    final palette = meshGradientPalette(cover);
+    final baseHue = HSLColor.fromColor(cover).hue;
+    final secondHue = HSLColor.fromColor(palette[1]).hue;
+    expect((secondHue - (baseHue + 26) % 360).abs(), lessThan(0.5));
+  });
+
+  test('a grey cover falls back to a blue anchor instead of a grey mesh', () {
+    final palette = meshGradientPalette(Colors.grey);
+    final secondHue = HSLColor.fromColor(palette[1]).hue;
+    expect((secondHue - (205 + 26) % 360).abs(), lessThan(0.5));
+    expect(palette.toSet(), hasLength(5));
   });
 }

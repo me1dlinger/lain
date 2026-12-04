@@ -7,42 +7,45 @@ import 'package:lain/base/services/color_manager.dart';
 
 /// The colours the player's mesh background blends.
 ///
-/// Derived from the current cover colour so the background always belongs to
-/// what is playing, and kept dark enough that the white lyric text stays
-/// readable on top: saturation and lightness are clamped instead of using the
-/// raw cover colour, which can be pastel or bright.
+/// A mesh needs contrast to read as movement: the base stays dark so the lyrics
+/// remain legible, while the drifting fields are saturated hues derived from
+/// the cover (a grey cover falls back to a blue anchor rather than turning the
+/// whole page grey). The first entry is the dark base; the rest are the colour
+/// fields.
 List<Color> meshGradientPalette(Color base) {
   final hsl = HSLColor.fromColor(base);
-  final saturation = hsl.saturation.clamp(0.15, 0.8);
-  final lightness = hsl.lightness.clamp(0.12, 0.42);
+  // A grey cover carries no hue at all; picking a default keeps the background
+  // colourful instead of a washed-out grey mesh.
+  final hue = hsl.saturation < 0.06 ? 205.0 : hsl.hue;
 
-  Color variant(double hueShift, double saturationScale, double lightnessScale) {
-    return hsl
-        .withHue((hsl.hue + hueShift) % 360)
-        .withSaturation((saturation * saturationScale).clamp(0.12, 0.85))
-        .withLightness((lightness * lightnessScale).clamp(0.08, 0.5))
-        .toColor();
-  }
+  Color tone(double hueShift, double saturation, double lightness) =>
+      HSLColor.fromAHSL(
+        1,
+        (hue + hueShift) % 360,
+        saturation,
+        lightness,
+      ).toColor();
 
   return [
-    hsl.withSaturation(saturation).withLightness(lightness).toColor(),
-    variant(36, 0.95, 0.92),
-    variant(196, 0.8, 1.1),
-    variant(128, 0.9, 1.2),
+    tone(0, hsl.saturation.clamp(0.25, 0.85), hsl.lightness.clamp(0.10, 0.26)),
+    tone(26, 0.78, 0.46),
+    tone(188, 0.82, 0.50),
+    tone(148, 0.58, 0.42),
+    tone(312, 0.62, 0.52),
   ];
 }
 
 /// A slowly drifting mesh gradient drawn from soft colour blobs.
 ///
-/// No shader and no blur filter: four radial gradients with transparent rims
+/// No shader and no blur filter: five radial gradients with transparent rims
 /// blend into each other, which is cheap enough to repaint every frame while
-/// the lyrics scroll. The movement is deliberately slow (a full drift takes
-/// tens of seconds) so it reads as ambience rather than animation.
+/// the lyrics scroll. Screen blending keeps the fields glowing where they
+/// overlap instead of turning into mud.
 class MeshGradientBackground extends StatefulWidget {
   const MeshGradientBackground({
     super.key,
     required this.baseColor,
-    this.period = const Duration(seconds: 42),
+    this.period = const Duration(seconds: 16),
   });
 
   final Color baseColor;
@@ -124,45 +127,76 @@ class _MeshPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = palette.first);
 
-    final blobs = <_Blob>[
-      _Blob(
-        0.20 + 0.12 * math.sin(_twoPi * time),
-        0.18 + 0.10 * math.cos(_twoPi * time * 0.8),
-        0.95,
+    // A diagonal base gradient means even the calmest area is not flat.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            palette[0],
+            Color.lerp(palette[0], Colors.black, 0.5)!,
+          ],
+        ).createShader(rect),
+    );
+
+    // Each field drifts on its own slow orbit with a different phase and rate,
+    // so the picture never repeats in an obvious loop.
+    final fields = <_Field>[
+      _Field(
+        0.18 + 0.20 * math.sin(_twoPi * time),
+        0.16 + 0.16 * math.cos(_twoPi * time * 0.8),
+        0.95 + 0.10 * math.sin(_twoPi * time * 0.5),
         palette[1],
-        120,
+        160,
+        BlendMode.screen,
       ),
-      _Blob(
-        0.82 + 0.10 * math.cos(_twoPi * time * 0.7 + 1.3),
-        0.22 + 0.11 * math.sin(_twoPi * time * 0.9 + 0.6),
-        1.0,
+      _Field(
+        0.82 + 0.16 * math.cos(_twoPi * time * 0.7 + 1.2),
+        0.24 + 0.18 * math.sin(_twoPi * time * 0.9 + 0.5),
+        1.05 + 0.12 * math.cos(_twoPi * time * 0.6),
         palette[2],
-        110,
+        155,
+        BlendMode.screen,
       ),
-      _Blob(
-        0.28 + 0.14 * math.sin(_twoPi * time * 0.55 + 2.1),
-        0.84 + 0.09 * math.cos(_twoPi * time * 0.75 + 0.4),
-        1.05,
+      _Field(
+        0.24 + 0.22 * math.cos(_twoPi * time * 0.55 + 2.2),
+        0.80 + 0.16 * math.sin(_twoPi * time * 0.65 + 1.1),
+        1.0 + 0.10 * math.sin(_twoPi * time * 0.45 + 0.8),
         palette[3],
-        100,
+        150,
+        BlendMode.srcOver,
       ),
-      _Blob(
-        0.74 + 0.12 * math.cos(_twoPi * time * 0.6 + 1.7),
-        0.88 + 0.08 * math.sin(_twoPi * time * 0.5 + 2.4),
-        0.9,
-        palette[0],
-        80,
+      _Field(
+        0.76 + 0.18 * math.sin(_twoPi * time * 0.4 + 1.9),
+        0.88 + 0.14 * math.cos(_twoPi * time * 0.75 + 2.6),
+        0.92 + 0.12 * math.cos(_twoPi * time * 0.5 + 1.4),
+        palette[4],
+        145,
+        BlendMode.screen,
+      ),
+      _Field(
+        0.50 + 0.26 * math.sin(_twoPi * time * 0.3 + 0.7),
+        0.50 + 0.22 * math.cos(_twoPi * time * 0.35 + 1.6),
+        1.25,
+        palette[1],
+        100,
+        BlendMode.screen,
       ),
     ];
 
-    for (final blob in blobs) {
-      final center = Offset(size.width * blob.x, size.height * blob.y);
-      final radius = size.longestSide * blob.radius;
+    for (final field in fields) {
+      final center = Offset(size.width * field.x, size.height * field.y);
+      final radius = size.longestSide * field.radius;
       final paint = Paint()
+        ..blendMode = field.blendMode
         ..shader = RadialGradient(
-          colors: [blob.color.withAlpha(blob.alpha), blob.color.withAlpha(0)],
+          colors: [
+            field.color.withAlpha(field.alpha),
+            field.color.withAlpha(0),
+          ],
           stops: const [0, 1],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       canvas.drawCircle(center, radius, paint);
@@ -175,7 +209,7 @@ class _MeshPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.black.withAlpha(20), Colors.black.withAlpha(70)],
+          colors: [Colors.black.withAlpha(36), Colors.black.withAlpha(120)],
         ).createShader(rect),
     );
   }
@@ -185,14 +219,22 @@ class _MeshPainter extends CustomPainter {
       oldDelegate.time != time || !identical(oldDelegate.palette, palette);
 }
 
-class _Blob {
-  const _Blob(this.x, this.y, this.radius, this.color, this.alpha);
+class _Field {
+  const _Field(
+    this.x,
+    this.y,
+    this.radius,
+    this.color,
+    this.alpha,
+    this.blendMode,
+  );
 
   final double x;
   final double y;
   final double radius;
   final Color color;
   final int alpha;
+  final BlendMode blendMode;
 }
 
 /// The player page background: the flat theme colour, or the flowing mesh when
