@@ -5,7 +5,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
-| F1 | 方向盘长按「下一首」= 收藏当前歌曲 | `cf6c40f` | `lib/base/audio_handler.dart`、`lib/l10n/app_{en,zh}.arb`、`lib/l10n/generated/*` | 只改 `skipToNext` 的入队与突发判定，无数据库/配置变更。回滚后方向盘按键恢复「按一次切一首」 |
+| F1 | 方向盘长按「下一首」= 收藏当前歌曲 | `cf6c40f` **已回滚（`bd3100c`）** | `lib/base/audio_handler.dart`、`lib/l10n/app_{en,zh}.arb`、`lib/l10n/generated/*` | 车机可能对一次按压上报多条 skip 命令，快速连按会被误判成长按→收藏，因此该功能已整体回滚，不再保留 |
 | F2 | 车机协议自检页（设置 → 帮助和反馈） | `5ccef1e` | `lib/base/services/car_protocol_diagnostics.dart`（新）、`lib/base/widgets/car_protocol_check_page.dart`（新）、`audio_handler.dart`、`media_broadcast.dart`、`logger.dart`、`settings_list.dart`、l10n | 页面只读 + 两个按钮（复制诊断 / 重新绑定会话），不改播放行为；回滚后 `audio_handler` 里的诊断 getter 一并移除，需与 l10n 同步回滚 |
 
 ## 怎么回滚一个功能

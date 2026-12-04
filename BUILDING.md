@@ -14,14 +14,16 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951219**（对应 `--build-number 949219`） |
-| 下一次打包的 build number | **949220**（预期 versionCode **951220**） |
+| 最近一次规范构建的 versionCode | **951220**（对应 `--build-number 949220`） |
+| 下一次打包的 build number | **949221**（预期 versionCode **951221**） |
 
-**当前状态（2026-12-03）**
+**当前状态（2026-12-04）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951219（已核对 `aapt dump badging`，APK 约 95.0MB），内容为「本地音乐源车机显示/实时性」修复（`fix(car): ...` 提交）。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951220（已核对 `aapt dump badging`，APK 约 95.0MB），内容为「车机会话绑定/本地源实时性」修复 + 车机协议自检页。
+- 这一次用用户提供的 keystore 签名（`android/lain-release.jks`，`CN=Sylvakru Test`，alias `lain`），与手机已装版本（951217）一致，可直接覆盖安装。
+- 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
-- 下一次打包用 `--build-number 949220`，得到 versionCode 951220；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
+- 下一次打包用 `--build-number 949221`，得到 versionCode 951221；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
 
 **版本号规则**
 
