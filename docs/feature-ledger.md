@@ -12,6 +12,7 @@
 | F10 | 修复 QQ/网易云刮削无结果 | `4361fff` | `metadata_scraper.dart` | 网易云改 GET cloudsearch/pc（修 POST JSON 空结果）+ 旧接口回退；QQ 改 musicu.fcg + shc 镜像回退；修 source 被 id 遮蔽导致封面/歌词取不到 |
 | F14 | 修复 Navidrome 源 TTML 中文译文不显示 | `588f2c3` | `navidrome_client.dart`、`lyric.dart`、`test/navidrome_lyrics_test.dart`（新） | 原生 `/api/song/{id}` 的 `lyrics` 分离行重建 TTML；Subsonic 结构化值是拼接文本无法拆分；流媒体歌词缓存加版本标记，旧缓存自动重取一次 |
 | F16 | TTML 自带罗马音（x-roman）直接使用并按词显示 | `c7811ea` | `lyric.dart`、`lyric_list_view.dart`、`test/ttml_romanization_test.dart`（新） | 解析 x-roman 到 `LyricLine.romanization`；按 token 权重分配成逐词；全部歌词都有自带罗马音时不调用 romaji 服务、不写缓存；回滚后仍会计算/缓存 |
+| F18 | Navidrome 流媒体 TTML 恢复逐字与自带罗马音 | `48247d6` | `navidrome_client.dart`、`lyric.dart`、`ttml_lyrics.dart`、`test/navidrome_lyrics_test.dart` | 合并 enhanced `cueLine` 与原生 `lyrics` 行，重建逐字 TTML（x-translation + x-roman）；翻译按文本匹配、罗马音取日文后的拉丁尾；缓存 v3 一次迁移；老服务器无 cueLine 时仍回退逐行 |
 | F17 | 已缓存歌曲列表支持搜索 + 单独删除歌词缓存 | `00ab290` | `song_cache_page.dart`、`library.dart`、l10n | 搜索 title/artist/album/path/pinyin；行菜单可删整首缓存或只删歌词缓存（删文件、清 parsedLyrics、刷新列表）；回滚后列表无搜索、只能整首删 |
 | F15 | 修复 TTML 歌曲罗马音短暂消失 | `9502a25` | `romaji.dart`、`lyric_list_view.dart` | 同步内存 LRU + `peekSong` 同帧安装；歌词签名不变不清空；回滚后切歌/播放可能闪空一下 |
 | F13 | 无真实 TTML 时自动分词逐字歌词（开关 + 独立缓存） | `3795aab` | `auto_karaoke.dart`（新）、`lyrics_display_settings.dart`、`lyric.dart`、`setting.dart`、`settings_list.dart`、`lyric_list_view.dart`、l10n、`test/auto_karaoke_test.dart`（新） | 参考 folia-major `buildTimedWords`/`estimateLrcLineEndTime`；只对行级歌词生效，TTML/Enhanced LRC 不动；缓存文件与 key 命名空间独立；回滚后开关消失、歌词回到整行 |
