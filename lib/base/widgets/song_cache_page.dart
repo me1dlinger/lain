@@ -3,14 +3,53 @@ import 'package:lain/base/data/library.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
-import 'package:lain/base/widgets/cover_art_widget.dart';
-import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/widgets/cache_tasks_page.dart';
+import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
+import 'package:lain/l10n/generated/app_localizations.dart';
 
-/// The songs whose audio is on disk, as a full page.
-class SongCachePage extends StatelessWidget {
+/// The songs whose audio or lyrics are on disk, as a full page.
+///
+/// A streamed source caches lyrics separately from the audio, so a song can be
+/// listed here only because of its lyric. The search field exists for exactly
+/// that: finding a row (usually a small lyric-only row at the bottom) to delete
+/// its cache after the lyric source changed.
+class SongCachePage extends StatefulWidget {
   const SongCachePage({super.key});
+
+  @override
+  State<SongCachePage> createState() => _SongCachePageState();
+}
+
+class _SongCachePageState extends State<SongCachePage> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matches(CachedSong cached) {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) {
+      return true;
+    }
+    final song = cached.song;
+    if (song == null) {
+      return false;
+    }
+    final haystack = [
+      getTitle(song),
+      getArtist(song),
+      getAlbum(song),
+      song.path ?? '',
+      song.compareTitle,
+      song.compareArtist,
+    ].join(' ').toLowerCase();
+    return haystack.contains(query);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,13 +122,36 @@ class SongCachePage extends StatelessWidget {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: TextField(
+                controller: _searchController,
+                style: TextStyle(fontSize: 14, color: textColor),
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: Icon(Icons.search_rounded, size: 20),
+                  hintText: l10n.cacheSearchHint,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
             Expanded(
               child: ValueListenableBuilder(
                 valueListenable: cacheEntriesNotifier,
                 builder: (context, entries, child) {
-                  final songs = groupCacheBySong(entries);
+                  final songs = groupCacheBySong(entries)
+                      .where(_matches)
+                      .toList();
                   if (songs.isEmpty) {
-                    return Center(child: Text(l10n.cacheEmpty));
+                    return Center(
+                      child: Text(
+                        _query.trim().isEmpty ? l10n.cacheEmpty : l10n.noResults,
+                        style: TextStyle(color: textColor.withAlpha(160)),
+                      ),
+                    );
                   }
                   return ListView.builder(
                     padding: const EdgeInsets.only(top: 4, bottom: 30),
@@ -108,8 +170,10 @@ class SongCachePage extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, CachedSong cached, Color textColor) {
+    final l10n = AppLocalizations.of(context);
     final song = cached.song;
     final size = '${(cached.size / (1024 * 1024)).toStringAsFixed(1)}MB';
+    final hasLyric = cached.lyric != null || (song?.lrcPath?.isNotEmpty ?? false);
     return ListTile(
       leading: CoverArtWidget(
         size: 44,
@@ -123,7 +187,8 @@ class SongCachePage extends StatelessWidget {
         style: TextStyle(fontSize: 15, color: textColor),
       ),
       subtitle: Text(
-        '${getArtist(song)} - ${getAlbum(song)}',
+        '${getArtist(song)} - ${getAlbum(song)}'
+        '${hasLyric ? ' · ${l10n.lyrics}' : ''}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(fontSize: 11, color: textColor.withAlpha(160)),
@@ -135,11 +200,32 @@ class SongCachePage extends StatelessWidget {
             size,
             style: TextStyle(fontSize: 11, color: textColor.withAlpha(160)),
           ),
-          IconButton(
-            icon: Icon(Icons.delete_outline, size: 20, color: textColor),
-            onPressed: () async {
-              await library.deleteCachedSong(cached);
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert_rounded, size: 20, color: textColor),
+            onSelected: (value) async {
+              if (song == null) {
+                return;
+              }
+              if (value == 'song') {
+                await library.deleteCachedSong(cached);
+              } else if (value == 'lyric') {
+                await library.deleteCachedLyrics(song);
+                if (context.mounted) {
+                  showCenterMessage(l10n.deleteLyricCacheDone);
+                }
+              }
             },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'song',
+                child: Text(l10n.deleteSongCache),
+              ),
+              if (hasLyric)
+                PopupMenuItem(
+                  value: 'lyric',
+                  child: Text(l10n.deleteLyricCache),
+                ),
+            ],
           ),
         ],
       ),

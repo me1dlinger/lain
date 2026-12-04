@@ -980,6 +980,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cannotBeUndone => 'Cannot be Undone';
 
   @override
+  String get cacheSearchHint => 'Search cached songs';
+
+  @override
+  String get deleteSongCache => 'Delete song cache';
+
+  @override
+  String get deleteLyricCache => 'Delete lyric cache';
+
+  @override
+  String get deleteLyricCacheDone => 'Lyric cache deleted';
+
+  @override
   String get clearCache => 'Clear Cache';
 
   @override

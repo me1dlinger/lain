@@ -630,6 +630,29 @@ class Library {
     await _accumulateCache();
   }
 
+  /// Removes one song's cached lyric, leaving its audio and cover in place.
+  ///
+  /// The lyric cache is what a streamed source keeps when the user replaces a
+  /// line-level LRC with a TTML; deleting it here makes the next play refetch.
+  Future<void> deleteCachedLyrics(MyAudioMetadata song) async {
+    final path = song.lrcPath;
+    if (path == null || path.isEmpty) {
+      return;
+    }
+    final file = File(path);
+    if (await file.exists()) {
+      final size = await file.length();
+      await file.delete();
+      cacheSizeNotifier.value =
+          (cacheSizeNotifier.value - size / (1024 * 1024)).clamp(
+            0,
+            double.infinity,
+          );
+    }
+    song.parsedLyrics = null;
+    await _accumulateCache();
+  }
+
   /// Fetches the artwork and lyrics of [songs] and writes the downscaled cover
   /// copies the media session publishes.
   ///

@@ -1982,6 +1982,30 @@ abstract class AppLocalizations {
   /// **'Cannot be Undone'**
   String get cannotBeUndone;
 
+  /// No description provided for @cacheSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cached songs'**
+  String get cacheSearchHint;
+
+  /// No description provided for @deleteSongCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete song cache'**
+  String get deleteSongCache;
+
+  /// No description provided for @deleteLyricCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete lyric cache'**
+  String get deleteLyricCache;
+
+  /// No description provided for @deleteLyricCacheDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyric cache deleted'**
+  String get deleteLyricCacheDone;
+
   /// No description provided for @clearCache.
   ///
   /// In en, this message translates to:

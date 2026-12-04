@@ -973,6 +973,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cannotBeUndone => '不可撤销';
 
   @override
+  String get cacheSearchHint => '搜索缓存歌曲';
+
+  @override
+  String get deleteSongCache => '删除歌曲缓存';
+
+  @override
+  String get deleteLyricCache => '删除歌词缓存';
+
+  @override
+  String get deleteLyricCacheDone => '歌词缓存已删除';
+
+  @override
   String get clearCache => '清除缓存';
 
   @override
