@@ -14,12 +14,12 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951232**（对应 `--build-number 949232`） |
-| 下一次打包的 build number | **949233**（预期 versionCode **951233**） |
+| 最近一次规范构建的 versionCode | **951233**（对应 `--build-number 949233`） |
+| 下一次打包的 build number | **949234**（预期 versionCode **951234**） |
 
 **当前状态（2026-12-05）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951232（已核对 `aapt dump badging`，APK 约 95.2MB），在 951231 的基础上优化 **无自带罗马音的 TTML 当前行罗马音样式**（`408e2ee`）：计算的罗马音不再拆到逐字符 token 下方，恢复为整行居中显示；只有 TTML 自带 `x-roman` 时才逐词显示。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951233（已核对 `aapt dump badging`，APK 约 95.2MB），在 951232 的基础上统一歌曲信息弹窗：**在线源复用本地布局（只读）并新增「刷新标签缓存」**（`8e69f5e`，重取服务器标签、删除并重下封面/歌词、更新数据库与媒体会话），同时移除歌曲信息里的原始歌词行；本地源不显示刷新按钮。
 - 签名：`android/lain-release.jks`（`CN=Sylvakru Test`，alias `lain`），与手机已装版本一致，可直接覆盖安装。
 - 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
