@@ -12,6 +12,7 @@ import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/romaji.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:lain/base/services/lyric_scroll.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 
 export 'package:lain/base/data/lyrics_display_settings.dart';
@@ -71,14 +72,25 @@ class LyricsListViewState extends State<LyricsListView>
         index: currentIndex + 1,
         alignment: alignment,
       );
-    } else {
-      itemScrollController.scrollTo(
-        index: currentIndex + 1,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-        alignment: alignment,
-      );
+      return;
     }
+
+    // Move towards the next line over this line's own duration, so the list
+    // drifts continuously instead of stepping once per line. The next line
+    // arrives at its alignment exactly when it becomes current.
+    final nextIndex = currentIndex + 1;
+    final nextStart = nextIndex < lines.length ? lines[nextIndex].start : null;
+    final plan = planLyricScroll(
+      position: audioHandler.getPosition(),
+      lineStart: lines[currentIndex].start,
+      nextLineStart: nextStart,
+    );
+    itemScrollController.scrollTo(
+      index: nextStart == null ? currentIndex + 1 : nextIndex + 1,
+      duration: plan.duration,
+      curve: plan.curve,
+      alignment: alignment,
+    );
   }
 
   void _onRomajiSettingChanged() {
@@ -638,9 +650,27 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
           blendMode: BlendMode.srcIn,
           shaderCallback: (bounds) {
             final p = progress.clamp(0.0, 1.0);
+            // A soft edge reads as a highlight sweeping through the word; a
+            // hard split at `p` looked like the word was cut in half.
+            const feather = 0.1;
+            final List<Color> colors;
+            final List<double> stops;
+            if (p <= 0) {
+              colors = [
+                widget.textColor.withAlpha(128),
+                widget.textColor.withAlpha(128),
+              ];
+              stops = const [0, 1];
+            } else if (p >= 1) {
+              colors = [widget.textColor, widget.textColor];
+              stops = const [0, 1];
+            } else {
+              colors = [widget.textColor, widget.textColor.withAlpha(128)];
+              stops = [(p - feather).clamp(0.0, 1.0), (p + feather).clamp(0.0, 1.0)];
+            }
             return LinearGradient(
-              colors: [widget.textColor, widget.textColor.withAlpha(128)],
-              stops: [p, p],
+              colors: colors,
+              stops: stops,
             ).createShader(Rect.fromLTWH(0, 0, bounds.width, bounds.height));
           },
           child: Text(
