@@ -10,6 +10,7 @@
 | F8 | 修复 TTML 搜索后返回导航错乱 | `75e2078` | `edit_metadata.dart`、`lyric_timeline_page.dart`、`settings_list.dart`（去掉 TTML 服务小字） | 路由返回值改为 Object?，returnOnly 时回传文本、否则留在原页；回滚后回到 bool 弹栈会再次破坏导航 |
 | F9 | 本地音乐按上游逻辑直接推送媒体会话 | `0a650ea` | `audio_handler.dart` | 仅当 `sourceType == .local`：标题=当前原词(+翻译)、艺术家="艺术家 - 歌名"、封面=artUri；屏蔽队列窗口/封面额外推送/classic 逻辑；流媒体路径不变 |
 | F10 | 修复 QQ/网易云刮削无结果 | `4361fff` | `metadata_scraper.dart` | 网易云改 GET cloudsearch/pc（修 POST JSON 空结果）+ 旧接口回退；QQ 改 musicu.fcg + shc 镜像回退；修 source 被 id 遮蔽导致封面/歌词取不到 |
+| F12 | 修复 TTML 中文译文重载后消失 | `81f205c` | `lyric.dart`、`ttml_lyrics.dart`、`test/ttml_translation_display_test.dart`（新） | 本地 `.ttml` 侧车优先于内嵌标签；应用 TTML 同步写标签；Emby/WebDAV 写缓存并优先读；回滚后译文可能被旧标签/服务端歌词覆盖 |
 | F11 | 逐词罗马音 + 持久缓存 | `92c0dae` | `romaji.dart`、`romaji_cache.dart`（新）、`lyric_list_view.dart`、`lyrics_display_settings.dart`、`test/romaji_cache_test.dart`（新） | 逐 token 显示；缓存键含歌词/歌曲信息/版本，随更新失效；回滚后恢复整行罗马音且不再缓存 |
 | F7 | TTML 逐词编辑器（保真读写 + 可视化打点） | `44e807b` | 新增 `lib/base/services/ttml_editor.dart`、`lib/base/widgets/ttml_editor_page.dart`；`lyric_timeline_page.dart` 入口、l10n；`test/ttml_editor_test.dart`（新） | 编辑只改 begin/end，保留 head/metadata/译文；回滚后 TTML 回到"不可编辑"提示 |
 | F6 | 歌词格式识别 + 歌词编辑入口重构（去掉外层搜索、操作栏移入页面） | `df966a3` | `lib/base/services/lyric.dart`（detectLyricsFormat）、`lib/base/widgets/edit_metadata.dart`、`lib/base/widgets/lyric_timeline_page.dart`、l10n、`test/lyrics_format_test.dart`（新） | 纯 UI/识别逻辑；回滚后编辑页操作回到顶栏、song info 重新出现外层搜索歌词 |
