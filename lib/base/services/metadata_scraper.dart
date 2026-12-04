@@ -405,6 +405,18 @@ List<Object?> _list(Object? value) => value is List ? value : const [];
 
 String? _firstText(Object? value) => _clean(value);
 
+/// Year of either an ISO date (`2003-07-31`, QQ's `time_public`) or a unix
+/// timestamp; QQ sends the latter in seconds for `pubtime` and NetEase sends
+/// milliseconds for `publishTime`.
+int? _yearOf(Object? value) {
+  if (value is num && value > 0) {
+    final ms = value < 100000000000 ? value.toInt() * 1000 : value.toInt();
+    return DateTime.fromMillisecondsSinceEpoch(ms).year;
+  }
+  final text = _firstText(value);
+  return text == null ? null : DateTime.tryParse(text)?.year;
+}
+
 // ---- NetEase ---------------------------------------------------------------
 
 class NetEaseProvider implements MetadataProvider {
@@ -422,60 +434,104 @@ class NetEaseProvider implements MetadataProvider {
     if (keyword.isEmpty) {
       return const [];
     }
-    Response<Object?> response;
-    try {
-      response = await _dio.post<Object?>(
-        'https://music.163.com/api/search/get/web',
-        data: {
-          's': keyword,
-          'type': 1,
-          'limit': 20,
-          'offset': 0,
-          'total': true,
-        },
-      );
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 403) {
-        throw const RateLimitException('NetEase is limiting requests');
-      }
-      logger.output('[scrape] netease search failed: ${e.message}');
+    final candidates = await _searchSongs(keyword);
+    if (candidates.isEmpty) {
       return const [];
     }
 
-    final body = _map(_decodeBody(response.data));
-    final result = _map(body?['result']);
-    final songs = _list(result?['songs']);
-    final candidates = <ScrapedCandidate>[];
-    for (final raw in songs) {
-      final song = _map(raw);
-      if (song == null) {
-        continue;
-      }
-      final id = _firstText(song['id']);
-      if (id == null) {
-        continue;
-      }
-      final artist = _artistsOf(song);
-      final album = _map(song['al'] ?? song['album']);
-      candidates.add(
-        ScrapedCandidate(
-          source: id,
-          sourceId: id,
-          title: _firstText(song['name'] ?? song['title']),
-          artist: artist,
-          album: _firstText(album?['name']),
-        ),
-      );
-    }
-
-    // The search result carries only the name; the detail call adds the album
-    // year, the track number and the cover.
+    // The search result already carries the cover and the track number; the
+    // detail call adds the album year and the canonical album name.
     final pool = Pool(6);
     final enriched = await Future.wait(
       candidates.map((candidate) => pool.withResource(() => _detail(candidate))),
     );
     await pool.close();
     return enriched;
+  }
+
+  /// NetEase's web search, tried in order.
+  ///
+  /// `GET /api/cloudsearch/pc` is what the music.163.com player itself calls:
+  /// it needs no cookie or signature and answers the modern shape (`ar`/`al`,
+  /// album `picUrl`, song `no` and `publishTime`) this provider reads.
+  ///
+  /// The old `POST /api/search/get/web` stopped answering for us: dio sends a
+  /// `Map` body as JSON, and the endpoint replies HTTP 200 with
+  /// `{"code":400,"msg":"参数错误"}` - a "successful" empty search, which is why
+  /// the provider silently returned nothing. `GET /api/search/get` still
+  /// answers the legacy shape and is kept as the fallback when the modern
+  /// endpoint replies with an error code such as the `-462` anti-abuse answer.
+  Future<List<ScrapedCandidate>> _searchSongs(String keyword) async {
+    const endpoints = <String>[
+      'https://music.163.com/api/cloudsearch/pc',
+      'https://music.163.com/api/search/get',
+    ];
+    for (final endpoint in endpoints) {
+      Response<Object?> response;
+      try {
+        response = await _dio.get<Object?>(
+          endpoint,
+          queryParameters: {'s': keyword, 'type': 1, 'limit': 20, 'offset': 0},
+        );
+      } on DioException catch (e) {
+        if (e.response?.statusCode == 403) {
+          throw const RateLimitException('NetEase is limiting requests');
+        }
+        logger.output(
+          '[scrape] netease search failed ($endpoint): ${e.message}',
+        );
+        continue;
+      }
+
+      final body = _map(_decodeBody(response.data));
+      final code = body?['code'];
+      // The legacy endpoint carries no `code` at all.
+      if (code is num && code != 200) {
+        logger.output(
+          '[scrape] netease search answered code $code ($endpoint)',
+        );
+        continue;
+      }
+
+      final songs = _list(_map(body?['result'])?['songs']);
+      final candidates = <ScrapedCandidate>[];
+      for (final raw in songs) {
+        final song = _map(raw);
+        if (song == null) {
+          continue;
+        }
+        final songId = _firstText(song['id']);
+        if (songId == null) {
+          continue;
+        }
+        final album = _map(song['al'] ?? song['album']);
+        final publishTime = album?['publishTime'] ?? song['publishTime'];
+        int? year;
+        if (publishTime is num && publishTime > 0) {
+          year = DateTime.fromMillisecondsSinceEpoch(publishTime.toInt()).year;
+        }
+        candidates.add(
+          ScrapedCandidate(
+            // The provider id, not the song id: the dialogs look the provider up
+            // from `source` to fetch the cover and the lyrics.
+            source: id,
+            sourceId: songId,
+            title: _firstText(song['name'] ?? song['title']),
+            artist: _artistsOf(song),
+            album: _firstText(album?['name']),
+            track: song['no'] is num ? (song['no'] as num).toInt() : null,
+            year: year,
+            coverUrl: _firstText(
+              album?['picUrl'],
+            )?.replaceFirst('http://', 'https://'),
+          ),
+        );
+      }
+      if (candidates.isNotEmpty) {
+        return candidates;
+      }
+    }
+    return const [];
   }
 
   String? _artistsOf(Map<String, dynamic> song) {
@@ -591,17 +647,108 @@ class QqMusicProvider implements MetadataProvider {
     if (keyword.isEmpty) {
       return const [];
     }
+    // The new endpoint first: it also carries the album track number. It
+    // answers `req_1.code == 2001` with HTTP 200 for anonymous callers whenever
+    // it feels throttled, which is an empty result and not an error, so the
+    // legacy mirror is the fallback.
+    final modern = await _searchMusicu(keyword);
+    if (modern.isNotEmpty) {
+      return modern;
+    }
+    return _searchLegacy(keyword);
+  }
+
+  /// `u.y.qq.com/cgi-bin/musicu.fcg` - the search the y.qq.com player uses.
+  /// "DoSearchForQQMusicDesktop" answers `req_1.data.body.song.list`, whose
+  /// entries carry `singer[]`, `album.mid`, `index_album` and `time_public`;
+  /// `c.y.qq.com/soso/fcgi-bin/client_search_cp`, the endpoint this provider
+  /// used before, now replies HTTP 500 with an empty body.
+  Future<List<ScrapedCandidate>> _searchMusicu(String keyword) async {
+    Response<Object?> response;
+    try {
+      response = await _dio.post<Object?>(
+        'https://u.y.qq.com/cgi-bin/musicu.fcg',
+        data: {
+          'req_1': {
+            'method': 'DoSearchForQQMusicDesktop',
+            'module': 'music.search.SearchCgiService',
+            'param': {
+              'grp': 1,
+              'num_per_page': 20,
+              'page_num': 1,
+              'query': keyword,
+              'search_type': 0,
+            },
+          },
+        },
+        options: Options(contentType: Headers.jsonContentType),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403) {
+        throw const RateLimitException('QQ Music is limiting requests');
+      }
+      logger.output('[scrape] qq musicu search failed: ${e.message}');
+      return const [];
+    }
+
+    final body = _map(_decodeBody(response.data));
+    final request = _map(body?['req_1']);
+    final requestCode = request?['code'];
+    final data = _map(request?['data']);
+    final songs = _list(_map(_map(data?['body'])?['song'])?['list']);
+    if (songs.isEmpty) {
+      if (requestCode is num && requestCode != 0) {
+        logger.output('[scrape] qq musicu search answered code $requestCode');
+      }
+      return const [];
+    }
+
+    final candidates = <ScrapedCandidate>[];
+    for (final raw in songs) {
+      final song = _map(raw);
+      if (song == null) {
+        continue;
+      }
+      final mid = _firstText(song['mid'] ?? song['songmid']);
+      if (mid == null) {
+        continue;
+      }
+      final singers = _list(song['singer']);
+      final names = <String>[
+        for (final rawSinger in singers)
+          if (_firstText(_map(rawSinger)?['name']) case final name?) name,
+      ];
+      final album = _map(song['album']);
+      final albumMid = _firstText(album?['mid'] ?? song['albummid']);
+      candidates.add(
+        ScrapedCandidate(
+          source: id,
+          sourceId: mid,
+          title: _firstText(song['name'] ?? song['title']),
+          artist: names.isEmpty ? _firstText(song['singer']) : names.join('/'),
+          album: _firstText(album?['name'] ?? song['albumname']),
+          // Songs that are not on an album answer a negative placeholder here.
+          track: song['index_album'] is num && (song['index_album'] as num) > 0
+              ? (song['index_album'] as num).toInt()
+              : null,
+          year: _yearOf(song['time_public'] ?? album?['time_public']),
+          coverUrl: _qqCoverUrl(albumMid),
+        ),
+      );
+    }
+    return candidates;
+  }
+
+  /// `shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp` - the legacy mirror of the
+  /// dead `client_search_cp`. It answers `data.song.list` entries with
+  /// `songmid`, `songname`, `singer[]`, `albummid` and `pubtime` (unix seconds)
+  /// but has no album track number, so candidates from here leave `track` null.
+  Future<List<ScrapedCandidate>> _searchLegacy(String keyword) async {
     Response<Object?> response;
     try {
       response = await _dio.get<Object?>(
-        'https://c.y.qq.com/soso/fcgi-bin/client_search_cp',
-        queryParameters: {
-          'p': 1,
-          'n': 20,
-          'w': keyword,
-          'format': 'json',
-          'new_json': 1,
-        },
+        'https://shc.y.qq.com/soso/fcgi-bin/search_for_qq_cp',
+        queryParameters: {'w': keyword, 'p': 1, 'n': 20, 'format': 'json'},
       );
     } on DioException catch (e) {
       if (e.response?.statusCode == 403) {
@@ -620,7 +767,7 @@ class QqMusicProvider implements MetadataProvider {
       if (song == null) {
         continue;
       }
-      final mid = _firstText(song['mid'] ?? song['songmid']);
+      final mid = _firstText(song['songmid'] ?? song['mid']);
       if (mid == null) {
         continue;
       }
@@ -629,30 +776,25 @@ class QqMusicProvider implements MetadataProvider {
         for (final rawSinger in singers)
           if (_firstText(_map(rawSinger)?['name']) case final name?) name,
       ];
-      final album = _map(song['album']);
-      final albumMid = _firstText(album?['mid'] ?? song['albummid']);
-      final published = _firstText(song['time_public']);
-      final year = published == null ? null : DateTime.tryParse(published)?.year;
+      final albumMid = _firstText(song['albummid']);
       candidates.add(
         ScrapedCandidate(
           source: id,
           sourceId: mid,
-          title: _firstText(song['title'] ?? song['songname']),
+          title: _firstText(song['songname'] ?? song['name']),
           artist: names.isEmpty ? _firstText(song['singer']) : names.join('/'),
-          album: _firstText(album?['name'] ?? song['albumname']),
-          track: song['index_album'] is num
-              ? (song['index_album'] as num).toInt()
-              : null,
-          year: year,
-          coverUrl: albumMid == null
-              ? null
-              : 'https://y.gtimg.cn/music/photo_new/'
-                    'T002R300x300M000$albumMid.jpg',
+          album: _firstText(song['albumname']),
+          year: _yearOf(song['pubtime']),
+          coverUrl: _qqCoverUrl(albumMid),
         ),
       );
     }
     return candidates;
   }
+
+  String? _qqCoverUrl(String? albumMid) => albumMid == null
+      ? null
+      : 'https://y.gtimg.cn/music/photo_new/T002R300x300M000$albumMid.jpg';
 
   @override
   Future<Uint8List?> fetchCoverBytes(ScrapedCandidate candidate) async {
