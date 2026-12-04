@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
@@ -122,7 +123,10 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
               ValueListenableBuilder(
                 valueListenable: lyricsPageBackgroundColor.valueNotifier,
                 builder: (context, value, child) {
-                  return Container(color: value, child: child);
+                  return PlayerBackgroundSurface(
+                    color: value,
+                    child: child ?? const SizedBox.shrink(),
+                  );
                 },
                 child: Row(
                   children: [

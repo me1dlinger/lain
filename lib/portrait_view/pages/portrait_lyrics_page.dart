@@ -20,6 +20,7 @@ import 'package:lain/base/widgets/buttons.dart';
 import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/breathing_cover.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:lain/base/widgets/vinyl_disc.dart';
 import 'package:lain/base/widgets/playlist_widgets.dart';
 import 'package:lain/base/data/setting.dart';
@@ -252,7 +253,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                     ),
                   ),
                 ],
-                Container(
+                PlayerBackgroundSurface(
                   color: lyricsPageBackgroundColor.value,
                   child: Column(
                     children: [

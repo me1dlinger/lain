@@ -2290,6 +2290,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewComments => 'View comments';
 
   @override
+  String get meshGradient => 'Mesh gradient background';
+
+  @override
+  String get meshGradientDesc =>
+      'A soft gradient that slowly flows behind the player';
+
+  @override
   String get lyricsCoverMotion => 'Lyrics cover motion';
 
   @override

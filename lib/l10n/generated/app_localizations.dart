@@ -4400,6 +4400,18 @@ abstract class AppLocalizations {
   /// **'View comments'**
   String get viewComments;
 
+  /// No description provided for @meshGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Mesh gradient background'**
+  String get meshGradient;
+
+  /// No description provided for @meshGradientDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft gradient that slowly flows behind the player'**
+  String get meshGradientDesc;
+
   /// No description provided for @lyricsCoverMotion.
   ///
   /// In en, this message translates to:

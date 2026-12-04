@@ -1023,6 +1023,8 @@
   "useServerRandom": "Use server random list",
   "useServerRandomDescription": "On: ask the server for a random selection. Off: draw from the songs already saved on this device. Falls back to the local list when the server cannot answer.",
   "viewComments": "View comments",
+  "meshGradient": "Mesh gradient background",
+  "meshGradientDesc": "A soft gradient that slowly flows behind the player",
   "lyricsCoverMotion": "Lyrics cover motion",
   "playerCoverStyle": "Player cover style",
   "coverStyleSquare": "Square cover",

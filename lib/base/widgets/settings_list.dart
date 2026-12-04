@@ -566,6 +566,22 @@ class _SettingsListState extends State<SettingsList> {
           homeLayoutListTile(context, l10n),
           themeListTile(context, l10n),
           lyricsCoverMotionListTile(l10n),
+          ListTile(
+            leading: Icon(
+              Icons.gradient_rounded,
+              size: iconSize,
+              color: iconColor.value,
+            ),
+            title: Text(l10n.meshGradient),
+            subtitle: Text(l10n.meshGradientDesc),
+            trailing: SizedBox(
+              width: 50,
+              child: MySwitch(
+                valueNotifier: lyricsMeshGradientNotifier,
+                onToggleCallBack: () => setting.save(),
+              ),
+            ),
+          ),
           shareCardSettingsListTile(context, l10n),
           languageListTile(context, l10n),
           if (viewModeNotifier.value != .bigPicture)

@@ -2245,6 +2245,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get viewComments => '查看评论';
 
   @override
+  String get meshGradient => '流体渐变背景';
+
+  @override
+  String get meshGradientDesc => '播放页背景缓慢流动的柔和渐变';
+
+  @override
   String get lyricsCoverMotion => '歌词页封面动效';
 
   @override
