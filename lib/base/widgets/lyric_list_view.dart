@@ -54,6 +54,11 @@ class LyricsListViewState extends State<LyricsListView>
   List<RomajiLine?>? _romaji;
   int _romajiGeneration = 0;
 
+  /// Which lyric text the current [_romaji] belongs to. A parent rebuild that
+  /// hands over an equal-but-not-identical line list must not clear the
+  /// readings and start over.
+  String? _romajiSignature;
+
   /// The song whose metadata/lyrics the cached romaji was computed from. A
   /// metadata write bumps its [MyAudioMetadata.updateNotifier], which forces a
   /// re-conversion because the cache key includes the song info.
@@ -162,6 +167,22 @@ class LyricsListViewState extends State<LyricsListView>
             ? [for (final token in line.tokens) token.text]
             : const <String>[],
     ];
+    final signature = _linesSignature(lines);
+    final preferJapanese = hasJapaneseKana(hintText);
+    // A finished conversion is kept in memory, so switching back to a known
+    // song installs the readings in this same frame instead of waiting for the
+    // disk cache and showing a blank line in between.
+    final sync = romajiService.peekSong(
+      songId: song?.id ?? '',
+      lines: lineTexts,
+      tokenTexts: tokenTexts,
+      songInfo: hintText,
+      preferJapanese: preferJapanese,
+    );
+    if (sync != null) {
+      _installRomaji(sync, signature);
+      return;
+    }
     unawaited(
       romajiService
           .convertSong(
@@ -169,25 +190,46 @@ class LyricsListViewState extends State<LyricsListView>
             lines: lineTexts,
             tokenTexts: tokenTexts,
             songInfo: hintText,
-            preferJapanese: hasJapaneseKana(hintText),
+            preferJapanese: preferJapanese,
           )
           .then((result) {
             if (!mounted || generation != _romajiGeneration) {
               return;
             }
-            final converted = <RomajiLine?>[
-              for (var i = 0; i < lines.length; i++)
-                i < result.length && result[i] != null && !result[i]!.isEmpty
-                    ? result[i]
-                    : null,
-            ];
-            setState(() {
-              _romaji = converted.any((line) => line != null)
-                  ? converted
-                  : null;
-            });
+            _installRomaji(result, signature);
           }),
     );
+  }
+
+  /// A cheap identity of the displayed lyric: the text and the token
+  /// boundaries. Song info changes are handled by the song's updateNotifier.
+  String _linesSignature(List<LyricLine> lines) {
+    final buffer = StringBuffer();
+    for (final line in lines) {
+      buffer
+        ..write(line.text)
+        ..write('\u0001')
+        ..write(line.autoTimed ? '1' : '0')
+        ..write(line.tokens.map((token) => token.text).join('\u0002'))
+        ..write('\u0003');
+    }
+    return buffer.toString();
+  }
+
+  void _installRomaji(List<RomajiLine?> result, String signature) {
+    if (!mounted) {
+      return;
+    }
+    final converted = <RomajiLine?>[
+      for (var i = 0; i < lines.length; i++)
+        i < result.length && result[i] != null && !result[i]!.isEmpty
+            ? result[i]
+            : null,
+    ];
+    setState(() {
+      _romaji = converted.any((line) => line != null) ? converted : null;
+      _romajiSignature = signature;
+    });
   }
 
   @override
@@ -212,11 +254,15 @@ class LyricsListViewState extends State<LyricsListView>
       lines = widget.lines;
       _initialScrollDone = false;
       jump = true;
-      // The old readings belong to the old lines; never show them against the
-      // new ones while the new conversion is running.
-      _romaji = null;
-      if (lyricsRomajiNotifier.value) {
-        _loadRomaji();
+      final signature = _linesSignature(lines);
+      if (signature != _romajiSignature) {
+        // The old readings belong to the old lines; never show them against
+        // the new ones while the new conversion is running.
+        _romaji = null;
+        _romajiSignature = null;
+        if (lyricsRomajiNotifier.value) {
+          _loadRomaji();
+        }
       }
     }
   }

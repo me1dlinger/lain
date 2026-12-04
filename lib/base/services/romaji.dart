@@ -223,6 +223,61 @@ class RomajiService {
   final RomajiCache _songCache;
   final _inFlightSongs = <String, Future<List<RomajiLine?>?>>{};
 
+  /// The last few finished song conversions, kept synchronously.
+  ///
+  /// The disk cache is async, so switching to a song whose romaji was already
+  /// computed still showed one or more frames without it (and a re-timing or a
+  /// metadata refresh could even start a full recompute). This small map lets
+  /// the lyrics view install the previous result in the same frame.
+  final _syncSongs = <String, List<RomajiLine?>>{};
+  static const _syncSongsLimit = 8;
+
+  String _songKey({
+    required String songId,
+    required List<String> lines,
+    required List<List<String>> tokenTexts,
+    required String songInfo,
+    required bool preferJapanese,
+  }) => romajiCacheKey(
+    songId: songId,
+    contentSignature: romajiContentSignature(lines, tokenTexts),
+    infoSignature: romajiSongInfoSignature(songInfo),
+    preferJapanese: preferJapanese,
+  );
+
+  void _rememberSync(String key, List<RomajiLine?> result) {
+    _syncSongs.remove(key);
+    _syncSongs[key] = result;
+    if (_syncSongs.length > _syncSongsLimit) {
+      _syncSongs.remove(_syncSongs.keys.first);
+    }
+  }
+
+  /// The finished conversion for these inputs, if it is still in memory.
+  ///
+  /// Synchronous by design: the lyrics view asks for it before falling back to
+  /// the async cache, so a switch back to a known song does not blank the
+  /// readings for a frame.
+  List<RomajiLine?>? peekSong({
+    required String songId,
+    required List<String> lines,
+    List<List<String>> tokenTexts = const [],
+    String songInfo = '',
+    bool preferJapanese = false,
+  }) {
+    if (!preferJapanese &&
+        !lines.where(isLyricContentLine).any(hasJapaneseKana)) {
+      return null;
+    }
+    return _syncSongs[_songKey(
+      songId: songId,
+      lines: lines,
+      tokenTexts: tokenTexts,
+      songInfo: songInfo,
+      preferJapanese: preferJapanese,
+    )];
+  }
+
   static const _cacheLimit = 8;
   static const _requestTimeout = Duration(seconds: 20);
 
@@ -290,16 +345,23 @@ class RomajiService {
       return empty;
     }
 
-    final key = romajiCacheKey(
+    final key = _songKey(
       songId: songId,
-      contentSignature: romajiContentSignature(lines, tokenTexts),
-      infoSignature: romajiSongInfoSignature(songInfo),
+      lines: lines,
+      tokenTexts: tokenTexts,
+      songInfo: songInfo,
       preferJapanese: preferJapanese,
     );
+
+    final sync = _syncSongs[key];
+    if (sync != null && sync.length == lines.length) {
+      return sync;
+    }
 
     try {
       final cached = await _songCache.get(key);
       if (cached != null && cached.length == lines.length) {
+        _rememberSync(key, cached);
         return cached;
       }
     } catch (_) {
@@ -318,6 +380,7 @@ class RomajiService {
       if (result == null) {
         return empty;
       }
+      _rememberSync(key, result);
       try {
         await _songCache.put(key, songId, result);
       } catch (_) {
