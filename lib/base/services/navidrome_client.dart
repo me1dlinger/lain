@@ -938,12 +938,16 @@ class NavidromeClient extends StreamClient {
     return result;
   }
 
-  /// Lyrics from Navidrome's own `/api/song/{id}`, rebuilt as TTML so the
-  /// original and the translation stay separate timed lines.
-  Future<String> _nativeLyricsForSong(String songId) async {
+  /// The `{start, value}` rows of Navidrome's own `/api/song/{id}` lyric.
+  ///
+  /// The native API keeps the TTML parser's separate lines: an original and its
+  /// translation share a `start`, in order. It has no word timing, though.
+  Future<List<({int start, String value})>> _nativeLyricRows(
+    String songId,
+  ) async {
     final token = await _nativeTokenIfAvailable();
     if (token == null) {
-      return '';
+      return const [];
     }
     try {
       final response = await _nativeDio.get(
@@ -952,15 +956,15 @@ class NavidromeClient extends StreamClient {
       );
       final data = response.data;
       if (data is! Map) {
-        return '';
+        return const [];
       }
       final raw = data['lyrics'];
       if (raw is! String || raw.trim().isEmpty) {
-        return '';
+        return const [];
       }
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        return '';
+        return const [];
       }
       final lines = <({int start, String value})>[];
       for (final entry in decoded) {
@@ -987,24 +991,111 @@ class NavidromeClient extends StreamClient {
           break;
         }
       }
-      return nativeLyricsToTtml(lines);
+      return lines;
     } catch (e) {
       logger.output('[Navidrome] native lyrics: $e');
-      return '';
+      return const [];
     }
+  }
+
+  /// The enhanced (OpenSubsonic) structured lyrics, where Navidrome exposes the
+  /// per-character cues of a word-timed lyric.
+  Future<List<NavidromeCueLyric>> _enhancedCueLines(String songId) async {
+    final response = await safeRequest(
+      '/rest/getLyricsBySongId.view',
+      query: {'id': songId, 'enhanced': true},
+    );
+    if (response == null) {
+      return const [];
+    }
+    final lyricsList = response['lyricsList'];
+    if (lyricsList is! Map || lyricsList['structuredLyrics'] is! List) {
+      return const [];
+    }
+    final result = <NavidromeCueLyric>[];
+    for (final entry in (lyricsList['structuredLyrics'] as List)) {
+      if (entry is! Map) {
+        continue;
+      }
+      final cueLines = entry['cueLine'];
+      if (cueLines is! List) {
+        continue;
+      }
+      for (final raw in cueLines) {
+        if (raw is! Map) {
+          continue;
+        }
+        final start = raw['start'];
+        final value = raw['value'];
+        if (start is! num || value is! String) {
+          continue;
+        }
+        final cues = <NavidromeCue>[];
+        final rawCues = raw['cue'];
+        if (rawCues is List) {
+          for (final rawCue in rawCues) {
+            if (rawCue is! Map) {
+              continue;
+            }
+            final cueStart = rawCue['start'];
+            final cueValue = rawCue['value'];
+            if (cueStart is! num || cueValue is! String) {
+              continue;
+            }
+            final cueEnd = rawCue['end'];
+            final byteStart = rawCue['byteStart'];
+            final byteEnd = rawCue['byteEnd'];
+            cues.add(
+              NavidromeCue(
+                start: cueStart.toInt(),
+                end: cueEnd is num ? cueEnd.toInt() : null,
+                value: cueValue,
+                byteStart: byteStart is num ? byteStart.toInt() : null,
+                byteEnd: byteEnd is num ? byteEnd.toInt() : null,
+              ),
+            );
+          }
+        }
+        if (cues.isEmpty) {
+          continue;
+        }
+        final end = raw['end'];
+        result.add(
+          NavidromeCueLyric(
+            start: start.toInt(),
+            end: end is num ? end.toInt() : null,
+            value: value,
+            cues: cues,
+          ),
+        );
+      }
+      if (result.isNotEmpty) {
+        break;
+      }
+    }
+    return result;
   }
 
   @override
   Future<String> getLyricsById(String songId) async {
-    // Navidrome's own API keeps the TTML parser's separate lines: an original
-    // and its translation share a `start`, and the raw `lyrics` field is a JSON
-    // array of {start, value}. The Subsonic structured response flattens those
-    // into one value ("original" + "translation" + "romaji" glued together)
-    // with no way to split them again, which is why translations disappeared on
-    // a TTML lyric from this source.
-    final native = await _nativeLyricsForSong(songId);
-    if (native.trim().isNotEmpty) {
-      return native;
+    // Two server voices have to be combined:
+    //  * Navidrome's enhanced structured lyrics carry `cueLine`, the per-word
+    //    timing of a word-timed TTML lyric (the plain response drops it);
+    //  * the native `/api/song/{id}` lyric keeps the original and translation
+    //    as separate rows, which the structured `line.value` glues together
+    //    with the romanisation.
+    // Rebuilding a TTML from both gives the app real word timing, translations
+    // and the server's own romanisation, exactly like a local TTML sidecar.
+    final rows = await _nativeLyricRows(songId);
+    final cueLines = await _enhancedCueLines(songId);
+    if (cueLines.isNotEmpty) {
+      final ttml = navidromeCueLyricsToTtml(cueLines, rows);
+      if (ttml.trim().isNotEmpty) {
+        return ttml;
+      }
+    }
+    if (rows.isNotEmpty) {
+      return nativeLyricsToTtml(rows);
     }
 
     final response = await safeRequest(
@@ -1575,3 +1666,214 @@ String _escapeTtmlText(String text) => text
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
+
+
+/// One timed character/word cue of an enhanced Navidrome lyric.
+class NavidromeCue {
+  const NavidromeCue({
+    required this.start,
+    this.end,
+    required this.value,
+    this.byteStart,
+    this.byteEnd,
+  });
+
+  final int start;
+  final int? end;
+  final String value;
+
+  /// Offsets of this cue inside the line's flattened value. They are UTF-16
+  /// byte offsets (the server counts two bytes per code unit).
+  final int? byteStart;
+  final int? byteEnd;
+}
+
+/// One enhanced structured lyric line, with its per-word cues.
+class NavidromeCueLyric {
+  const NavidromeCueLyric({
+    required this.start,
+    this.end,
+    required this.value,
+    required this.cues,
+  });
+
+  final int start;
+  final int? end;
+
+  /// The flattened server value: original + translation + romanisation.
+  final String value;
+
+  final List<NavidromeCue> cues;
+}
+
+/// Builds a word-timed TTML from the enhanced cues plus the native rows.
+///
+/// The enhanced response gives the per-character timing but flattens each
+/// line's original, translation and romanisation into one string; the native
+/// rows keep the original and translation apart. Both are combined here so the
+/// app can parse the same structure it gets from a local `.ttml` sidecar.
+String navidromeCueLyricsToTtml(
+  List<NavidromeCueLyric> cueLines,
+  List<({int start, String value})> nativeRows,
+) {
+  if (cueLines.isEmpty) {
+    return '';
+  }
+  final rowsByStart = <int, List<String>>{};
+  for (final row in nativeRows) {
+    rowsByStart.putIfAbsent(row.start, () => []).add(row.value);
+  }
+  // The native rows and the enhanced cue lines do not always share the same
+  // timestamps (one may come from a slightly different lyric variant), but the
+  // sung text is the same. Key the translations by that text as well.
+  final translationsByStart = <int, List<String>>{};
+  final translationsByText = <String, List<String>>{};
+  for (final entry in rowsByStart.entries) {
+    final original = entry.value.first.trim();
+    for (final value in entry.value.skip(1)) {
+      if (!_looksLikeTranslation(value)) {
+        continue;
+      }
+      translationsByStart.putIfAbsent(entry.key, () => []).add(value.trim());
+      if (original.isNotEmpty) {
+        translationsByText
+            .putIfAbsent(_normalizedLyricText(original), () => [])
+            .add(value.trim());
+      }
+    }
+  }
+
+  final buffer = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>')
+    ..write(
+      '<tt xmlns="http://www.w3.org/ns/ttml" '
+      'xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>',
+    );
+  for (var i = 0; i < cueLines.length; i++) {
+    final line = cueLines[i];
+    final original = line.cues.map((cue) => cue.value).join();
+    if (original.trim().isEmpty) {
+      continue;
+    }
+    final lineEnd = line.end ?? (i + 1 < cueLines.length ? cueLines[i + 1].start : null);
+    buffer
+      ..write('<p begin="${_ttmlClock(line.start)}"')
+      ..write(lineEnd == null ? '' : ' end="${_ttmlClock(lineEnd)}"')
+      ..write('>');
+    for (var j = 0; j < line.cues.length; j++) {
+      final cue = line.cues[j];
+      final cueEnd = cue.end ??
+          (j + 1 < line.cues.length ? line.cues[j + 1].start : lineEnd);
+      buffer
+        ..write('<span begin="${_ttmlClock(cue.start)}"')
+        ..write(cueEnd == null ? '' : ' end="${_ttmlClock(cueEnd)}"')
+        ..write('>')
+        ..write(_escapeTtmlText(cue.value))
+        ..write('</span>');
+    }
+
+    final lineTranslations =
+        translationsByText[_normalizedLyricText(original)] ??
+        translationsByStart[line.start] ??
+        const <String>[];
+    final valueOriginal = _valueOriginal(line, original);
+    final remainder = _lineRomanization(
+      line.value,
+      valueOriginal,
+      lineTranslations,
+    );
+    if (remainder != null) {
+      buffer.write(
+        '<span ttm:role="x-roman">${_escapeTtmlText(remainder)}</span>',
+      );
+    }
+    for (final translation in lineTranslations) {
+      buffer.write(
+        '<span ttm:role="x-translation">${_escapeTtmlText(translation)}</span>',
+      );
+    }
+    buffer.write('</p>');
+  }
+  buffer.write('</div></body></tt>');
+  return buffer.toString();
+}
+
+/// The sung text as it appears inside the flattened line value.
+///
+/// The native rows sometimes use an ideographic space around a word while the
+/// cues do not, so the cue byte ranges into the value are used when available;
+/// otherwise the cue text itself is the best guess.
+String _valueOriginal(NavidromeCueLyric line, String original) {
+  final first = line.cues.first;
+  final last = line.cues.last;
+  final start = first.byteStart;
+  final end = last.byteEnd;
+  if (start != null && end != null) {
+    final startUnit = start ~/ 2;
+    final endUnit = end ~/ 2;
+    if (startUnit >= 0 && endUnit > startUnit && endUnit <= line.value.length) {
+      final slice = line.value.substring(startUnit, endUnit);
+      final normalizedSlice = _normalizedLyricText(slice);
+      if (normalizedSlice == _normalizedLyricText(original)) {
+        return slice;
+      }
+    }
+  }
+  return original;
+}
+
+String _normalizedLyricText(String text) =>
+    text.replaceAll(RegExp(r'[\s\u3000]+'), '');
+
+/// The romanisation part of the flattened server value, or null when the line
+/// carries none. The value is original + translation + romanisation with no
+/// separator, so both known prefixes are removed first.
+String? _lineRomanization(
+  String value,
+  String original,
+  List<String> translations,
+) {
+  var rest = value;
+  if (!rest.startsWith(original)) {
+    return null;
+  }
+  rest = rest.substring(original.length);
+  for (final translation in translations) {
+    if (rest.startsWith(translation)) {
+      rest = rest.substring(translation.length);
+    }
+  }
+  rest = rest.trim();
+  if (rest.isEmpty) {
+    return null;
+  }
+  final looksLikeRomaji = RegExp(r"[A-Za-zÀ-ÿ]").hasMatch(rest) &&
+      !RegExp(r'[\u3040-\u30ff\u4e00-\u9fff]').hasMatch(rest);
+  if (looksLikeRomaji) {
+    return rest;
+  }
+  // The server's translation and the native row do not always agree word for
+  // word (parentheses, half-width brackets), so the prefix removal can leave
+  // some translation behind. The romanisation is always the latin tail after
+  // the last Japanese character.
+  final tail = _latinTail(rest);
+  return tail;
+}
+
+String? _latinTail(String text) {
+  var index = text.length - 1;
+  while (index >= 0) {
+    final code = text.codeUnitAt(index);
+    if (code >= 0x3040 || (code >= 0x3000 && code <= 0x303f)) {
+      break;
+    }
+    index--;
+  }
+  var tail = text.substring(index + 1).trim();
+  if (index < 0) {
+    tail = text.trim();
+  }
+  if (tail.isEmpty || !RegExp(r'[A-Za-z]').hasMatch(tail)) {
+    return null;
+  }
+  return tail;
+}

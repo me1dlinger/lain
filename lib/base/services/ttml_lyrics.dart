@@ -45,7 +45,9 @@ Future<bool> applyTtmlLyrics(MyAudioMetadata song, String ttml) async {
       }
       final file = File(path);
       await file.parent.create(recursive: true);
-      await file.writeAsString(text, flush: true);
+      // Marked so the next load trusts this applied TTML instead of treating
+      // it as an old server lyric.
+      await file.writeAsString(lyricCacheText(text), flush: true);
       song.lyrics = null;
     } else if (sourceType == .emby) {
       // Emby owns the stored lyric, so the in-memory field is the only copy the

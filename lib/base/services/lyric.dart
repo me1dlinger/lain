@@ -291,9 +291,12 @@ List<LyricToken> _collectTimedTokens(XmlElement node) {
 /// path existed, and would hide the translations forever. A cache without the
 /// marker is treated as a miss once, refetched and rewritten with it. A cached
 /// TTML (written by the TTML apply path) is trusted without the marker.
-const lyricCacheMarker = '//lain-lyric-cache:2';
+const lyricCacheMarker = '//lain-lyric-cache:3';
 
-String _lyricCacheText(String lyrics) => '$lyricCacheMarker\n$lyrics';
+String lyricCacheText(String lyrics) => '$lyricCacheMarker\n$lyrics';
+
+/// Whether [text] is a TTML with timed word spans (not just timed lines).
+bool _isWordTimedTtml(String text) => RegExp(r'<span[^>]*\bbegin=').hasMatch(text);
 
 Future<String?> _readLyricCache(File file) async {
   try {
@@ -307,8 +310,11 @@ Future<String?> _readLyricCache(File file) async {
     if (text != null) {
       return text.trim().isEmpty ? null : text;
     }
-    // A TTML applied by the app lives in the same cache file; keep trusting it.
-    return looksLikeTtml(raw) ? raw : null;
+    // A TTML applied by the app lives in the same cache file. Only a
+    // word-timed one is trusted without the marker: older builds cached a
+    // line-level TTML rebuilt from Navidrome's plain structured response,
+    // which would otherwise hide the per-word cues this version fetches.
+    return looksLikeTtml(raw) && _isWordTimedTtml(raw) ? raw : null;
   } catch (_) {
     return null;
   }
@@ -331,7 +337,7 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
       lyrics = await streamClient?.getLyricsById(song.id) ?? '';
       if (lyrics.isNotEmpty) {
         await lycFile.create(recursive: true);
-        await lycFile.writeAsString(_lyricCacheText(lyrics));
+        await lycFile.writeAsString(lyricCacheText(lyrics));
       }
     }
   } else if (sourceType == .emby) {

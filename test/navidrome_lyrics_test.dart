@@ -53,6 +53,63 @@ void main() {
     expect(parsed.lines.single.translates, isEmpty);
   });
 
+  test('enhanced cues plus native rows give word timing and romanization',
+      () {
+    final cueLines = [
+      NavidromeCueLyric(
+        start: 13735,
+        end: 16535,
+        value: '高架橋を抜けたら穿过高架桥ta ka ha shi o nu ke ta ra',
+        cues: const [
+          NavidromeCue(start: 13735, end: 14054, value: '高', byteStart: 0, byteEnd: 2),
+          NavidromeCue(start: 14054, end: 14214, value: '架', byteStart: 3, byteEnd: 5),
+          NavidromeCue(start: 14214, end: 14370, value: '橋', byteStart: 6, byteEnd: 8),
+          NavidromeCue(start: 14370, end: 16535, value: 'を抜けたら', byteStart: 9, byteEnd: 20),
+        ],
+      ),
+    ];
+    // The native row uses an ideographic space and a slightly different start.
+    const rows = <({int start, String value})>[
+      (start: 14230, value: '高架橋を　抜けたら'),
+      (start: 14230, value: '穿过高架桥'),
+    ];
+    final ttml = navidromeCueLyricsToTtml(cueLines, rows);
+    final parsed = ParsedLyrics();
+    applyTtmlParsing(
+      parsed,
+      ttml,
+      noLyricsMessage: 'none',
+      parseFailedMessage: 'failed',
+    );
+    final line = parsed.lines.single;
+    expect(parsed.isKaraoke, isTrue);
+    expect(line.text, '高架橋を抜けたら');
+    expect(line.translates, ['穿过高架桥']);
+    expect(line.romanization, 'ta ka ha shi o nu ke ta ra');
+    expect(line.tokens.first.start, const Duration(milliseconds: 13735));
+  });
+
+  test('a translation that differs from the server value still exposes the romaji',
+      () {
+    final cueLines = [
+      NavidromeCueLyric(
+        start: 19955,
+        end: 22383,
+        value: '今日はまだ来ないかな？（知晓了那初尝的感情(的) ）kyo u wa ma da ko na i ka na?',
+        cues: const [
+          NavidromeCue(start: 19955, end: 22383, value: '今日はまだ来ないかな？'),
+        ],
+      ),
+    ];
+    const rows = <({int start, String value})>[
+      (start: 19955, value: '今日はまだ来ないかな？'),
+      (start: 19955, value: '今天怎么还没到来呢？'),
+    ];
+    final ttml = navidromeCueLyricsToTtml(cueLines, rows);
+    expect(ttml, contains('x-roman'));
+    expect(ttml, contains('kyo u wa ma da ko na i ka na?'));
+  });
+
   test('XML-sensitive text is escaped', () {
     final ttml = nativeLyricsToTtml([
       (start: 0, value: 'A & B <C>'),
