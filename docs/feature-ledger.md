@@ -7,7 +7,7 @@
 | --- | --- | --- | --- | --- |
 | F1 | 方向盘长按「下一首」= 收藏当前歌曲 | `cf6c40f` **已回滚（`bd3100c`）** | `lib/base/audio_handler.dart`、`lib/l10n/app_{en,zh}.arb`、`lib/l10n/generated/*` | 车机可能对一次按压上报多条 skip 命令，快速连按会被误判成长按→收藏，因此该功能已整体回滚，不再保留 |
 | F3 | 歌词平滑滚动 + 逐字扫光柔化（Enhanced LRC / TTML 的逐 token 填充在既有代码里，本次升级滚动与扫光） | `d0d7089` | `lib/base/services/lyric_scroll.dart`（新）、`lib/base/widgets/lyric_list_view.dart`、`test/lyric_scroll_test.dart`（新） | 只改滚动计划与 KaraokeText 的渐变边缘，无配置/数据结构变更 |
-| F4 | 播放页流体渐变背景（可开关） | `3e6a233` | `lib/base/widgets/mesh_gradient_background.dart`（新）、`lib/base/data/ui_motion_settings.dart`、`lib/base/data/setting.dart`、`portrait/landscape` 歌词页、`settings_list.dart`、l10n、`test/mesh_gradient_test.dart`（新） | 新增设置项 `lyricsMeshGradient`（默认开，存 `setting.json`）；回滚后播放页恢复纯色背景 |
+| F4 | 播放页流体渐变背景（可开关；样式增强 `d7517b1`：更饱和的调色、screen 混合、更大位移） | `3e6a233` | `lib/base/widgets/mesh_gradient_background.dart`（新）、`lib/base/data/ui_motion_settings.dart`、`lib/base/data/setting.dart`、`portrait/landscape` 歌词页、`settings_list.dart`、l10n、`test/mesh_gradient_test.dart`（新） | 新增设置项 `lyricsMeshGradient`（默认开，存 `setting.json`）；回滚后播放页恢复纯色背景 |
 | F2 | 车机协议自检页（设置 → 帮助和反馈） | `5ccef1e` | `lib/base/services/car_protocol_diagnostics.dart`（新）、`lib/base/widgets/car_protocol_check_page.dart`（新）、`audio_handler.dart`、`media_broadcast.dart`、`logger.dart`、`settings_list.dart`、l10n | 页面只读 + 两个按钮（复制诊断 / 重新绑定会话），不改播放行为；回滚后 `audio_handler` 里的诊断 getter 一并移除，需与 l10n 同步回滚 |
 
 ## 怎么回滚一个功能
