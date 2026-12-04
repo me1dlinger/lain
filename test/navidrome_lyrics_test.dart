@@ -123,4 +123,30 @@ void main() {
     );
     expect(parsed.lines.single.text, 'A & B <C>');
   });
+
+  test('a repeated chorus line keeps one translation per occurrence', () {
+    final cueLines = [
+      for (final start in [10000, 40000])
+        NavidromeCueLyric(
+          start: start,
+          end: start + 2000,
+          value: '木陰に座る坐在树荫下',
+          cues: [
+            NavidromeCue(start: start, end: start + 500, value: '木陰に座る'),
+          ],
+        ),
+    ];
+    final ttml = navidromeCueLyricsToTtml(cueLines, const []);
+    final parsed = ParsedLyrics();
+    applyTtmlParsing(
+      parsed,
+      ttml,
+      noLyricsMessage: 'none',
+      parseFailedMessage: 'failed',
+    );
+    expect(parsed.lines, hasLength(2));
+    for (final line in parsed.lines) {
+      expect(line.translates, ['坐在树荫下']);
+    }
+  });
 }

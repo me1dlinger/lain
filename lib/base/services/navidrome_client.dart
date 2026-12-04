@@ -1771,22 +1771,35 @@ String navidromeCueLyricsToTtml(
         ..write('</span>');
     }
 
-    final lineTranslations =
+    final valueOriginal = _valueOriginal(line, original);
+    var rest = line.value;
+    if (rest.startsWith(valueOriginal)) {
+      rest = rest.substring(valueOriginal.length);
+    } else if (rest.startsWith(original)) {
+      rest = rest.substring(original.length);
+    } else {
+      rest = '';
+    }
+    // The enhanced value is a TTML paragraph flattened into
+    // original + translation + romanisation, with no separator. The original
+    // is known from the cues; the rest starts with the translation (CJK) and
+    // ends with the romanisation (latin). Splitting there keeps one translation
+    // per line even when the same lyric repeats in the song, which native-row
+    // matching got wrong (a repeated chorus produced the same text two or three
+    // times on one line).
+    final split = _splitFlattenedRemainder(rest);
+    final nativeTranslations =
         translationsByText[_normalizedLyricText(original)] ??
         translationsByStart[line.start] ??
         const <String>[];
-    final valueOriginal = _valueOriginal(line, original);
-    final remainder = _lineRomanization(
-      line.value,
-      valueOriginal,
-      lineTranslations,
-    );
-    if (remainder != null) {
+    final translation = split.translation ??
+        (nativeTranslations.isEmpty ? null : nativeTranslations.first);
+    if (split.romanization != null) {
       buffer.write(
-        '<span ttm:role="x-roman">${_escapeTtmlText(remainder)}</span>',
+        '<span ttm:role="x-roman">${_escapeTtmlText(split.romanization!)}</span>',
       );
     }
-    for (final translation in lineTranslations) {
+    if (translation != null) {
       buffer.write(
         '<span ttm:role="x-translation">${_escapeTtmlText(translation)}</span>',
       );
@@ -1824,56 +1837,31 @@ String _valueOriginal(NavidromeCueLyric line, String original) {
 String _normalizedLyricText(String text) =>
     text.replaceAll(RegExp(r'[\s\u3000]+'), '');
 
-/// The romanisation part of the flattened server value, or null when the line
-/// carries none. The value is original + translation + romanisation with no
-/// separator, so both known prefixes are removed first.
-String? _lineRomanization(
-  String value,
-  String original,
-  List<String> translations,
+/// Splits the part after the sung text into translation (CJK) and
+/// romanisation (latin).
+///
+/// The server concatenates both with no separator, but the boundary is a script
+/// change: the translation is CJK and the romanisation is latin.
+({String? translation, String? romanization}) _splitFlattenedRemainder(
+  String rest,
 ) {
-  var rest = value;
-  if (!rest.startsWith(original)) {
-    return null;
+  final trimmed = rest.trim();
+  if (trimmed.isEmpty) {
+    return (translation: null, romanization: null);
   }
-  rest = rest.substring(original.length);
-  for (final translation in translations) {
-    if (rest.startsWith(translation)) {
-      rest = rest.substring(translation.length);
-    }
+  final cjk = RegExp(r'[\u3040-\u30ff\u4e00-\u9fff]');
+  final latin = RegExp(r"[A-Za-zÀ-ÿ]").firstMatch(trimmed);
+  if (latin == null) {
+    return (
+      translation: cjk.hasMatch(trimmed) ? trimmed : null,
+      romanization: null,
+    );
   }
-  rest = rest.trim();
-  if (rest.isEmpty) {
-    return null;
-  }
-  final looksLikeRomaji = RegExp(r"[A-Za-zÀ-ÿ]").hasMatch(rest) &&
-      !RegExp(r'[\u3040-\u30ff\u4e00-\u9fff]').hasMatch(rest);
-  if (looksLikeRomaji) {
-    return rest;
-  }
-  // The server's translation and the native row do not always agree word for
-  // word (parentheses, half-width brackets), so the prefix removal can leave
-  // some translation behind. The romanisation is always the latin tail after
-  // the last Japanese character.
-  final tail = _latinTail(rest);
-  return tail;
+  final before = trimmed.substring(0, latin.start).trim();
+  final after = trimmed.substring(latin.start).trim();
+  return (
+    translation: cjk.hasMatch(before) ? before : null,
+    romanization: after.isEmpty ? null : after,
+  );
 }
 
-String? _latinTail(String text) {
-  var index = text.length - 1;
-  while (index >= 0) {
-    final code = text.codeUnitAt(index);
-    if (code >= 0x3040 || (code >= 0x3000 && code <= 0x303f)) {
-      break;
-    }
-    index--;
-  }
-  var tail = text.substring(index + 1).trim();
-  if (index < 0) {
-    tail = text.trim();
-  }
-  if (tail.isEmpty || !RegExp(r'[A-Za-z]').hasMatch(tail)) {
-    return null;
-  }
-  return tail;
-}
