@@ -1005,6 +1005,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapAgain => 'Tap Again to Exit';
 
   @override
+  String get refreshTagCache => 'Refresh tag cache';
+
+  @override
+  String get refreshTagCacheDone => 'Tags, cover and lyrics cache refreshed';
+
+  @override
+  String get refreshTagCacheFailed =>
+      'Refresh failed. Check the connection and try again.';
+
+  @override
   String get close => 'Close';
 
   @override

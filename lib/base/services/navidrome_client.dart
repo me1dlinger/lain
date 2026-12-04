@@ -353,6 +353,28 @@ class NavidromeClient extends StreamClient {
   }
 
   @override
+  Future<MyAudioMetadata?> getSongById(String songId) async {
+    final token = await _nativeTokenIfAvailable();
+    if (token == null) {
+      return null;
+    }
+    try {
+      final response = await _nativeDio.get(
+        '$_nativeRoot/api/song/$songId',
+        options: Options(headers: {'x-nd-authorization': 'Bearer $token'}),
+      );
+      final data = response.data;
+      if (data is! Map) {
+        return null;
+      }
+      return _metadataFromNativeSong(data);
+    } catch (e) {
+      logger.output('[Navidrome] song refresh: $e');
+      return null;
+    }
+  }
+
+  @override
   Future<List<MyAudioMetadata>?> getSongs(int size, int offset) async {
     final response = await safeRequest(
       '/rest/search3.view',

@@ -33,7 +33,6 @@ import 'package:lain/base/widgets/selectable_song_list_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/library_organize_page.dart';
 import 'package:lain/base/widgets/song_list.dart';
-import 'package:lain/base/widgets/song_info.dart';
 import 'package:lain/base/services/local_song_actions.dart';
 import 'package:lain/big_picture_view/panels/big_single_album_panel.dart';
 import 'package:lain/big_picture_view/panels/big_single_artist_panel.dart';
@@ -1107,7 +1106,7 @@ Future<void> showSongInformation(
   try {
     await showAnimationDialog(
       context: context,
-      child: isLocalLibrary ? EditMetadata(song: song) : SongInfo(song: song),
+      child: EditMetadata(song: song, readOnly: !isLocalLibrary),
     );
   } finally {
     leaveMainPagePalette();

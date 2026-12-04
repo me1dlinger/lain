@@ -6,11 +6,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/metadata_write.dart';
+import 'package:lain/base/services/song_refresh.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/widgets/apple_form.dart';
-import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
-import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/widgets/lyric_timeline_page.dart';
 import 'package:lain/base/widgets/metadata_scrape_dialog.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
@@ -22,7 +21,12 @@ import 'package:permission_handler/permission_handler.dart';
 class EditMetadata extends StatefulWidget {
   final MyAudioMetadata song;
 
-  const EditMetadata({super.key, required this.song});
+  /// Show the tags as read-only. A streamed song has no file to write, so the
+  /// sheet reuses this layout for display plus the "refresh tag cache" action
+  /// instead of the edit controls.
+  final bool readOnly;
+
+  const EditMetadata({super.key, required this.song, this.readOnly = false});
 
   @override
   State<StatefulWidget> createState() => _EditMetadataState();
@@ -123,94 +127,58 @@ class _EditMetadataState extends State<EditMetadata> {
                 children: [
                   Center(child: _coverArt(context, song, isPhone)),
                   const SizedBox(height: 12),
-                  AppleFormSection(
-                    divided: false,
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.search_rounded,
-                          size: 22,
-                          color: iconColor.value,
-                        ),
-                        title: Text(l10n.searchTags),
-                        subtitle: Text(
-                          l10n.searchTagsHint,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: textColor.withAlpha(150),
+                  if (!widget.readOnly)
+                    AppleFormSection(
+                      divided: false,
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            Icons.search_rounded,
+                            size: 22,
+                            color: iconColor.value,
                           ),
+                          title: Text(l10n.searchTags),
+                          subtitle: Text(
+                            l10n.searchTagsHint,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: textColor.withAlpha(150),
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => _searchTags(context),
                         ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _searchTags(context),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                   appleSectionTitle(l10n.tagInformation),
-                  AppleFormSection(
-                    children: [
-                      appleTextFieldRow(l10n.title, _titleTextController),
-                      appleTextFieldRow(l10n.artist, _artistTextController),
-                      appleTextFieldRow(l10n.album, _albumTextController),
-                      appleTextFieldRow(
-                        l10n.albumArtist,
-                        _albumArtistTextController,
-                      ),
-                    ],
-                  ),
+                  AppleFormSection(children: _tagFields(l10n)),
                   const SizedBox(height: 12),
-                  AppleFormSection(
-                    children: [
-                      appleTextFieldRow(l10n.genre, _genreTextController),
-                      appleTextFieldRow(
-                        l10n.year,
-                        _yearTextController,
-                        number: true,
-                      ),
-                      appleTextFieldRow(
-                        l10n.track,
-                        _trackTextController,
-                        number: true,
-                      ),
-                      appleTextFieldRow(
-                        l10n.disc,
-                        _discTextController,
-                        number: true,
-                      ),
-                    ],
-                  ),
-                  appleSectionTitle(l10n.lyrics),
-                  AppleFormSection(
-                    divided: false,
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.timer_outlined,
-                          size: 22,
-                          color: iconColor.value,
-                        ),
-                        title: Text(l10n.lyricTimeline),
-                        subtitle: Text(
-                          l10n.lyricTimelineHint,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: textColor.withAlpha(150),
+                  AppleFormSection(children: _tagNumberFields(l10n)),
+                  if (!widget.readOnly) ...[
+                    appleSectionTitle(l10n.lyrics),
+                    AppleFormSection(
+                      divided: false,
+                      children: [
+                        ListTile(
+                          leading: Icon(
+                            Icons.timer_outlined,
+                            size: 22,
+                            color: iconColor.value,
                           ),
+                          title: Text(l10n.lyricTimeline),
+                          subtitle: Text(
+                            l10n.lyricTimelineHint,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: textColor.withAlpha(150),
+                            ),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => _openLyricTimeline(context),
                         ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _openLyricTimeline(context),
-                      ),
-                      MyDivider(
-                        thickness: 0.5,
-                        height: 1,
-                        color: dividerColor,
-                      ),
-                      _lyricsFormatRow(context),
-                      appleFormRow(
-                        l10n.lyrics,
-                        appleTextField(_lyricsTextController, maxLines: 8),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                   appleSectionTitle(l10n.audioInformation),
                   AppleFormSection(
                     children: [
@@ -241,20 +209,37 @@ class _EditMetadataState extends State<EditMetadata> {
                       appleFormRow(l10n.path, Text(song.path ?? '—')),
                     ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                    child: appleFilledButton(
-                      l10n.apply,
-                      () => _tryWriteMetadata(context, song),
+                  if (widget.readOnly) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                      child: appleFilledButton(
+                        l10n.refreshTagCache,
+                        () => _refreshTagCache(context),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: appleTextButton(
-                      l10n.cancel,
-                      () => Navigator.pop(context, false),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: appleTextButton(
+                        l10n.close,
+                        () => Navigator.pop(context, false),
+                      ),
                     ),
-                  ),
+                  ] else ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                      child: appleFilledButton(
+                        l10n.apply,
+                        () => _tryWriteMetadata(context, song),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: appleTextButton(
+                        l10n.cancel,
+                        () => Navigator.pop(context, false),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -263,8 +248,63 @@ class _EditMetadataState extends State<EditMetadata> {
     );
   }
 
+  List<Widget> _tagFields(AppLocalizations l10n) {
+    if (widget.readOnly) {
+      return [
+        appleFormRow(l10n.title, Text(getTitle(song))),
+        appleFormRow(l10n.artist, Text(getArtist(song))),
+        appleFormRow(l10n.album, Text(getAlbum(song))),
+        appleFormRow(l10n.albumArtist, Text(getAlbumArtist(song))),
+      ];
+    }
+    return [
+      appleTextFieldRow(l10n.title, _titleTextController),
+      appleTextFieldRow(l10n.artist, _artistTextController),
+      appleTextFieldRow(l10n.album, _albumTextController),
+      appleTextFieldRow(l10n.albumArtist, _albumArtistTextController),
+    ];
+  }
+
+  List<Widget> _tagNumberFields(AppLocalizations l10n) {
+    if (widget.readOnly) {
+      return [
+        appleFormRow(l10n.genre, Text(getGenre(song))),
+        appleFormRow(l10n.year, Text(song.year?.toString() ?? '—')),
+        appleFormRow(l10n.track, Text(song.track?.toString() ?? '—')),
+        appleFormRow(l10n.disc, Text(song.disc?.toString() ?? '—')),
+      ];
+    }
+    return [
+      appleTextFieldRow(l10n.genre, _genreTextController),
+      appleTextFieldRow(l10n.year, _yearTextController, number: true),
+      appleTextFieldRow(l10n.track, _trackTextController, number: true),
+      appleTextFieldRow(l10n.disc, _discTextController, number: true),
+    ];
+  }
+
+  Future<void> _refreshTagCache(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await refreshCachedSong(song);
+    if (!mounted) {
+      return;
+    }
+    _syncControllersFromSong();
+    setState(() {});
+    showCenterMessage(ok ? l10n.refreshTagCacheDone : l10n.refreshTagCacheFailed);
+  }
+
   Widget _coverArt(BuildContext context, MyAudioMetadata song, bool isPhone) {
     final l10n = AppLocalizations.of(context);
+
+    if (widget.readOnly) {
+      return Center(
+        child: CoverArtWidget(
+          picture: song.picture,
+          size: isPhone ? 150 : 180,
+          borderRadius: 10,
+        ),
+      );
+    }
 
     return Center(
       child: ValueListenableBuilder(
@@ -384,51 +424,6 @@ class _EditMetadataState extends State<EditMetadata> {
     _discTextController.text = song.disc?.toString() ?? '';
     _lyricsTextController.text = song.lyrics ?? '';
     setState(() {});
-  }
-
-  /// The detected format of the text field's content, so the field says what
-  /// it holds (plain text / LRC / Enhanced LRC / TTML) instead of leaving the
-  /// user to guess from the raw text.
-  Widget _lyricsFormatRow(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final textColor = colorManager.getSpecificTextColor();
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _lyricsTextController,
-      builder: (context, value, _) {
-        final format = detectLyricsFormat(value.text);
-        final label = switch (format) {
-          LyricsFormat.plain => l10n.lyricsFormatPlain,
-          LyricsFormat.lrc => l10n.lyricsFormatLrc,
-          LyricsFormat.enhancedLrc => l10n.lyricsFormatEnhancedLrc,
-          LyricsFormat.ttml => l10n.lyricsFormatTtml,
-        };
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-          child: Row(
-            children: [
-              Text(
-                '${l10n.lyricsFormat}: ',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: textColor.withAlpha(150),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: colorManager.getSpecificDividerColor().withAlpha(80),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(fontSize: 11, color: textColor),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   Future<void> _openLyricTimeline(BuildContext context) async {

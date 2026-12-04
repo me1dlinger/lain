@@ -142,6 +142,10 @@ abstract class StreamClient {
 
   Future<List<MyAudioMetadata>?> getSongs(int size, int offset);
 
+  /// Fetches one song's current metadata from the server, when the source can
+  /// answer for a single id. Used by the "refresh tag cache" action.
+  Future<MyAudioMetadata?> getSongById(String songId) async => null;
+
   Future<List<MyAudioMetadata>?> getStarredSongs();
 
   Future<bool> updateStarredSongs(List<String> songIds);

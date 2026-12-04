@@ -2030,6 +2030,24 @@ abstract class AppLocalizations {
   /// **'Tap Again to Exit'**
   String get tapAgain;
 
+  /// No description provided for @refreshTagCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh tag cache'**
+  String get refreshTagCache;
+
+  /// No description provided for @refreshTagCacheDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags, cover and lyrics cache refreshed'**
+  String get refreshTagCacheDone;
+
+  /// No description provided for @refreshTagCacheFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh failed. Check the connection and try again.'**
+  String get refreshTagCacheFailed;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:

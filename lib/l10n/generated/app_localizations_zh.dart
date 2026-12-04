@@ -997,6 +997,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tapAgain => '再按一次退出';
 
   @override
+  String get refreshTagCache => '刷新标签缓存';
+
+  @override
+  String get refreshTagCacheDone => '标签、封面和歌词缓存已刷新';
+
+  @override
+  String get refreshTagCacheFailed => '刷新失败，请检查网络后重试';
+
+  @override
   String get close => '关闭';
 
   @override

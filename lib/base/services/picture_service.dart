@@ -51,6 +51,12 @@ class MyPicture {
 
   final changeNotifier = ValueNotifier(0);
 
+  /// Drops the shared object for [id], so a fresh one re-checks the file on
+  /// disk. Used when a cached cover is deleted to force a refetch.
+  static void forget(String id) {
+    _pictureRegistry.remove(id);
+  }
+
   MyPicture(this.id, {String? md5Hash, String? explicitPath}) {
     if (id.isEmpty) {
       isExist = false;
