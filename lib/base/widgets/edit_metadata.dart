@@ -10,9 +10,9 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/widgets/lyric_timeline_page.dart';
 import 'package:lain/base/widgets/metadata_scrape_dialog.dart';
-import 'package:lain/base/widgets/lyric_search_dialog.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/my_audio_metadata.dart';
@@ -184,16 +184,6 @@ class _EditMetadataState extends State<EditMetadata> {
                     children: [
                       ListTile(
                         leading: Icon(
-                          Icons.search_rounded,
-                          size: 22,
-                          color: iconColor.value,
-                        ),
-                        title: Text(l10n.searchLyrics),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _searchLyrics(context),
-                      ),
-                      ListTile(
-                        leading: Icon(
                           Icons.timer_outlined,
                           size: 22,
                           color: iconColor.value,
@@ -214,6 +204,7 @@ class _EditMetadataState extends State<EditMetadata> {
                         height: 1,
                         color: dividerColor,
                       ),
+                      _lyricsFormatRow(context),
                       appleFormRow(
                         l10n.lyrics,
                         appleTextField(_lyricsTextController, maxLines: 8),
@@ -395,15 +386,49 @@ class _EditMetadataState extends State<EditMetadata> {
     setState(() {});
   }
 
-  Future<void> _searchLyrics(BuildContext context) async {
-    final lyrics = await showAnimationDialog<String>(
-      context: context,
-      child: LyricSearchDialog(song: song),
+  /// The detected format of the text field's content, so the field says what
+  /// it holds (plain text / LRC / Enhanced LRC / TTML) instead of leaving the
+  /// user to guess from the raw text.
+  Widget _lyricsFormatRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textColor = colorManager.getSpecificTextColor();
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _lyricsTextController,
+      builder: (context, value, _) {
+        final format = detectLyricsFormat(value.text);
+        final label = switch (format) {
+          LyricsFormat.plain => l10n.lyricsFormatPlain,
+          LyricsFormat.lrc => l10n.lyricsFormatLrc,
+          LyricsFormat.enhancedLrc => l10n.lyricsFormatEnhancedLrc,
+          LyricsFormat.ttml => l10n.lyricsFormatTtml,
+        };
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Row(
+            children: [
+              Text(
+                '${l10n.lyricsFormat}: ',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: textColor.withAlpha(150),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: colorManager.getSpecificDividerColor().withAlpha(80),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 11, color: textColor),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
-    if (lyrics != null && lyrics.trim().isNotEmpty && mounted) {
-      _lyricsTextController.text = lyrics;
-      setState(() {});
-    }
   }
 
   Future<void> _openLyricTimeline(BuildContext context) async {

@@ -4406,6 +4406,36 @@ abstract class AppLocalizations {
   /// **'Test connection'**
   String get ttmlTestConnection;
 
+  /// No description provided for @lyricsFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics format'**
+  String get lyricsFormat;
+
+  /// No description provided for @lyricsFormatPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get lyricsFormatPlain;
+
+  /// No description provided for @lyricsFormatLrc.
+  ///
+  /// In en, this message translates to:
+  /// **'LRC (line)'**
+  String get lyricsFormatLrc;
+
+  /// No description provided for @lyricsFormatEnhancedLrc.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhanced LRC (word)'**
+  String get lyricsFormatEnhancedLrc;
+
+  /// No description provided for @lyricsFormatTtml.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML (word)'**
+  String get lyricsFormatTtml;
+
   /// No description provided for @ttmlServers.
   ///
   /// In en, this message translates to:

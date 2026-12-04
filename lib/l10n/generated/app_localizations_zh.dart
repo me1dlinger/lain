@@ -2248,6 +2248,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ttmlTestConnection => '测试连接';
 
   @override
+  String get lyricsFormat => '歌词格式';
+
+  @override
+  String get lyricsFormatPlain => '纯文本';
+
+  @override
+  String get lyricsFormatLrc => 'LRC（逐行）';
+
+  @override
+  String get lyricsFormatEnhancedLrc => 'Enhanced LRC（逐字）';
+
+  @override
+  String get lyricsFormatTtml => 'TTML（逐字）';
+
+  @override
   String get ttmlServers => 'TTML 歌词服务';
 
   @override

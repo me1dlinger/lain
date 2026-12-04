@@ -651,7 +651,6 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
   Widget build(BuildContext context) {
     assert(isLocalLibrary);
     final l10n = AppLocalizations.of(context);
-    final textColor = colorManager.getSpecificTextColor();
 
     if (_document == null) {
       return opaqueSettingsPage(
@@ -690,33 +689,10 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
         child: opaqueSettingsPage(
           context: context,
           title: l10n.lyricTimeline,
-          actions: [
-            TextButton(
-              onPressed: _searchLyrics,
-              child: Text(
-                l10n.searchLyrics,
-                style: TextStyle(fontSize: 15, color: textColor),
-              ),
-            ),
-            TextButton(
-              onPressed: _reset,
-              child: Text(
-                l10n.restoreLyrics,
-                style: TextStyle(fontSize: 15, color: textColor),
-              ),
-            ),
-            if (!_ttml)
-              TextButton(
-                onPressed: _saving ? null : _save,
-                child: Text(
-                  l10n.save,
-                  style: TextStyle(fontSize: 15, color: textColor),
-                ),
-              ),
-          ],
           body: Column(
             children: [
               _songHeader(context),
+              _toolbar(context),
               _playerSection(context),
               if (song.lyricsTimeOffset != 0) _offsetSection(context),
               if (_document!.hasWordTimestamps) _wordTimestampSection(context),
@@ -724,6 +700,75 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The lyric actions, moved from the page's top bar into the page body.
+  ///
+  /// The top bar ran out of room once "search TTML" joined search / restore /
+  /// save, and on a phone a horizontal row of four labels is fragile. A wrap
+  /// keeps them readable and puts the lyrics format next to them.
+  Widget _toolbar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textColor = colorManager.getSpecificTextColor();
+    final format = _ttml ? LyricsFormat.ttml : detectLyricsFormat(_originalText);
+    final label = switch (format) {
+      LyricsFormat.plain => l10n.lyricsFormatPlain,
+      LyricsFormat.lrc => l10n.lyricsFormatLrc,
+      LyricsFormat.enhancedLrc => l10n.lyricsFormatEnhancedLrc,
+      LyricsFormat.ttml => l10n.lyricsFormatTtml,
+    };
+    final style = TextButton.styleFrom(
+      foregroundColor: textColor,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      visualDensity: VisualDensity.compact,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+      child: Wrap(
+        spacing: 2,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: colorManager.getSpecificDividerColor().withAlpha(80),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '${l10n.lyricsFormat}: $label',
+              style: TextStyle(fontSize: 11, color: textColor),
+            ),
+          ),
+          TextButton.icon(
+            style: style,
+            onPressed: _saving ? null : _searchLyrics,
+            icon: const Icon(Icons.search_rounded, size: 18),
+            label: Text(l10n.searchLyrics),
+          ),
+          TextButton.icon(
+            style: style,
+            onPressed: _saving ? null : _searchTtml,
+            icon: const Icon(Icons.download_for_offline_outlined, size: 18),
+            label: Text(l10n.ttmlSearch),
+          ),
+          TextButton.icon(
+            style: style,
+            onPressed: _saving ? null : _reset,
+            icon: const Icon(Icons.restore_rounded, size: 18),
+            label: Text(l10n.restoreLyrics),
+          ),
+          if (!_ttml)
+            TextButton.icon(
+              style: style,
+              onPressed: _saving ? null : _save,
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: Text(l10n.save),
+            ),
+        ],
       ),
     );
   }
@@ -766,14 +811,6 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
                 ),
               ],
             ),
-          ),
-          IconButton(
-            tooltip: AppLocalizations.of(context).ttmlSearch,
-            icon: Icon(
-              Icons.download_for_offline_outlined,
-              color: textColor.withAlpha(190),
-            ),
-            onPressed: _searchTtml,
           ),
         ],
       ),

@@ -2293,6 +2293,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttmlTestConnection => 'Test connection';
 
   @override
+  String get lyricsFormat => 'Lyrics format';
+
+  @override
+  String get lyricsFormatPlain => 'Plain text';
+
+  @override
+  String get lyricsFormatLrc => 'LRC (line)';
+
+  @override
+  String get lyricsFormatEnhancedLrc => 'Enhanced LRC (word)';
+
+  @override
+  String get lyricsFormatTtml => 'TTML (word)';
+
+  @override
   String get ttmlServers => 'TTML lyric servers';
 
   @override

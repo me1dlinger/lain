@@ -153,7 +153,7 @@ const _ttmNamespace = 'http://www.w3.org/ns/ttml#metadata';
 
 /// The `ttm:role` of [element] (`x-translation`, `x-roman`, ...), or null.
 String? _ttmRole(XmlElement element) =>
-    element.getAttribute('role', namespace: _ttmNamespace) ??
+    element.getAttribute('role', namespaceUri: _ttmNamespace) ??
     element.getAttribute('ttm:role');
 
 /// Whether [element] carries content that is not part of the sung line: an
@@ -357,6 +357,48 @@ Future<String> _readFileWithEncodingFallback(File file) async {
   }
   return '';
 }
+
+/// What kind of lyric text a string is.
+enum LyricsFormat { plain, lrc, enhancedLrc, ttml }
+
+/// Detects the format of [text] so the UI can label it instead of guessing.
+///
+/// * TTML is recognised by its `<tt>` root (with optional XML declaration and
+///   namespace prefix);
+/// * a line with two or more timestamps is word-level (Enhanced LRC);
+/// * a line starting with one timestamp is line-level LRC;
+/// * anything else is plain text (an empty string included).
+LyricsFormat detectLyricsFormat(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) {
+    return LyricsFormat.plain;
+  }
+  if (looksLikeTtml(trimmed)) {
+    return LyricsFormat.ttml;
+  }
+  final stamp = RegExp(r'[\[<]\d{1,3}:\d{2}(?:[.:]\d{1,3})?[\]>]');
+  final lineStart = RegExp(
+    r'^\s*[\[<]\d{1,3}:\d{2}(?:[.:]\d{1,3})?[\]>]',
+    multiLine: true,
+  );
+  if (!lineStart.hasMatch(trimmed)) {
+    return LyricsFormat.plain;
+  }
+  for (final line in trimmed.split(RegExp(r'\r?\n'))) {
+    if (stamp.allMatches(line).length >= 2) {
+      return LyricsFormat.enhancedLrc;
+    }
+  }
+  return LyricsFormat.lrc;
+}
+
+/// The l10n key suffix for [format], used by the pages that label the text.
+String lyricsFormatName(LyricsFormat format) => switch (format) {
+  LyricsFormat.plain => 'Plain',
+  LyricsFormat.lrc => 'Lrc',
+  LyricsFormat.enhancedLrc => 'EnhancedLrc',
+  LyricsFormat.ttml => 'Ttml',
+};
 
 /// Whether [raw] carries any lyric text at all.
 ///
