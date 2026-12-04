@@ -443,6 +443,11 @@ class AutoKaraokeService {
     if (parsed.lines.every((line) => line.text.trim().isEmpty)) {
       return false;
     }
+    // Plain text with no timestamps at all is not line-synced; synthesizing a
+    // sweep over nothing would only invent timing.
+    if (parsed.lines.every((line) => line.start == Duration.zero)) {
+      return false;
+    }
     final key = autoKaraokeKey(
       songId: song.id,
       lineTexts: [for (final line in parsed.lines) line.text],
