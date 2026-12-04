@@ -14,12 +14,12 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951228**（对应 `--build-number 949228`） |
-| 下一次打包的 build number | **949229**（预期 versionCode **951229**） |
+| 最近一次规范构建的 versionCode | **951229**（对应 `--build-number 949229`） |
+| 下一次打包的 build number | **949230**（预期 versionCode **951230**） |
 
 **当前状态（2026-12-05）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951228（已核对 `aapt dump badging`，APK 约 95.2MB），在 951227 的基础上修复：**Navidrome 源 TTML 歌词的中文译文不显示**（`588f2c3`，改读 Navidrome 原生 `/api/song/{id}` 的分离行并重建 TTML，旧歌词缓存一次性迁移）和 **TTML 歌曲罗马音切歌/播放时短暂消失**（`9502a25`，同步内存缓存 + 歌词签名判定，不再清空重算）。
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951229（已核对 `aapt dump badging`，APK 约 95.2MB），在 951228 的基础上新增：**TTML 自带罗马音时直接使用并按词显示**（`c7811ea`，`ttm:role="x-roman"`，不计算不缓存）与**已缓存歌曲列表搜索 / 单独删除歌词缓存**（`00ab290`）。
 - 签名：`android/lain-release.jks`（`CN=Sylvakru Test`，alias `lain`），与手机已装版本一致，可直接覆盖安装。
 - 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
