@@ -373,23 +373,49 @@ class RomajiService {
       return await running ?? empty;
     }
 
-    final request = _requestSong(lines, tokenTexts, preferJapanese);
+    // Convert each line once and split the line's romaji across its tokens by
+    // Japanese weight. Converting every token individually made the worker do
+    // hundreds of Kuroshiro calls for one word-timed lyric - slow enough that
+    // the 20s request timeout hit and the readings never appeared at all.
+    final request = _requestSong(lines, const [], preferJapanese);
     _inFlightSongs[key] = request;
     try {
       final result = await request;
       if (result == null) {
         return empty;
       }
-      _rememberSync(key, result);
+      final filled = <RomajiLine?>[
+        for (var i = 0; i < result.length; i++)
+          _withDistributedWords(
+            result[i],
+            i < tokenTexts.length ? tokenTexts[i] : const <String>[],
+          ),
+      ];
+      _rememberSync(key, filled);
       try {
-        await _songCache.put(key, songId, result);
+        await _songCache.put(key, songId, filled);
       } catch (_) {
         // Showing the result matters more than persisting it.
       }
-      return result;
+      return filled;
     } finally {
       _inFlightSongs.remove(key);
     }
+  }
+
+  /// Adds per-token readings to a converted line by splitting its romaji with
+  /// the same weight allocator the format fallback uses.
+  RomajiLine? _withDistributedWords(
+    RomajiLine? line,
+    List<String> tokenTexts,
+  ) {
+    if (line == null || line.text == null || tokenTexts.length < 2) {
+      return line;
+    }
+    return RomajiLine(
+      text: line.text,
+      words: distributeRomajiAcrossTokens(line.text, tokenTexts),
+    );
   }
 
   Future<List<RomajiLine?>?> _requestSong(
