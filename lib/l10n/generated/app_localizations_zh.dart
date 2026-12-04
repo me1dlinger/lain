@@ -310,12 +310,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get grid => '网格';
 
   @override
-  String get wheelFavorited => '已收藏';
-
-  @override
-  String get wheelUnfavorited => '已取消收藏';
-
-  @override
   String get favorited => '喜欢';
 
   @override

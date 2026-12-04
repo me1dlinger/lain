@@ -313,12 +313,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grid => 'Grid';
 
   @override
-  String get wheelFavorited => 'Added to Favorites';
-
-  @override
-  String get wheelUnfavorited => 'Removed from Favorites';
-
-  @override
   String get favorited => 'Favorited';
 
   @override

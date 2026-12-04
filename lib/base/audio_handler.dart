@@ -242,23 +242,12 @@ class MyAudioHandler extends BaseAudioHandler {
   DateTime? _lastSessionAnnounceAt;
   String? _lastSessionAnnounceSongId;
 
-  /// Steering-wheel "next" presses collected for hold-to-favourite.
-  ///
-  /// There is no long-press event on this path: a head unit (or a headset)
-  /// sends repeated skip commands while its button is held, and each one
-  /// reaches [skipToNext]. A burst of them is the only signal that the button
-  /// is held rather than tapped, so the presses are collected here and a long
-  /// enough burst turns into one favourite instead of a skipped track each.
-  final List<DateTime> _wheelNextPresses = <DateTime>[];
-  Timer? _wheelNextSettle;
-
   /// Diagnostics for the car protocol check page: the last item and state this
   /// handler published, plus how many head-unit rebind announcements ran.
   MediaItem? _lastPublishedItem;
   PlaybackState? _lastPlaybackState;
   int _sessionAnnounceCount = 0;
   String? _lastSessionAnnounceReason;
-
   /// Whether the classic Bluetooth publishing shape is in use.
   ///
   /// Adaptive by default: the route decides. The manual switch forces it on
@@ -4020,31 +4009,8 @@ class MyAudioHandler extends BaseAudioHandler {
     _reportServerProgress(force: true);
   }
 
-  /// Whether the app is on screen right now. A skip that arrives while it is
-  /// foreground comes from the UI (or a notification tap) and must keep
-  /// skipping at once; the hold gesture only exists on the car route, where the
-  /// phone screen is off and the app is in the background.
-  bool get _phoneUiActive =>
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-
-  /// Whether a burst of "next" commands should be read as a held button.
-  bool get _wheelHoldListening =>
-      isMobile &&
-      _useClassicPublisher &&
-      !_phoneUiActive &&
-      currentSongNotifier.value != null;
-
   @override
   Future<void> skipToNext({bool automatic = false}) async {
-    // An automatic advance (the track ended) is never a wheel press.
-    if (!automatic && _wheelHoldListening) {
-      _collectWheelNextPress();
-      return;
-    }
-    await _skipToNextNow(automatic: automatic);
-  }
-
-  Future<void> _skipToNextNow({bool automatic = false}) async {
     if (playQueue.isEmpty) return;
 
     final resume =
@@ -4060,70 +4026,6 @@ class MyAudioHandler extends BaseAudioHandler {
     if (resume && !isPlayingNotifier.value) {
       await play();
     }
-  }
-
-  /// Records one "next" command and decides, once the burst has settled,
-  /// whether it was a tap (skip) or a held button (favourite).
-  ///
-  /// A single tap waits a short window so a repeat arriving inside it can turn
-  /// the press into a hold; a burst waits for the repeats to stop.
-  void _collectWheelNextPress() {
-    final now = DateTime.now();
-    _wheelNextPresses.removeWhere(
-      (press) => now.difference(press) > const Duration(milliseconds: 700),
-    );
-    _wheelNextPresses.add(now);
-    final count = _wheelNextPresses.length;
-    _wheelNextSettle?.cancel();
-    _wheelNextSettle = Timer(
-      count <= 1
-          ? const Duration(milliseconds: 170)
-          : const Duration(milliseconds: 260),
-      _finishWheelNextBurst,
-    );
-    _mediaLog(
-      'wheel next press #$count '
-      '(foreground=$_phoneUiActive classic=$_useClassicPublisher)',
-    );
-  }
-
-  void _finishWheelNextBurst() {
-    final count = _wheelNextPresses.length;
-    _wheelNextPresses.clear();
-    _wheelNextSettle = null;
-    if (count >= 3 && currentSongNotifier.value != null) {
-      _favoriteCurrentFromWheel(count);
-      return;
-    }
-    final skips = count >= 2 ? 2 : 1;
-    _mediaLog('wheel next burst=$count -> $skips skip(s)');
-    unawaited(_skipNextTimes(skips));
-  }
-
-  Future<void> _skipNextTimes(int times) async {
-    for (var i = 0; i < times; i++) {
-      await _skipToNextNow();
-    }
-  }
-
-  /// The held-button action: favourite the current track (or un-favourite it if
-  /// it already is), and let the user know without touching the phone.
-  void _favoriteCurrentFromWheel(int presses) {
-    final song = currentSongNotifier.value;
-    if (song == null) {
-      return;
-    }
-    final wasFavorite = song.isFavoriteNotifier.value;
-    toggleFavoriteState(song);
-    final l10n = getAppLocalizations();
-    showCenterMessage(
-      '${wasFavorite ? l10n.wheelUnfavorited : l10n.wheelFavorited} · '
-      '${getTitle(song)}',
-    );
-    _mediaLog(
-      'wheel hold ($presses presses) -> '
-      '${wasFavorite ? 'unfavorite' : 'favorite'} ${song.id}',
-    );
   }
 
   @override

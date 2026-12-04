@@ -150,8 +150,6 @@
   "view": "View",
   "list": "List",
   "grid": "Grid",
-  "wheelFavorited": "Added to Favorites",
-  "wheelUnfavorited": "Removed from Favorites",
   "favorited": "Favorited",
   "favorites": "Favorites",
   "duration": "Duration",
