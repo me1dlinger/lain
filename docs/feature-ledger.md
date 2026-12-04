@@ -13,6 +13,7 @@
 | F14 | 修复 Navidrome 源 TTML 中文译文不显示 | `588f2c3` | `navidrome_client.dart`、`lyric.dart`、`test/navidrome_lyrics_test.dart`（新） | 原生 `/api/song/{id}` 的 `lyrics` 分离行重建 TTML；Subsonic 结构化值是拼接文本无法拆分；流媒体歌词缓存加版本标记，旧缓存自动重取一次 |
 | F16 | TTML 自带罗马音（x-roman）直接使用并按词显示 | `c7811ea` | `lyric.dart`、`lyric_list_view.dart`、`test/ttml_romanization_test.dart`（新） | 解析 x-roman 到 `LyricLine.romanization`；按 token 权重分配成逐词；全部歌词都有自带罗马音时不调用 romaji 服务、不写缓存；回滚后仍会计算/缓存 |
 | F19 | 修复 Navidrome 逐字歌词译文重复/缺失 | `3898db3` | `navidrome_client.dart`、`test/navidrome_lyrics_test.dart` | 译文/罗马音从同一行 flattened 值拆分（原文由 cue 确认，随后 CJK 为译文、latin 尾为罗马音），原生行仅兜底；重复副歌不再重复 |
+| F21 | 无自带罗马音的 TTML 当前行罗马音恢复整行显示 | `408e2ee` | `lyric_list_view.dart`、`test/lyric_romaji_alignment_test.dart`（新） | 只有 `LyricLine.romanization`（TTML x-roman）才逐词；计算罗马音整行居中，避免按字符 token 碎片化；纯函数 4 项测试 |
 | F20 | 修复逐字歌词罗马音卡死/不显示 | `60f102e` | `romaji.dart` | 逐 token Kuroshiro 转换改为整行转换 + 权重分配；20s 超时不再触发；缓存 key 仍含 token 边界；春泥棒 53 行 0.7s |
 | F18 | Navidrome 流媒体 TTML 恢复逐字与自带罗马音 | `48247d6` | `navidrome_client.dart`、`lyric.dart`、`ttml_lyrics.dart`、`test/navidrome_lyrics_test.dart` | 合并 enhanced `cueLine` 与原生 `lyrics` 行，重建逐字 TTML（x-translation + x-roman）；翻译按文本匹配、罗马音取日文后的拉丁尾；缓存 v3 一次迁移；老服务器无 cueLine 时仍回退逐行 |
 | F17 | 已缓存歌曲列表支持搜索 + 单独删除歌词缓存 | `00ab290` | `song_cache_page.dart`、`library.dart`、l10n | 搜索 title/artist/album/path/pinyin；行菜单可删整首缓存或只删歌词缓存（删文件、清 parsedLyrics、刷新列表）；回滚后列表无搜索、只能整首删 |
