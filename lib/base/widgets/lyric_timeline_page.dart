@@ -547,10 +547,34 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
       return;
     }
     if (result is String) {
-      Navigator.of(context).pop(result);
+      if (widget.returnOnly) {
+        Navigator.of(context).pop(result);
+        return;
+      }
+      setState(() {
+        _ttml = true;
+        _document = LrcDocument.parse('');
+        _originalText = result;
+        _dirty = false;
+        _activeIndex = null;
+      });
       return;
     }
-    Navigator.of(context).pop(true);
+    // The editor applied the TTML itself; stay on this page unless the caller
+    // expects the text back.
+    if (widget.returnOnly) {
+      final text = song.lyrics ?? '';
+      if (text.isNotEmpty) {
+        Navigator.of(context).pop(text);
+      }
+      return;
+    }
+    setState(() {
+      _ttml = true;
+      _document = LrcDocument.parse('');
+      _dirty = false;
+      _activeIndex = null;
+    });
   }
 
   Future<void> _searchTtml() async {
@@ -581,7 +605,22 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
       return;
     }
     showCenterMessage(l10n.ttmlApplied);
-    Navigator.of(context).pop(true);
+    if (widget.returnOnly) {
+      // Opened from the metadata sheet: hand the text back so the sheet's
+      // field shows it. Popping a bool here completed a Route<String> with a
+      // bool, which corrupted the navigator and broke the back gesture.
+      Navigator.of(context).pop(result.ttml);
+      return;
+    }
+    // Opened from a song menu: stay here on a valid route. The editor shows
+    // the word-level state now, and the user can back out normally.
+    setState(() {
+      _ttml = true;
+      _document = LrcDocument.parse('');
+      _originalText = result.ttml;
+      _dirty = false;
+      _activeIndex = null;
+    });
   }
 
   Future<void> _save() async {

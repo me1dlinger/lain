@@ -432,14 +432,21 @@ class _EditMetadataState extends State<EditMetadata> {
   }
 
   Future<void> _openLyricTimeline(BuildContext context) async {
-    final text = await Navigator.of(context).push<String>(
-      settingsPageRoute<String>(
+    // The page returns the edited lyric text; older code also popped a bool
+    // after writing the tags, so accept Object? and only use the text.
+    final result = await Navigator.of(context).push<Object?>(
+      settingsPageRoute<Object?>(
         () => LyricTimelinePage(song: song, returnOnly: true),
       ),
     );
-    if (text != null && mounted) {
-      _lyricsTextController.text = text;
-      setState(() {});
+    if (!mounted) {
+      return;
     }
+    if (result is String) {
+      _lyricsTextController.text = result;
+    } else if (result == true) {
+      _lyricsTextController.text = song.lyrics ?? '';
+    }
+    setState(() {});
   }
 }

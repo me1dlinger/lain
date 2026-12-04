@@ -626,7 +626,6 @@ class _SettingsListState extends State<SettingsList> {
               color: iconColor.value,
             ),
             title: Text(l10n.ttmlServers),
-            subtitle: Text(l10n.ttmlServerHint),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () {
               pushSettingsPage<void>(
