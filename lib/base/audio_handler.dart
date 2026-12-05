@@ -361,6 +361,7 @@ class MyAudioHandler extends BaseAudioHandler {
   // same download or URI resolution twice.
   final Set<String> _coverLoadInFlight = {};
   final Map<String, Future<void>> _smallArtWork = {};
+  final Set<String> _localCoverLoading = {};
 
   DateTime? _songSwitchedAt;
 
@@ -3623,9 +3624,11 @@ class MyAudioHandler extends BaseAudioHandler {
 
   /// The artwork fields a local track carries, following the cover settings.
   ///
-  /// The cover file is already on disk, so there is no download to wait for.
-  /// The phone's relay does not exist for a local library; the modes that
-  /// would ask for a server or relay URL fall back to the file's own URI.
+  /// A local library has no server URL, so the schemes this page offers map to
+  /// what a phone can actually hand a head unit: the session bitmap (adaptive
+  /// compressed), a content:// URI, the file's own URI, and the phone's LAN
+  /// relay URL. They are all published together where the scheme allows it, so
+  /// a unit that reads any one of them still shows the cover.
   ({String? bitmap, String? fileUri, String? fetchUri}) _localCoverFor(
     MyAudioMetadata song,
   ) {
@@ -3637,48 +3640,89 @@ class MyAudioHandler extends BaseAudioHandler {
       return (bitmap: null, fileUri: null, fetchUri: null);
     }
     final small = mediaArt.readyPath(cover);
+    final bitmap = small ?? cover;
     final fileUri = File(cover).uri.toString();
+    final contentUri = _localContentUri(small ?? cover, song);
+    final relayUri = _localRelayUri(song, small ?? cover);
 
     if (_useClassicPublisher) {
       return switch (classicCoverModeNotifier.value) {
-        ClassicCoverMode.full => (bitmap: small, fileUri: fileUri, fetchUri: null),
-        ClassicCoverMode.bitmap => (bitmap: small ?? cover, fileUri: null, fetchUri: null),
-        ClassicCoverMode.bitmapUri => (
-          bitmap: small ?? cover,
-          fileUri: fileUri,
+        ClassicCoverMode.full => (
+          bitmap: bitmap,
+          fileUri: contentUri ?? fileUri,
+          fetchUri: relayUri ?? contentUri ?? fileUri,
+        ),
+        ClassicCoverMode.bitmap => (
+          bitmap: bitmap,
+          fileUri: null,
           fetchUri: null,
+        ),
+        ClassicCoverMode.bitmapUri => (
+          bitmap: bitmap,
+          fileUri: contentUri ?? fileUri,
+          fetchUri: relayUri ?? contentUri,
         ),
         ClassicCoverMode.largeBitmap => (
           bitmap: cover,
           fileUri: null,
           fetchUri: null,
         ),
-        ClassicCoverMode.relayUri => (bitmap: small, fileUri: fileUri, fetchUri: null),
+        ClassicCoverMode.relayUri => (
+          bitmap: bitmap,
+          fileUri: null,
+          fetchUri: relayUri ?? contentUri ?? fileUri,
+        ),
       };
     }
     return switch (coverBroadcastModeNotifier.value) {
       CoverBroadcastMode.bitmap => (
-        bitmap: small ?? cover,
+        bitmap: bitmap,
         fileUri: null,
         fetchUri: null,
       ),
       CoverBroadcastMode.content => (
-        bitmap: small,
-        fileUri: fileUri,
-        fetchUri: null,
+        bitmap: bitmap,
+        fileUri: contentUri ?? fileUri,
+        fetchUri: relayUri ?? contentUri,
       ),
       CoverBroadcastMode.auto ||
       CoverBroadcastMode.server ||
       CoverBroadcastMode.relay ||
       CoverBroadcastMode.relayOriginal => (
-        bitmap: small,
-        fileUri: fileUri,
-        fetchUri: null,
+        bitmap: bitmap,
+        fileUri: null,
+        fetchUri: relayUri ?? contentUri ?? fileUri,
       ),
     };
   }
 
+  String? _localContentUri(String path, MyAudioMetadata song) =>
+      _contentUriFor(path, song);
+
+  /// The relay URL for a local cover, asking the relay to start if it has not
+  /// resolved this phone's LAN address yet.
+  String? _localRelayUri(MyAudioMetadata song, String key) {
+    final uri = streamRelay.coverUrlSync(filePath: key);
+    if (uri == null) {
+      unawaited(
+        streamRelay.warmUp().then((_) {
+          if (currentSongNotifier.value?.id == song.id) {
+            refreshServiceMediaItem();
+          }
+        }),
+      );
+    }
+    return uri;
+  }
+
   void _publishLocalSylvakruItem(MyAudioMetadata song) {
+    if (_pubSongId != song.id) {
+      _pubSongId = song.id;
+      _pubSmallArtPath = null;
+      _pubFileArtUri = null;
+      _pubFetchArtUri = null;
+      _pubCoverPath = null;
+    }
     final config = carDisplayConfigNotifier.value;
     final pair = _localCarLyricPair(song);
     final lyricsOn = carLyricsEnabled(
@@ -3698,6 +3742,7 @@ class MyAudioHandler extends BaseAudioHandler {
       lyricOnPrimaryLine: controlCenterLyricsNotifier.value,
     );
     final art = _localCoverFor(song);
+    _prepareLocalCover(song);
     _publishedLyric = pair.original;
     final item = buildServiceMediaItem(
       id: song.id,
@@ -3713,6 +3758,33 @@ class MyAudioHandler extends BaseAudioHandler {
       fetchableArtUri: art.fetchUri,
     );
     mediaItem.add(item);
+  }
+
+  /// Loads (or extracts) a local cover and makes the adaptive broadcast copy.
+  ///
+  /// Both are asynchronous; when either finishes the current item is published
+  /// again with the new artwork. Nothing here runs for a song that is no longer
+  /// playing, and a burst of lyric updates does not queue the same work twice.
+  void _prepareLocalCover(MyAudioMetadata song) {
+    if (!broadcastCoverNotifier.value) {
+      return;
+    }
+    final cover = song.picture.path;
+    if (cover.isNotEmpty && File(cover).existsSync()) {
+      unawaited(_prepareSmallArt(song, _broadcast.generation, onDisk: true));
+      return;
+    }
+    if (!_localCoverLoading.add(song.id)) {
+      return;
+    }
+    unawaited(
+      loadPictureSafe(song.picture, priority: true).whenComplete(() {
+        _localCoverLoading.remove(song.id);
+        if (currentSongNotifier.value?.id == song.id) {
+          _publishLocalSylvakruItem(song);
+        }
+      }),
+    );
   }
 
   void updateServiceMediaItem(

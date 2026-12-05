@@ -936,9 +936,13 @@ class EmbyClient extends StreamClient {
 
   @override
   Future<Uint8List?> getPictureBytes(String songId, {int size = 600}) async {
+    // Emby resizes on its side (`maxWidth`), which is what keeps a cover from
+    // being a multi-megabyte original that has to travel to the phone and be
+    // decoded by it before the head unit can show anything.
     return safeRequest<Uint8List>(
       () => dio.get<List<int>>(
         '/Items/$songId/Images/Primary',
+        queryParameters: {'maxWidth': '$size', 'quality': '90'},
         options: Options(responseType: ResponseType.bytes),
       ),
       parser: (res) => Uint8List.fromList(res.data as List<int>),
@@ -950,8 +954,10 @@ class EmbyClient extends StreamClient {
   // URL fetchable without headers.
   @override
   String getPictureUrl(String songId) {
+    // Same sizing as getPictureBytes: the URL a head unit fetches should not be
+    // the original either.
     return '${dio.options.baseUrl}/Items/$songId/Images/Primary'
-        '?api_key=$accessToken';
+        '?api_key=$accessToken&maxWidth=512&quality=90';
   }
 
   @override

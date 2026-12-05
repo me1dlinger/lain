@@ -16,6 +16,19 @@ void main() {
     (start: 20210, value: '今天怎么还没到来呢？'),
   ];
 
+  test('the cover URL is stable across calls despite the random salt', () {
+    final client = NavidromeClient(
+      baseUrl: 'http://localhost:4533',
+      username: 'u',
+      password: 'p',
+    );
+    final first = client.getPictureUrl('cover-1');
+    final second = client.getPictureUrl('cover-1');
+    expect(second, first);
+    expect(first, contains('getCoverArt'));
+    expect(first, contains('id=cover-1'));
+  });
+
   test('native lyric rows become a TTML with attached translations', () {
     final ttml = nativeLyricsToTtml(rows);
     expect(ttml, startsWith('<?xml'));

@@ -75,23 +75,30 @@ MediaArtResult downscaleMediaArt(MediaArtRequest request) {
 final mediaArt = MediaArt();
 
 class MediaArt {
-  /// Longest side of the copy the media session publishes. A head unit shows
-  /// the artwork at about the size of a thumbnail and cannot be tapped open, so
-  /// this is all the resolution it can use; keeping it small is also what keeps
-  /// the metadata payload cheap to send for every track.
-  static const int broadcastSide = 100;
+  /// Longest side of the copy the media session publishes.
+  ///
+  /// A car screen is small but not a thumbnail: 100 px looked blurry next to the
+  /// original a head unit can be handed. 512 px stays sharp on a car display
+  /// and, after the adaptive pass below, still fits a Bluetooth metadata
+  /// payload. A source image smaller than this is kept at its own size instead
+  /// of being upscaled.
+  static const int broadcastSide = 512;
 
   /// Longest side of the copy the app's own UI surfaces use. A full-size copy
   /// of the original can be several megabytes and is what the phone renders
   /// from; only the head unit gets [broadcastSide].
   static const int maxSize = 512;
 
-  static const int quality = 80;
+  static const int quality = 88;
 
   /// The most a broadcast cover may weigh. A head unit shows a thumbnail, and
   /// the image travels over a Bluetooth link that is slow enough for a large
   /// one to be the reason a cover arrives long after the title did.
-  static const int maxBroadcastBytes = 50 * 1024;
+  /// The budget one broadcast cover may use. The adaptive pass keeps a large
+  /// source sharp at [broadcastSide] by lowering quality only until it fits;
+  /// 150 KiB is about 0.1-0.2 s on a typical A2DP link, so a cover no longer
+  /// arrives a second after the title.
+  static const int maxBroadcastBytes = 150 * 1024;
 
   /// Copies that are ready, keyed by `<source path>|<max side>`: the same cover
   /// downscaled to two sizes must never be confused for one another.

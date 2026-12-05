@@ -729,13 +729,21 @@ class NavidromeClient extends StreamClient {
 
   // Subsonic-style auth travels in the query string, so this URL can be fetched
   // by anything that can reach the server (no request headers needed).
+  /// Cover URLs are cached per cover id because the Subsonic auth parameters
+  /// contain a fresh random salt on every call. Regenerating the URL for every
+  /// metadata update gave the car a new art URI on each lyric line, which made
+  /// a head unit's cover flicker; the same URL for the whole session keeps the
+  /// artwork stable.
+  final Map<String, String> _pictureUrlCache = {};
+
   @override
-  String getPictureUrl(String id) {
-    return Uri.parse(baseUrl)
-        .resolve('rest/getCoverArt.view')
-        .replace(queryParameters: params({'id': id}))
-        .toString();
-  }
+  String getPictureUrl(String id) =>
+      _pictureUrlCache.putIfAbsent(id, () {
+        return Uri.parse(baseUrl)
+            .resolve('rest/getCoverArt.view')
+            .replace(queryParameters: params({'id': id}))
+            .toString();
+      });
 
   @override
   bool get supportsEntityFavorites => true;
