@@ -88,6 +88,12 @@ class SyncPreviewService {
       for (final folder in library.folderList) {
         await folder.setFileAndModified();
         for (final entry in folder.pathAndModified.entries) {
+          // A file removed from the library is skipped by the sync; offering
+          // it as "new" here made the preview permanently disagree with the
+          // result of pressing Apply.
+          if (library.isExcludedSong(entry.key)) {
+            continue;
+          }
           final song = library.id2Song[entry.key];
           found[entry.key] = song ??
               MyAudioMetadata(

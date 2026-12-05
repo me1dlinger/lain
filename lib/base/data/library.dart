@@ -130,6 +130,36 @@ List<CachedSong> groupCacheBySong(List<CacheEntry> entries) {
   return songs;
 }
 
+/// A metadata stand-in for a local audio file whose tags could not be read.
+///
+/// Returns null when the file is missing or empty, so a broken entry in a
+/// scanned folder does not become a library row.
+MyAudioMetadata? localPlaceholderSong(
+  String path,
+  DateTime modified, {
+  DateTime? created,
+}) {
+  try {
+    final file = File(path);
+    if (!file.existsSync() || file.lengthSync() <= 0) {
+      return null;
+    }
+    final name = path.split(Platform.pathSeparator).last;
+    final dot = name.lastIndexOf('.');
+    final title = dot > 0 ? name.substring(0, dot) : name;
+    final song = MyAudioMetadata(
+      AudioMetadata(title: title, duration: null),
+      id: path,
+      path: path,
+      modified: modified,
+      created: created,
+    )..size = file.lengthSync();
+    return song;
+  } catch (_) {
+    return null;
+  }
+}
+
 class Library {
   MetadataDB? _metadataDB;
 
@@ -996,6 +1026,13 @@ class Library {
     }
   }
 
+  /// Whether [id] names a local file the user removed from the library.
+  ///
+  /// A scan keeps skipping it, so anything that presents "what a sync will add"
+  /// has to skip it too or it will be offered as new on every visit.
+  bool isExcludedSong(String id) =>
+      sourceType == .local && _excludedSongIds.contains(id);
+
   /// Takes a local song out of the library without touching its file. The id
   /// is remembered, so a scan of the same folder does not put it back.
   Future<void> removeSongFromLibrary(MyAudioMetadata song) async {
@@ -1079,6 +1116,15 @@ class Library {
           song.playCount = previous.playCount;
           song.lastPlayed = previous.lastPlayed;
         }
+      } else if (sourceType == .local) {
+        // A readable-to-the-filesystem music file whose tags could not be read
+        // used to be dropped silently, so the scan offered it as "new" forever.
+        // A file that already had tags keeps them (a transient read failure
+        // must not rename it); a new one gets a file-name title, and its old
+        // modified time is kept so the next scan tries the tags again.
+        song =
+            library.id2Song[id] ??
+            localPlaceholderSong(path, modified, created: created);
       } else {
         song = null;
       }
