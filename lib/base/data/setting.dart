@@ -13,8 +13,6 @@ import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/data/ttml_server.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
-import 'package:lain/base/data/cover_broadcast_mode.dart';
-import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
 import 'package:lain/base/data/cloud_queue_setting.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/car_display.dart';
@@ -347,23 +345,6 @@ class Setting {
     carDisplayConfigNotifier.value = CarDisplayConfig.fromJson(
       json['carDisplay'],
     );
-    final storedClassicCoverMode = ClassicCoverMode.values
-        .asNameMap()['${json['classicCoverMode']}'];
-    final classicCoverModeVersion =
-        json['classicCoverModeVersion'] as int? ?? 1;
-    classicCoverModeNotifier.value =
-        storedClassicCoverMode == null ||
-            (storedClassicCoverMode == ClassicCoverMode.bitmap &&
-                classicCoverModeVersion < 2)
-        ? ClassicCoverMode.full
-        : storedClassicCoverMode;
-    classicBluetoothBroadcastNotifier.value =
-        json['classicBluetoothBroadcast'] as bool? ?? false;
-    relayAddressNotifier.value = json['relayAddress'] as String? ?? '';
-    coverBroadcastModeNotifier.value =
-        CoverBroadcastMode.values
-            .asNameMap()['${json['coverBroadcastMode']}'] ??
-        CoverBroadcastMode.auto;
 
     streamQualityNotifier.value = StreamQuality.fromName(json['streamQuality']);
     streamFormatNotifier.value = StreamFormat.fromName(json['streamFormat']);
@@ -539,8 +520,6 @@ class Setting {
         'cacheLimitGb': cacheLimitGbNotifier.value,
         'downloadQuality': downloadQualityNotifier.value.name,
         'downloadOnMobileData': downloadOnMobileDataNotifier.value,
-        'coverBroadcastMode': coverBroadcastModeNotifier.value.name,
-        'relayAddress': relayAddressNotifier.value,
         'songQualityBadge': songQualityBadgeNotifier.value,
         'replayGainMode': replayGainModeNotifier.value.name,
         'playbackSpeed': playbackSpeedNotifier.value,
@@ -562,9 +541,6 @@ class Setting {
         'shareCardCoverSize': shareCardCoverSizeNotifier.value,
         'shareCardShowTranslation': shareCardShowTranslationNotifier.value,
         'carDisplay': carDisplayConfigNotifier.value.toJson(),
-        'classicCoverMode': classicCoverModeNotifier.value.name,
-        'classicCoverModeVersion': 2,
-        'classicBluetoothBroadcast': classicBluetoothBroadcastNotifier.value,
 
         'streamQuality': streamQualityNotifier.value.name,
         'streamFormat': streamFormatNotifier.value.name,

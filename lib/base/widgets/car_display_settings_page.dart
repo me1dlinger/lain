@@ -4,13 +4,10 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
-import 'package:lain/base/data/cover_broadcast_mode.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
-import 'package:lain/base/services/interaction.dart';
-import 'package:lain/base/services/stream_relay.dart';
 import 'package:lain/base/widgets/lyric_list_view.dart' show updateLyricsNotifier;
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/apple_form.dart';
@@ -47,26 +44,9 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     };
   }
 
-  String _coverLabel(AppLocalizations l10n, ClassicCoverMode mode) {
-    return switch (mode) {
-      ClassicCoverMode.full => l10n.classicCoverFull,
-      ClassicCoverMode.bitmap => l10n.classicCoverBitmap,
-      ClassicCoverMode.bitmapUri => l10n.classicCoverBitmapUri,
-      ClassicCoverMode.largeBitmap => l10n.classicCoverLarge,
-      ClassicCoverMode.relayUri => l10n.classicCoverRelay,
-    };
-  }
 
-  String _coverModeLabel(AppLocalizations l10n, CoverBroadcastMode mode) {
-    return switch (mode) {
-      CoverBroadcastMode.bitmap => l10n.coverBroadcastBitmap,
-      CoverBroadcastMode.server => l10n.coverBroadcastServer,
-      CoverBroadcastMode.relay => l10n.coverBroadcastRelay,
-      CoverBroadcastMode.content => l10n.coverBroadcastContent,
-      CoverBroadcastMode.auto => l10n.coverBroadcastAuto,
-      CoverBroadcastMode.relayOriginal => l10n.coverBroadcastRelayOriginal,
-    };
-  }
+
+
 
   void _update(CarDisplayConfig Function(CarDisplayConfig) change) {
     final next = change(carDisplayConfigNotifier.value.copy());
@@ -86,12 +66,8 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           carDisplayConfigNotifier,
           currentSongNotifier,
           currentLyricsIndexNotifier,
-          coverBroadcastModeNotifier,
-          relayAddressNotifier,
-          classicCoverModeNotifier,
           controlCenterLyricsNotifier,
           broadcastCoverNotifier,
-          classicBluetoothBroadcastNotifier,
           classicBluetoothRouteNotifier,
           updateLyricsNotifier,
           if (currentSongNotifier.value != null)
@@ -102,7 +78,6 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
         builder: (context, child) {
           return Column(
             children: [
-              _classicBluetoothTile(l10n),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
                 child: appleSegmented<int>(
@@ -120,52 +95,6 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  /// The manual override for the classic Bluetooth publisher.
-  ///
-  /// Off is adaptive: the current audio output decides. On forces the classic
-  /// shape on every output, for a unit whose route the phone does not report.
-  Widget _classicBluetoothTile(AppLocalizations l10n) {
-    final textColor = colorManager.getSpecificTextColor();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(
-          Icons.bluetooth,
-          size: 24,
-          color: colorManager.getSpecificIconColor(),
-        ),
-        title: Text(l10n.classicBluetoothBroadcast),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.classicBluetoothBroadcastDesc,
-              style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              classicBluetoothRouteNotifier.value
-                  ? l10n.classicBluetoothRouteClassic
-                  : l10n.classicBluetoothRouteOther,
-              style: TextStyle(fontSize: 12, color: textColor.withAlpha(200)),
-            ),
-          ],
-        ),
-        trailing: SizedBox(
-          width: 50,
-          child: MySwitch(
-            valueNotifier: classicBluetoothBroadcastNotifier,
-            onToggleCallBack: () {
-              setting.save();
-              audioHandler.refreshServiceMediaItem();
-            },
-          ),
-        ),
       ),
     );
   }
@@ -190,9 +119,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
       song: currentSongNotifier.value,
       lyricIndex: currentLyricsIndexNotifier.value,
       live: _livePreview,
-      classic:
-          classicBluetoothBroadcastNotifier.value ||
-          classicBluetoothRouteNotifier.value,
+      classic: classicBluetoothRouteNotifier.value,
       localSource: sourceType == .local,
       englishLocale: Localizations.localeOf(context).languageCode == 'en',
       onLiveChanged: (value) => setState(() => _livePreview = value),
@@ -285,7 +212,6 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     BuildContext context,
     AppLocalizations l10n,
   ) {
-    final textColor = colorManager.getSpecificTextColor();
     return [
       ListTile(
         leading: Icon(
@@ -305,145 +231,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           ),
         ),
       ),
-      if (broadcastCoverNotifier.value) ...[
-      ListTile(
-        leading: Icon(
-          Icons.album_rounded,
-          size: 24,
-          color: colorManager.getSpecificIconColor(),
-        ),
-        title: Text(l10n.coverBroadcast),
-        trailing: Text(
-          '${_coverModeLabel(l10n, coverBroadcastModeNotifier.value)}  ',
-          style: TextStyle(fontSize: 13, color: textColor.withAlpha(170)),
-        ),
-        onTap: () async {
-          final choice = await showAnimationDialog<CoverBroadcastMode>(
-            context: context,
-            child: Builder(
-              builder: (dialogContext) => SizedBox(
-                width: 300,
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final mode in CoverBroadcastMode.values)
-                        ListTile(
-                          title: Text(_coverModeLabel(l10n, mode)),
-                          trailing: coverBroadcastModeNotifier.value == mode
-                              ? const Icon(Icons.check_rounded)
-                              : null,
-                          onTap: () =>
-                              Navigator.pop(dialogContext, mode),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-          if (choice == null) {
-            return;
-          }
-          coverBroadcastModeNotifier.value = choice;
-          setting.save();
-          audioHandler.refreshServiceMediaItem();
-        },
-      ),
-      _relayTile(context, l10n),
-      appleSectionTitle(l10n.classicCoverMode),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final mode in ClassicCoverMode.values)
-              applePill(
-                _coverLabel(l10n, mode),
-                selected: classicCoverModeNotifier.value == mode,
-                showCheck: true,
-                onTap: () {
-                  classicCoverModeNotifier.value = mode;
-                  setting.save();
-                  audioHandler.refreshServiceMediaItem();
-                },
-              ),
-          ],
-        ),
-      ),
-      ],
     ];
-  }
-
-  Widget _relayTile(BuildContext context, AppLocalizations l10n) {
-    final textColor = colorManager.getSpecificTextColor();
-    final resolved = streamRelay.lanBaseUrl;
-    final label = relayAddressNotifier.value.isEmpty
-        ? '${l10n.relayAddressAuto}${resolved == null ? '' : ' · ${Uri.tryParse(resolved)?.host ?? resolved}'}'
-        : relayAddressNotifier.value;
-    return ListTile(
-      leading: Icon(
-        Icons.lan_outlined,
-        size: 24,
-        color: colorManager.getSpecificIconColor(),
-      ),
-      title: Text(l10n.relayAddress),
-      trailing: Text(
-        '$label  ',
-        style: TextStyle(fontSize: 13, color: textColor.withAlpha(170)),
-      ),
-      onTap: () async {
-        final candidates = await streamRelay.discoverLanAddresses();
-        if (!context.mounted) {
-          return;
-        }
-        final choice = await showAnimationDialog<String>(
-          context: context,
-          child: SizedBox(
-            width: 320,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Builder(
-                    builder: (dialogContext) => ListTile(
-                      title: Text(l10n.relayAddressAuto),
-                      trailing: relayAddressNotifier.value.isEmpty
-                          ? const Icon(Icons.check_rounded)
-                          : null,
-                      onTap: () => Navigator.pop(dialogContext, ''),
-                    ),
-                  ),
-                  for (final candidate in candidates)
-                    Builder(
-                      builder: (dialogContext) => ListTile(
-                        title: Text(
-                          '${candidate.interfaceName} · ${candidate.address}',
-                        ),
-                        trailing:
-                            relayAddressNotifier.value == candidate.address
-                            ? const Icon(Icons.check_rounded)
-                            : null,
-                        onTap: () =>
-                            Navigator.pop(dialogContext, candidate.address),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-        if (choice == null) {
-          return;
-        }
-        relayAddressNotifier.value = choice;
-        setting.save();
-        audioHandler.refreshServiceMediaItem();
-      },
-    );
   }
 
   List<Widget> _lyricsControls(

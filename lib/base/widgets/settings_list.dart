@@ -23,7 +23,6 @@ import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/cloud_queue_sync.dart';
-import 'package:lain/base/services/stream_relay.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/emby_client.dart';
@@ -78,7 +77,6 @@ import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/base/widgets/manage_music_folders.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
-import 'package:lain/base/data/cover_broadcast_mode.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/data/loader.dart';
@@ -2171,131 +2169,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  Widget coverBroadcastListTile(AppLocalizations l10n) {
-    return ListTile(
-      leading: Icon(
-        Icons.album_rounded,
-        size: iconSize,
-        color: iconColor.value,
-      ),
-      title: Text(l10n.coverBroadcast),
-      trailing: ValueListenableBuilder(
-        valueListenable: coverBroadcastModeNotifier,
-        builder: (context, mode, child) {
-          return Text('${coverModeLabel(l10n, mode)}  ');
-        },
-      ),
-      onTap: () {
-        showAnimationDialog(
-          context: context,
-          child: SizedBox(
-            width: 300,
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Builder(
-                builder: (context) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final mode in CoverBroadcastMode.values)
-                        ListTile(
-                          title: Text(coverModeLabel(l10n, mode)),
-                          trailing: coverBroadcastModeNotifier.value == mode
-                              ? const Icon(Icons.check)
-                              : null,
-                          onTap: () {
-                            Navigator.pop(context);
-                            coverBroadcastModeNotifier.value = mode;
-                            setting.save();
-                            audioHandler.refreshServiceMediaItem();
-                          },
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  /// Lets the user pick which of the phone's private addresses the head unit
-  /// should fetch the relay from. A phone can have several (Wi-Fi, hotspot,
-  /// VPN, cellular) and the car can only reach some of them.
-  Widget relayAddressListTile(BuildContext context, AppLocalizations l10n) {
-    return ValueListenableBuilder(
-      valueListenable: relayAddressNotifier,
-      builder: (context, address, child) {
-        final resolved = streamRelay.lanBaseUrl;
-        final label = address.isEmpty
-            ? '${l10n.relayAddressAuto}${resolved == null ? '' : ' · ${Uri.tryParse(resolved)?.host ?? resolved}'}'
-            : address;
-        return ListTile(
-          leading: Icon(
-            Icons.lan_outlined,
-            size: iconSize,
-            color: iconColor.value,
-          ),
-          title: Text(l10n.relayAddress),
-          trailing: Text('$label  '),
-          onTap: () async {
-            final candidates = await streamRelay.discoverLanAddresses();
-            if (!context.mounted) {
-              return;
-            }
-            final choice = await showAnimationDialog<String>(
-              context: context,
-              child: SizedBox(
-                width: 320,
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Builder(
-                        builder: (dialogContext) => ListTile(
-                          title: Text(l10n.relayAddressAuto),
-                          trailing: relayAddressNotifier.value.isEmpty
-                              ? const Icon(Icons.check)
-                              : null,
-                          onTap: () => Navigator.pop(dialogContext, ''),
-                        ),
-                      ),
-                      for (final candidate in candidates)
-                        Builder(
-                          builder: (dialogContext) => ListTile(
-                            title: Text(
-                              '${candidate.interfaceName} · ${candidate.address}',
-                            ),
-                            trailing:
-                                relayAddressNotifier.value == candidate.address
-                                ? const Icon(Icons.check)
-                                : null,
-                            onTap: () =>
-                                Navigator.pop(dialogContext, candidate.address),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-            if (choice == null) {
-              return;
-            }
-            relayAddressNotifier.value = choice;
-            setting.save();
-            streamRelay.invalidateLanAddress();
-            unawaited(streamRelay.warmUp());
-            audioHandler.refreshServiceMediaItem();
-          },
-        );
-      },
-    );
-  }
-
   Widget themeListTile(BuildContext context, AppLocalizations l10n) {
     return ListTile(
       leading: ImageIcon(themeImage, size: iconSize),
@@ -3622,13 +3495,3 @@ Future<void> showCachedSongDialog(
   );
 }
 
-String coverModeLabel(AppLocalizations l10n, CoverBroadcastMode mode) {
-  return switch (mode) {
-    CoverBroadcastMode.bitmap => l10n.coverBroadcastBitmap,
-    CoverBroadcastMode.server => l10n.coverBroadcastServer,
-    CoverBroadcastMode.relay => l10n.coverBroadcastRelay,
-    CoverBroadcastMode.content => l10n.coverBroadcastContent,
-    CoverBroadcastMode.auto => l10n.coverBroadcastAuto,
-    CoverBroadcastMode.relayOriginal => l10n.coverBroadcastRelayOriginal,
-  };
-}
