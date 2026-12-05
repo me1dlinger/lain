@@ -402,11 +402,11 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
 
   song.parsedLyrics = result;
 
-  // A real TTML keeps its own timing and cache; only a line-synced lyric is
-  // eligible for synthesized word timings.
-  if (!looksLikeTtml(lyrics)) {
-    await autoKaraokeService.decorate(song);
-  }
+  // Every source is offered to the auto word-timing switch: a line-level TTML
+  // (Navidrome's line lyrics, a plain TTML sidecar) has no word spans either,
+  // and skipping it was why the switch did nothing on an online source. The
+  // service itself refuses a lyric that already has real word timing.
+  await autoKaraokeService.decorate(song);
 }
 
 /// Picks the lyric text for a local song.

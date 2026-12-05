@@ -1,11 +1,45 @@
 import 'dart:io';
 
+import 'package:audio_tags_lofty/audio_tags_lofty.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lain/base/app.dart';
+import 'package:lain/base/data/lyrics_display_settings.dart';
+import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/romaji_cache.dart';
 
 void main() {
+  setUpAll(() {
+    appSupportDir = Directory.systemTemp.createTempSync('auto_karaoke_test');
+  });
+
+  test('a line-level TTML is word-timed when the switch is on', () async {
+    lyricsAutoKaraokeNotifier.value = true;
+    final parsed = ParsedLyrics();
+    applyTtmlParsing(
+      parsed,
+      '<tt xmlns="http://www.w3.org/ns/ttml"><body><div>'
+      '<p begin="00:01.000" end="00:04.000">君が持ってきた漫画</p>'
+      '</div></body></tt>',
+      noLyricsMessage: 'none',
+      parseFailedMessage: 'failed',
+    );
+    expect(parsed.isKaraoke, isFalse);
+    final song = MyAudioMetadata(
+      AudioMetadata(title: 'ttml line', duration: const Duration(seconds: 5)),
+      id: 'ttml-line-auto-test',
+      path: '/tmp/ttml-line-auto-test.mp3',
+    );
+    song.parsedLyrics = parsed;
+
+    expect(await autoKaraokeService.decorate(song), isTrue);
+    expect(song.parsedLyrics!.isKaraoke, isTrue);
+    expect(song.parsedLyrics!.lines.first.autoTimed, isTrue);
+    expect(song.parsedLyrics!.lines.first.tokens.length, greaterThan(1));
+    lyricsAutoKaraokeNotifier.value = false;
+  });
+
   group('synthesizeTokensForLine', () {
     test('splits CJK into one token per character and stays in the line', () {
       final tokens = synthesizeTokensForLine(
