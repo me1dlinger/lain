@@ -312,6 +312,50 @@ List<String> composeClassicBroadcastLines({
   ];
 }
 
+/// The lines a local library publishes.
+///
+/// The untouched default layout keeps the shape the local broadcast has used
+/// since the reliable local path was introduced: the sung line with its
+/// translation on the first line and "artist - title" on the second, so nothing
+/// changes for a listener who never opened this page. A layout that was
+/// actually configured is composed exactly as configured.
+List<String> composeCarLinesForLocalSource({
+  required CarDisplayConfig config,
+  required bool classic,
+  required String title,
+  required String artist,
+  required String album,
+  String? lyric,
+  String? translation,
+  required bool lyricsEnabled,
+  required bool lyricOnPrimaryLine,
+}) {
+  if (config.isDefault) {
+    final combined = lyricsEnabled
+        ? [lyric?.trim() ?? '', translation?.trim() ?? '']
+              .where((part) => part.isNotEmpty)
+              .join(' ')
+              .trim()
+        : '';
+    return [
+      combined.isEmpty ? title : combined,
+      combined.isEmpty ? artist : '$artist - $title',
+      album,
+    ];
+  }
+  return composeCarLinesForRoute(
+    config: config,
+    classic: classic,
+    title: title,
+    artist: artist,
+    album: album,
+    lyric: lyric,
+    translation: translation,
+    lyricsEnabled: lyricsEnabled,
+    lyricOnPrimaryLine: lyricOnPrimaryLine,
+  );
+}
+
 /// Builds the three published lines for [config] on [classic] or smart-link.
 ///
 /// A layout the listener configured is always composed exactly as configured:

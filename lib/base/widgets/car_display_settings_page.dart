@@ -1,5 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
@@ -10,6 +11,7 @@ import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/stream_relay.dart';
+import 'package:lain/base/widgets/lyric_list_view.dart' show updateLyricsNotifier;
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
@@ -31,7 +33,9 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
   static const _separatorChoices = ['', '-', '·', '/', '|'];
 
   int _tab = 0;
-  bool _livePreview = false;
+  // A playing song is what this page is for, so the preview starts live; the
+  // built-in sample stays one tap away when there is nothing to show.
+  bool _livePreview = true;
 
   String _tokenLabel(AppLocalizations l10n, CarDisplayToken token) {
     return switch (token) {
@@ -89,6 +93,11 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           broadcastCoverNotifier,
           classicBluetoothBroadcastNotifier,
           classicBluetoothRouteNotifier,
+          updateLyricsNotifier,
+          if (currentSongNotifier.value != null)
+            currentSongNotifier.value!.updateNotifier,
+          if (currentSongNotifier.value != null)
+            currentSongNotifier.value!.picture.changeNotifier,
         ]),
         builder: (context, child) {
           return Column(
@@ -184,6 +193,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
       classic:
           classicBluetoothBroadcastNotifier.value ||
           classicBluetoothRouteNotifier.value,
+      localSource: sourceType == .local,
       englishLocale: Localizations.localeOf(context).languageCode == 'en',
       onLiveChanged: (value) => setState(() => _livePreview = value),
     );
@@ -469,6 +479,7 @@ class _CarPreview extends StatelessWidget {
   final int lyricIndex;
   final bool live;
   final bool classic;
+  final bool localSource;
   final bool englishLocale;
   final ValueChanged<bool> onLiveChanged;
 
@@ -478,6 +489,7 @@ class _CarPreview extends StatelessWidget {
     required this.lyricIndex,
     required this.live,
     required this.classic,
+    required this.localSource,
     required this.englishLocale,
     required this.onLiveChanged,
   });
@@ -512,8 +524,27 @@ class _CarPreview extends StatelessWidget {
       }
     }
 
+    final lyricsEnabled = live
+        ? carLyricsEnabled(
+            config: config,
+            legacySwitch: controlCenterLyricsNotifier.value,
+            classicRoute: classic,
+          )
+        : true;
     final lines = live && !hasSong
         ? const <String>[]
+        : localSource
+        ? composeCarLinesForLocalSource(
+            config: config,
+            classic: classic,
+            title: title,
+            artist: artist,
+            album: album,
+            lyric: original,
+            translation: translation,
+            lyricsEnabled: lyricsEnabled,
+            lyricOnPrimaryLine: controlCenterLyricsNotifier.value,
+          )
         : composeCarLinesForRoute(
             config: config,
             classic: classic,
@@ -522,13 +553,7 @@ class _CarPreview extends StatelessWidget {
             album: album,
             lyric: original,
             translation: translation,
-            lyricsEnabled: live
-                ? carLyricsEnabled(
-                    config: config,
-                    legacySwitch: controlCenterLyricsNotifier.value,
-                    classicRoute: classic,
-                  )
-                : true,
+            lyricsEnabled: lyricsEnabled,
             lyricOnPrimaryLine: controlCenterLyricsNotifier.value,
           );
 
