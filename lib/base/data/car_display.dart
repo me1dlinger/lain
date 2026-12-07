@@ -314,11 +314,11 @@ List<String> composeClassicBroadcastLines({
 
 /// The lines a local library publishes.
 ///
-/// The untouched default layout keeps the shape the local broadcast has used
-/// since the reliable local path was introduced: the sung line with its
-/// translation on the first line and "artist - title" on the second, so nothing
-/// changes for a listener who never opened this page. A layout that was
-/// actually configured is composed exactly as configured.
+/// The local broadcast intentionally keeps the upstream project's fixed shape
+/// and ignores the car layout settings: the line being sung (with its
+/// translation) on the first line and "artist - title" on the second. The
+/// settings page preview uses this same function, so what it shows for a local
+/// track is what the head unit gets.
 List<String> composeCarLinesForLocalSource({
   required CarDisplayConfig config,
   required bool classic,
@@ -330,30 +330,15 @@ List<String> composeCarLinesForLocalSource({
   required bool lyricsEnabled,
   required bool lyricOnPrimaryLine,
 }) {
-  if (config.isDefault) {
-    final combined = lyricsEnabled
-        ? [lyric?.trim() ?? '', translation?.trim() ?? '']
-              .where((part) => part.isNotEmpty)
-              .join(' ')
-              .trim()
-        : '';
-    return [
-      combined.isEmpty ? title : combined,
-      combined.isEmpty ? artist : '$artist - $title',
-      album,
-    ];
-  }
-  return composeCarLinesForRoute(
-    config: config,
-    classic: classic,
-    title: title,
-    artist: artist,
-    album: album,
-    lyric: lyric,
-    translation: translation,
-    lyricsEnabled: lyricsEnabled,
-    lyricOnPrimaryLine: lyricOnPrimaryLine,
-  );
+  final combined = [lyric?.trim() ?? '', translation?.trim() ?? '']
+      .where((part) => part.isNotEmpty)
+      .join(' ')
+      .trim();
+  return [
+    combined.isEmpty ? title : combined,
+    combined.isEmpty ? artist : '$artist - $title',
+    album,
+  ];
 }
 
 /// Builds the three published lines for [config] on [classic] or smart-link.
