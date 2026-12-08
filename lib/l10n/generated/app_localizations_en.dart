@@ -2928,6 +2928,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capPlaylists => 'Server playlists';
 
   @override
+  String get localCoverMode => 'Local cover mode';
+
+  @override
+  String get localCoverBitmap => 'Bitmap';
+
+  @override
+  String get localCoverBitmapUri => 'Bitmap + URI';
+
+  @override
+  String get localCoverUri => 'URI only';
+
+  @override
+  String get localCoverRelay => 'Relay only (sidecar)';
+
+  @override
+  String get localCoverOnce => 'Bitmap on track start';
+
+  @override
   String get broadcastCover => 'Broadcast cover';
 
   @override

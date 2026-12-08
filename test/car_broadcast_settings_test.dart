@@ -3,6 +3,7 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_broadcast_settings.dart';
 import 'package:lain/base/data/car_display.dart';
+import 'package:lain/base/data/local_cover_mode.dart';
 
 void main() {
   test('per-source values are independent and switch with the source', () {
@@ -46,6 +47,21 @@ void main() {
 
     applyCarBroadcastForSource(SourceType.local);
     expect(broadcastCoverNotifier.value, isTrue);
+  });
+
+  test('the local cover mode is stored per source too', () {
+    loadCarBroadcastFromJson({
+      'local': {'cover': true, 'localCover': 'relay'},
+      'navidrome': {'cover': true, 'localCover': 'bitmap'},
+    });
+    applyCarBroadcastForSource(SourceType.local);
+    expect(localCoverModeNotifier.value, LocalCoverMode.relay);
+    localCoverModeNotifier.value = LocalCoverMode.once;
+    captureCarBroadcastForSource(SourceType.local);
+
+    applyCarBroadcastForSource(SourceType.navidrome);
+    expect(localCoverModeNotifier.value, LocalCoverMode.bitmap);
+    expect(carBroadcastBySource[SourceType.local]!.localCover, LocalCoverMode.once);
   });
 
   test('a settings file without the per-source map keeps the legacy values',

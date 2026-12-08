@@ -2870,6 +2870,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capPlaylists => '服务器歌单';
 
   @override
+  String get localCoverMode => '本地封面方式';
+
+  @override
+  String get localCoverBitmap => '位图';
+
+  @override
+  String get localCoverBitmapUri => '位图 + URI';
+
+  @override
+  String get localCoverUri => '仅 URI';
+
+  @override
+  String get localCoverRelay => '仅中继（侧车）';
+
+  @override
+  String get localCoverOnce => '仅切歌位图';
+
+  @override
   String get broadcastCover => '广播封面';
 
   @override

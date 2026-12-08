@@ -11,6 +11,7 @@ import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/car_display.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
 import 'package:lain/base/data/cover_broadcast_mode.dart';
+import 'package:lain/base/data/local_cover_mode.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/lan_direct_setting.dart';
 import 'package:lain/base/data/loader.dart';
@@ -362,6 +363,7 @@ class MyAudioHandler extends BaseAudioHandler {
   final Set<String> _coverLoadInFlight = {};
   final Map<String, Future<void>> _smallArtWork = {};
   final Set<String> _localCoverLoading = {};
+  String? _localArtPublishedSongId;
 
   DateTime? _songSwitchedAt;
 
@@ -3605,10 +3607,12 @@ class MyAudioHandler extends BaseAudioHandler {
 
   /// The artwork fields a local track carries when 广播封面 is on.
   ///
-  /// The local route uses the same shape that was confirmed working: the
-  /// adaptive broadcast bitmap (prepared by [_prepareLocalCover]), a content://
-  /// URI or the file URI it can fall back to, and this phone's LAN relay URL.
-  /// No layout settings take part.
+  /// The local cover mode decides what rides along with the lyric/info item:
+  /// a bitmap (decoded by audio_service before the item is published), a URI
+  /// the receiver fetches itself, the LAN relay URL, or a bitmap only on the
+  /// track's first item. URI/relay modes are the "sidecar" shape: the cover
+  /// transfer is independent of the metadata stream and cannot hold a lyric
+  /// update back.
   ({String? bitmap, String? fileUri, String? fetchUri}) _localCoverFor(
     MyAudioMetadata song,
   ) {
@@ -3619,16 +3623,54 @@ class MyAudioHandler extends BaseAudioHandler {
     if (cover.isEmpty || !File(cover).existsSync()) {
       return (bitmap: null, fileUri: null, fetchUri: null);
     }
+    final mode = localCoverModeNotifier.value;
     final small = mediaArt.readyPath(cover);
-    final bitmap = small ?? cover;
-    final fileUri = File(cover).uri.toString();
+    String? bitmap = small ?? cover;
     final contentUri = _contentUriFor(small ?? cover, song);
     final relayUri = _localRelayUri(song, small ?? cover);
-    return (
-      bitmap: bitmap,
-      fileUri: contentUri ?? fileUri,
-      fetchUri: relayUri ?? contentUri,
-    );
+    final fallbackFileUri = File(cover).uri.toString();
+
+    final wantsBitmap =
+        mode == LocalCoverMode.bitmap ||
+        mode == LocalCoverMode.bitmapUri ||
+        mode == LocalCoverMode.once;
+    if (!wantsBitmap) {
+      bitmap = null;
+    }
+    if (mode == LocalCoverMode.once && _localArtPublishedSongId == song.id) {
+      bitmap = null;
+    }
+    if (mode == LocalCoverMode.once && bitmap != null) {
+      _localArtPublishedSongId = song.id;
+    }
+
+    return switch (mode) {
+      LocalCoverMode.bitmap => (
+        bitmap: bitmap,
+        fileUri: null,
+        fetchUri: null,
+      ),
+      LocalCoverMode.bitmapUri => (
+        bitmap: bitmap,
+        fileUri: contentUri ?? fallbackFileUri,
+        fetchUri: relayUri ?? contentUri,
+      ),
+      LocalCoverMode.uri => (
+        bitmap: null,
+        fileUri: contentUri ?? fallbackFileUri,
+        fetchUri: relayUri,
+      ),
+      LocalCoverMode.relay => (
+        bitmap: null,
+        fileUri: null,
+        fetchUri: relayUri,
+      ),
+      LocalCoverMode.once => (
+        bitmap: bitmap,
+        fileUri: contentUri ?? fallbackFileUri,
+        fetchUri: relayUri ?? contentUri,
+      ),
+    };
   }
 
   /// The relay URL for a local cover, asking the relay to start if it has not
@@ -3658,7 +3700,14 @@ class MyAudioHandler extends BaseAudioHandler {
     }
     final cover = song.picture.path;
     if (cover.isNotEmpty && File(cover).existsSync()) {
-      unawaited(_prepareSmallArt(song, _broadcast.generation, onDisk: true));
+      final mode = localCoverModeNotifier.value;
+      final wantsBitmap =
+          mode == LocalCoverMode.bitmap ||
+          mode == LocalCoverMode.bitmapUri ||
+          mode == LocalCoverMode.once;
+      if (wantsBitmap) {
+        unawaited(_prepareSmallArt(song, _broadcast.generation, onDisk: true));
+      }
       return;
     }
     if (!_localCoverLoading.add(song.id)) {
@@ -3708,6 +3757,7 @@ class MyAudioHandler extends BaseAudioHandler {
       _pubFileArtUri = null;
       _pubFetchArtUri = null;
       _pubCoverPath = null;
+      _localArtPublishedSongId = null;
     }
     final pair = _localCarLyricPair(song);
     final combined = [pair.original, pair.translation]

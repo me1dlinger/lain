@@ -1255,6 +1255,12 @@
       }
     }
   },
+  "localCoverMode": "Local cover mode",
+  "localCoverBitmap": "Bitmap",
+  "localCoverBitmapUri": "Bitmap + URI",
+  "localCoverUri": "URI only",
+  "localCoverRelay": "Relay only (sidecar)",
+  "localCoverOnce": "Bitmap on track start",
   "broadcastCover": "Broadcast cover",
   "abLoop": "A–B loop",
   "abSetA": "Set A here",

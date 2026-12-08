@@ -314,11 +314,11 @@ List<String> composeClassicBroadcastLines({
 
 /// The lines a local library publishes.
 ///
-/// The local broadcast intentionally keeps the upstream project's fixed shape
-/// and ignores the car layout settings: the line being sung (with its
-/// translation) on the first line and "artist - title" on the second. The
-/// settings page preview uses this same function, so what it shows for a local
-/// track is what the head unit gets.
+/// The untouched default layout keeps the local broadcast shape that has always
+/// been used - the sung line with its translation on the first line and
+/// "artist - title" on the second - while a layout the user actually configured
+/// is composed exactly as configured, so local lyrics can use the custom
+/// layout too. The settings page preview calls this same function.
 List<String> composeCarLinesForLocalSource({
   required CarDisplayConfig config,
   required bool classic,
@@ -330,15 +330,28 @@ List<String> composeCarLinesForLocalSource({
   required bool lyricsEnabled,
   required bool lyricOnPrimaryLine,
 }) {
-  final combined = [lyric?.trim() ?? '', translation?.trim() ?? '']
-      .where((part) => part.isNotEmpty)
-      .join(' ')
-      .trim();
-  return [
-    combined.isEmpty ? title : combined,
-    combined.isEmpty ? artist : '$artist - $title',
-    album,
-  ];
+  if (config.isDefault) {
+    final combined = [lyric?.trim() ?? '', translation?.trim() ?? '']
+        .where((part) => part.isNotEmpty)
+        .join(' ')
+        .trim();
+    return [
+      combined.isEmpty ? title : combined,
+      combined.isEmpty ? artist : '$artist - $title',
+      album,
+    ];
+  }
+  return composeCarLinesForRoute(
+    config: config,
+    classic: classic,
+    title: title,
+    artist: artist,
+    album: album,
+    lyric: lyric,
+    translation: translation,
+    lyricsEnabled: lyricsEnabled,
+    lyricOnPrimaryLine: lyricOnPrimaryLine,
+  );
 }
 
 /// Builds the three published lines for [config] on [classic] or smart-link.

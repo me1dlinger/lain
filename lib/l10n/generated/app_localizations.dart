@@ -5630,6 +5630,42 @@ abstract class AppLocalizations {
   /// **'Server playlists'**
   String get capPlaylists;
 
+  /// No description provided for @localCoverMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Local cover mode'**
+  String get localCoverMode;
+
+  /// No description provided for @localCoverBitmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitmap'**
+  String get localCoverBitmap;
+
+  /// No description provided for @localCoverBitmapUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitmap + URI'**
+  String get localCoverBitmapUri;
+
+  /// No description provided for @localCoverUri.
+  ///
+  /// In en, this message translates to:
+  /// **'URI only'**
+  String get localCoverUri;
+
+  /// No description provided for @localCoverRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay only (sidecar)'**
+  String get localCoverRelay;
+
+  /// No description provided for @localCoverOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitmap on track start'**
+  String get localCoverOnce;
+
   /// No description provided for @broadcastCover.
   ///
   /// In en, this message translates to:

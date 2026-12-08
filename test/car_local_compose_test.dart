@@ -24,7 +24,7 @@ void main() {
     ]);
   });
 
-  test('a configured layout is ignored for a local track', () {
+  test('a configured layout applies to a local track', () {
     final config = defaultCarDisplayConfig()
       ..lineCount = 2
       ..lines[0].tokens = [CarDisplayToken.artist, CarDisplayToken.title]
@@ -34,9 +34,8 @@ void main() {
         CarDisplayToken.lyricTranslation,
       ];
     expect(localLines(config: config), [
-      'original translation',
-      'Artist - Song',
-      'Album',
+      'Artist / Song',
+      'original - translation',
     ]);
   });
 

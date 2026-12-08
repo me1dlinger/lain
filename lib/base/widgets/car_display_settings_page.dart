@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
+import 'package:lain/base/data/local_cover_mode.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -68,6 +69,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           currentLyricsIndexNotifier,
           controlCenterLyricsNotifier,
           broadcastCoverNotifier,
+          localCoverModeNotifier,
           classicBluetoothRouteNotifier,
           updateLyricsNotifier,
           if (currentSongNotifier.value != null)
@@ -208,6 +210,16 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     ];
   }
 
+  String _localCoverLabel(AppLocalizations l10n, LocalCoverMode mode) {
+    return switch (mode) {
+      LocalCoverMode.bitmap => l10n.localCoverBitmap,
+      LocalCoverMode.bitmapUri => l10n.localCoverBitmapUri,
+      LocalCoverMode.uri => l10n.localCoverUri,
+      LocalCoverMode.relay => l10n.localCoverRelay,
+      LocalCoverMode.once => l10n.localCoverOnce,
+    };
+  }
+
   List<Widget> _coverControls(
     BuildContext context,
     AppLocalizations l10n,
@@ -231,6 +243,29 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           ),
         ),
       ),
+      if (sourceType == .local && broadcastCoverNotifier.value) ...[
+        appleSectionTitle(l10n.localCoverMode),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final mode in LocalCoverMode.values)
+                applePill(
+                  _localCoverLabel(l10n, mode),
+                  selected: localCoverModeNotifier.value == mode,
+                  showCheck: true,
+                  onTap: () {
+                    localCoverModeNotifier.value = mode;
+                    setting.save();
+                    audioHandler.refreshServiceMediaItem();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
     ];
   }
 
