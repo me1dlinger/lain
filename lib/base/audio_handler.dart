@@ -361,6 +361,7 @@ class MyAudioHandler extends BaseAudioHandler {
   // same download or URI resolution twice.
   final Set<String> _coverLoadInFlight = {};
   final Map<String, Future<void>> _smallArtWork = {};
+  final Set<String> _localCoverLoading = {};
 
   DateTime? _songSwitchedAt;
 
@@ -3602,6 +3603,77 @@ class MyAudioHandler extends BaseAudioHandler {
   /// `artUri`, re-published on every lyric line change.
   bool get _useLocalSylvakruBroadcast => sourceType == .local;
 
+  /// The artwork fields a local track carries when 广播封面 is on.
+  ///
+  /// The local route uses the same shape that was confirmed working: the
+  /// adaptive broadcast bitmap (prepared by [_prepareLocalCover]), a content://
+  /// URI or the file URI it can fall back to, and this phone's LAN relay URL.
+  /// No layout settings take part.
+  ({String? bitmap, String? fileUri, String? fetchUri}) _localCoverFor(
+    MyAudioMetadata song,
+  ) {
+    if (!broadcastCoverNotifier.value) {
+      return (bitmap: null, fileUri: null, fetchUri: null);
+    }
+    final cover = song.picture.path;
+    if (cover.isEmpty || !File(cover).existsSync()) {
+      return (bitmap: null, fileUri: null, fetchUri: null);
+    }
+    final small = mediaArt.readyPath(cover);
+    final bitmap = small ?? cover;
+    final fileUri = File(cover).uri.toString();
+    final contentUri = _contentUriFor(small ?? cover, song);
+    final relayUri = _localRelayUri(song, small ?? cover);
+    return (
+      bitmap: bitmap,
+      fileUri: contentUri ?? fileUri,
+      fetchUri: relayUri ?? contentUri,
+    );
+  }
+
+  /// The relay URL for a local cover, asking the relay to start if it has not
+  /// resolved this phone's LAN address yet.
+  String? _localRelayUri(MyAudioMetadata song, String key) {
+    final uri = streamRelay.coverUrlSync(filePath: key);
+    if (uri == null) {
+      unawaited(
+        streamRelay.warmUp().then((_) {
+          if (currentSongNotifier.value?.id == song.id) {
+            refreshServiceMediaItem();
+          }
+        }),
+      );
+    }
+    return uri;
+  }
+
+  /// Loads (or extracts) a local cover and makes the adaptive broadcast copy.
+  ///
+  /// Both are asynchronous; when either finishes the current item is published
+  /// again with the new artwork. Nothing here runs for a song that is no longer
+  /// playing, and a burst of lyric updates does not queue the same work twice.
+  void _prepareLocalCover(MyAudioMetadata song) {
+    if (!broadcastCoverNotifier.value) {
+      return;
+    }
+    final cover = song.picture.path;
+    if (cover.isNotEmpty && File(cover).existsSync()) {
+      unawaited(_prepareSmallArt(song, _broadcast.generation, onDisk: true));
+      return;
+    }
+    if (!_localCoverLoading.add(song.id)) {
+      return;
+    }
+    unawaited(
+      loadPictureSafe(song.picture, priority: true).whenComplete(() {
+        _localCoverLoading.remove(song.id);
+        if (currentSongNotifier.value?.id == song.id) {
+          _publishLocalSylvakruItem(song);
+        }
+      }),
+    );
+  }
+
   /// The lyric pair of the line being sung on [song].
   ({String original, String translation}) _localCarLyricPair(
     MyAudioMetadata song,
@@ -3630,22 +3702,46 @@ class MyAudioHandler extends BaseAudioHandler {
   /// they are known to work. This is the path that turned out to update the
   /// head unit accurately and immediately.
   void _publishLocalSylvakruItem(MyAudioMetadata song) {
+    if (_pubSongId != song.id) {
+      _pubSongId = song.id;
+      _pubSmallArtPath = null;
+      _pubFileArtUri = null;
+      _pubFetchArtUri = null;
+      _pubCoverPath = null;
+    }
     final pair = _localCarLyricPair(song);
     final combined = [pair.original, pair.translation]
         .where((part) => part.isNotEmpty)
         .join(' ')
         .trim();
-    mediaItem.add(
-      MediaItem(
-        id: song.id,
-        title: combined.isEmpty ? getTitle(song) : combined,
-        artist: combined.isEmpty
-            ? getArtist(song)
-            : '${getArtist(song)} - ${getTitle(song)}',
-        album: getAlbum(song),
-        duration: song.duration,
-      ),
+    final lines = composeCarLinesForLocalSource(
+      config: carDisplayConfigNotifier.value,
+      classic: _useClassicPublisher,
+      title: getTitle(song),
+      artist: getArtist(song),
+      album: getAlbum(song),
+      lyric: pair.original,
+      translation: pair.translation,
+      lyricsEnabled: true,
+      lyricOnPrimaryLine: true,
     );
+    final art = _localCoverFor(song);
+    _prepareLocalCover(song);
+    _publishedLyric = pair.original;
+    final item = buildServiceMediaItem(
+      id: song.id,
+      songTitle: getTitle(song),
+      artist: getArtist(song),
+      album: getAlbum(song),
+      duration: song.duration,
+      lyric: pair.original,
+      lyricInTitle: combined.isNotEmpty,
+      carLines: lines,
+      artCacheFile: art.bitmap,
+      fileArtUri: art.fileUri,
+      fetchableArtUri: art.fetchUri,
+    );
+    mediaItem.add(item);
   }
 
   void updateServiceMediaItem(

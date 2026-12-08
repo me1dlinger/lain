@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lain/base/app.dart';
+import 'package:lain/base/data/car_broadcast_settings.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/playback_journal.dart';
 import 'package:lain/base/services/cloud_queue_sync.dart';
@@ -387,6 +388,7 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
                   sourceType == .emby ||
                   sourceType == .feiniu;
               isNotStreamSource = !isStreamSource;
+              applyCarBroadcastForSource(sourceType);
               streamClient = null;
               config.activeServerId = null;
               await config.save();

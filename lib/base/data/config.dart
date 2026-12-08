@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:lain/base/app.dart';
+import 'package:lain/base/data/car_broadcast_settings.dart';
 import 'package:lain/base/data/music_server.dart';
 import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/cert_policy.dart';
@@ -151,6 +152,7 @@ class Config {
         sourceType == .emby ||
         sourceType == .feiniu;
     isNotStreamSource = !isStreamSource;
+    applyCarBroadcastForSource(sourceType);
 
     ignoreServerCert = active?.ignoresCert ?? false;
 
@@ -441,6 +443,7 @@ class Config {
         sourceType == .emby ||
         sourceType == .feiniu;
     isNotStreamSource = !isStreamSource;
+    applyCarBroadcastForSource(sourceType);
     _openClient(server, reachable);
     await save();
     return true;
@@ -461,6 +464,7 @@ class Config {
         sourceType == .emby ||
         sourceType == .feiniu;
     isNotStreamSource = !isStreamSource;
+    applyCarBroadcastForSource(sourceType);
     _openClient(server, server.currentUrl);
     await save();
     return true;
@@ -472,6 +476,7 @@ class Config {
     sourceType = .local;
     isStreamSource = false;
     isNotStreamSource = true;
+    applyCarBroadcastForSource(sourceType);
     streamClient = null;
     webdavClient = null;
     await save();
@@ -517,6 +522,7 @@ class Config {
         sourceType = .local;
         isStreamSource = false;
         isNotStreamSource = true;
+        applyCarBroadcastForSource(sourceType);
       }
     }
     await save();

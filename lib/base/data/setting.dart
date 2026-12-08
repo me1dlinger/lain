@@ -15,6 +15,7 @@ import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
 import 'package:lain/base/data/cloud_queue_setting.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
+import 'package:lain/base/data/car_broadcast_settings.dart';
 import 'package:lain/base/data/car_display.dart';
 import 'package:lain/base/data/folder_scan_settings.dart';
 import 'package:lain/base/data/home_layout.dart';
@@ -431,6 +432,12 @@ class Setting {
         ? null
         : ttmlActiveId;
     watchTtmlSettings();
+
+    // Per-source car broadcast settings. An older file has only the single
+    // carDisplay/broadcastCover/controlCenterLyrics values loaded above; those
+    // become every source's starting point just once.
+    loadCarBroadcastFromJson(json['carBroadcastBySource']);
+    applyCarBroadcastForSource(sourceType);
   }
 
   void save() {
@@ -440,6 +447,7 @@ class Setting {
     if (target == null) {
       return;
     }
+    captureCarBroadcastForSource(sourceType);
 
     target.writeAsStringSync(
       jsonEncode({
@@ -541,6 +549,7 @@ class Setting {
         'shareCardCoverSize': shareCardCoverSizeNotifier.value,
         'shareCardShowTranslation': shareCardShowTranslationNotifier.value,
         'carDisplay': carDisplayConfigNotifier.value.toJson(),
+        'carBroadcastBySource': carBroadcastToJson(),
 
         'streamQuality': streamQualityNotifier.value.name,
         'streamFormat': streamFormatNotifier.value.name,
