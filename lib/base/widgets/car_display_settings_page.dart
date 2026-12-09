@@ -214,9 +214,8 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     return switch (mode) {
       LocalCoverMode.bitmap => l10n.localCoverBitmap,
       LocalCoverMode.bitmapUri => l10n.localCoverBitmapUri,
-      LocalCoverMode.uri => l10n.localCoverUri,
-      LocalCoverMode.relay => l10n.localCoverRelay,
-      LocalCoverMode.once => l10n.localCoverOnce,
+      LocalCoverMode.bitmapRelay => l10n.localCoverRelay,
+      LocalCoverMode.bitmapSmall => l10n.localCoverSmall,
     };
   }
 

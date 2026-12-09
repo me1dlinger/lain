@@ -5648,23 +5648,17 @@ abstract class AppLocalizations {
   /// **'Bitmap + URI'**
   String get localCoverBitmapUri;
 
-  /// No description provided for @localCoverUri.
+  /// No description provided for @localCoverSmall.
   ///
   /// In en, this message translates to:
-  /// **'URI only'**
-  String get localCoverUri;
+  /// **'Small bitmap (256)'**
+  String get localCoverSmall;
 
   /// No description provided for @localCoverRelay.
   ///
   /// In en, this message translates to:
-  /// **'Relay only (sidecar)'**
+  /// **'Bitmap + relay URI'**
   String get localCoverRelay;
-
-  /// No description provided for @localCoverOnce.
-  ///
-  /// In en, this message translates to:
-  /// **'Bitmap on track start'**
-  String get localCoverOnce;
 
   /// No description provided for @broadcastCover.
   ///

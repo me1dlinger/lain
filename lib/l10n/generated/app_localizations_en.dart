@@ -2937,13 +2937,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localCoverBitmapUri => 'Bitmap + URI';
 
   @override
-  String get localCoverUri => 'URI only';
+  String get localCoverSmall => 'Small bitmap (256)';
 
   @override
-  String get localCoverRelay => 'Relay only (sidecar)';
-
-  @override
-  String get localCoverOnce => 'Bitmap on track start';
+  String get localCoverRelay => 'Bitmap + relay URI';
 
   @override
   String get broadcastCover => 'Broadcast cover';

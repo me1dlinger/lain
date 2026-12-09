@@ -51,17 +51,17 @@ void main() {
 
   test('the local cover mode is stored per source too', () {
     loadCarBroadcastFromJson({
-      'local': {'cover': true, 'localCover': 'relay'},
+      'local': {'cover': true, 'localCover': 'bitmapRelay'},
       'navidrome': {'cover': true, 'localCover': 'bitmap'},
     });
     applyCarBroadcastForSource(SourceType.local);
-    expect(localCoverModeNotifier.value, LocalCoverMode.relay);
-    localCoverModeNotifier.value = LocalCoverMode.once;
+    expect(localCoverModeNotifier.value, LocalCoverMode.bitmapRelay);
+    localCoverModeNotifier.value = LocalCoverMode.bitmapSmall;
     captureCarBroadcastForSource(SourceType.local);
 
     applyCarBroadcastForSource(SourceType.navidrome);
     expect(localCoverModeNotifier.value, LocalCoverMode.bitmap);
-    expect(carBroadcastBySource[SourceType.local]!.localCover, LocalCoverMode.once);
+    expect(carBroadcastBySource[SourceType.local]!.localCover, LocalCoverMode.bitmapSmall);
   });
 
   test('a settings file without the per-source map keeps the legacy values',

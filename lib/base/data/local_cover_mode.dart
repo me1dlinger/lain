@@ -2,27 +2,25 @@ import 'package:material_ui/material_ui.dart';
 
 /// How a local track's cover is handed to the head unit.
 ///
-/// The cover and the lyric/info broadcast share one media item. A bitmap is
-/// decoded by audio_service before the item reaches the session, so publishing
-/// one on every lyric line can block the info updates that must stay realtime;
-/// these variants let the receiver choose between an inline bitmap, a URI it
-/// fetches itself, or a bitmap only at the start of the track.
+/// Every variant keeps the adaptive bitmap in the item: that is what the phone's
+/// notification/lock-screen art needs on every lyric update, and omitting it is
+/// what made some earlier modes lose the phone cover. The variants differ only
+/// in the extra URI published for a head unit that does not use the bitmap.
 enum LocalCoverMode {
   /// The adaptive bitmap only.
   bitmap,
 
-  /// The adaptive bitmap plus the URIs below.
+  /// The adaptive bitmap plus a content:// (or file://) URI and the relay URL.
   bitmapUri,
 
-  /// No bitmap: content:// (or file://) URI only; the receiver fetches it.
-  uri,
+  /// The adaptive bitmap plus the LAN relay URL as the item's art URI. A car
+  /// app that reads artUri/icon URI can fetch the cover itself; the bitmap
+  /// keeps the phone's notification correct.
+  bitmapRelay,
 
-  /// No bitmap: the phone's LAN relay URL only. This is the sidecar shape -
-  /// cover transfer is independent of the metadata stream.
-  relay,
-
-  /// Bitmap + URI on the track's first item, then URI only on lyric updates.
-  once,
+  /// The adaptive bitmap made at 256 px only; for a unit that rejects a larger
+  /// AVRCP image.
+  bitmapSmall,
 }
 
 final localCoverModeNotifier = ValueNotifier<LocalCoverMode>(
