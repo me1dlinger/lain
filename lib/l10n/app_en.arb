@@ -1256,6 +1256,7 @@
     }
   },
   "localCoverMode": "Local cover mode",
+  "localCoverLegacyFile": "Bitmap + file URI (legacy)",
   "localCoverBitmap": "Bitmap",
   "localCoverBitmapUri": "Bitmap + URI",
   "localCoverSmall": "Small bitmap (256)",

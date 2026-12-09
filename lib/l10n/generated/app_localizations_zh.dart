@@ -2873,6 +2873,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localCoverMode => '本地封面方式';
 
   @override
+  String get localCoverLegacyFile => '位图 + 文件 URI（历史）';
+
+  @override
   String get localCoverBitmap => '位图';
 
   @override

@@ -3605,19 +3605,18 @@ class MyAudioHandler extends BaseAudioHandler {
   /// `artUri`, re-published on every lyric line change.
   bool get _useLocalSylvakruBroadcast => sourceType == .local;
 
-  /// The artwork fields a local track carries when 广播封面 is on.
+  /// The artwork fields a local track carries.
   ///
-  /// Every mode keeps the adaptive bitmap: the phone's notification needs a
-  /// bitmap on each item, and this was the part that worked. The variants add a
-  /// URI for a head unit that fetches artwork itself; URI-only modes were
-  /// removed because they lost the phone cover and made a head unit retry an
-  /// unreachable fetch on every lyric update.
+  /// The phone's notification/lock-screen bitmap is always part of the item -
+  /// the 广播封面 switch controls only the extra URI/artUri a head unit may use,
+  /// because the notification artwork is not something the switch can turn off
+  /// for the phone (the same way disabling lyric broadcast does not remove the
+  /// lyric from the notification). One historical mode (`legacyFile`) keeps the
+  /// bitmap plus the cover file's file:// URI, the shape that once showed on the
+  /// car before it was replaced by the plain upstream publish.
   ({String? bitmap, String? fileUri, String? fetchUri}) _localCoverFor(
     MyAudioMetadata song,
   ) {
-    if (!broadcastCoverNotifier.value) {
-      return (bitmap: null, fileUri: null, fetchUri: null);
-    }
     final cover = song.picture.path;
     if (cover.isEmpty || !File(cover).existsSync()) {
       return (bitmap: null, fileUri: null, fetchUri: null);
@@ -3630,8 +3629,18 @@ class MyAudioHandler extends BaseAudioHandler {
     final contentUri = _contentUriFor(small ?? cover, song);
     final relayUri = _localRelayUri(song, small ?? cover);
     final fallbackFileUri = File(cover).uri.toString();
+    final broadcastCarCover = broadcastCoverNotifier.value;
 
+    if (!broadcastCarCover) {
+      // Phone cover only; no URI the car could fetch.
+      return (bitmap: bitmap, fileUri: null, fetchUri: null);
+    }
     return switch (mode) {
+      LocalCoverMode.legacyFile => (
+        bitmap: bitmap,
+        fileUri: fallbackFileUri,
+        fetchUri: null,
+      ),
       LocalCoverMode.bitmap => (bitmap: bitmap, fileUri: null, fetchUri: null),
       LocalCoverMode.bitmapUri => (
         bitmap: bitmap,
@@ -3673,9 +3682,8 @@ class MyAudioHandler extends BaseAudioHandler {
   /// again with the new artwork. Nothing here runs for a song that is no longer
   /// playing, and a burst of lyric updates does not queue the same work twice.
   void _prepareLocalCover(MyAudioMetadata song) {
-    if (!broadcastCoverNotifier.value) {
-      return;
-    }
+    // The phone notification needs the bitmap even when car cover broadcast is
+    // off, so the preparation is not gated on the switch.
     final cover = song.picture.path;
     if (cover.isNotEmpty && File(cover).existsSync()) {
       final mode = localCoverModeNotifier.value;

@@ -7,6 +7,9 @@ import 'package:material_ui/material_ui.dart';
 /// what made some earlier modes lose the phone cover. The variants differ only
 /// in the extra URI published for a head unit that does not use the bitmap.
 enum LocalCoverMode {
+  /// The historical shape: the bitmap plus the cover file's own file:// URI.
+  legacyFile,
+
   /// The adaptive bitmap only.
   bitmap,
 

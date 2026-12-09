@@ -5636,6 +5636,12 @@ abstract class AppLocalizations {
   /// **'Local cover mode'**
   String get localCoverMode;
 
+  /// No description provided for @localCoverLegacyFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitmap + file URI (legacy)'**
+  String get localCoverLegacyFile;
+
   /// No description provided for @localCoverBitmap.
   ///
   /// In en, this message translates to:

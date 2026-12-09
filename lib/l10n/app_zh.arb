@@ -1173,6 +1173,7 @@
   "capLibraryScan": "音乐库扫描",
   "capPlaylists": "服务器歌单",
   "localCoverMode": "本地封面方式",
+  "localCoverLegacyFile": "位图 + 文件 URI（历史）",
   "localCoverBitmap": "位图",
   "localCoverBitmapUri": "位图 + URI",
   "localCoverSmall": "小位图（256）",

@@ -2931,6 +2931,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localCoverMode => 'Local cover mode';
 
   @override
+  String get localCoverLegacyFile => 'Bitmap + file URI (legacy)';
+
+  @override
   String get localCoverBitmap => 'Bitmap';
 
   @override

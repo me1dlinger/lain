@@ -212,6 +212,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
 
   String _localCoverLabel(AppLocalizations l10n, LocalCoverMode mode) {
     return switch (mode) {
+      LocalCoverMode.legacyFile => l10n.localCoverLegacyFile,
       LocalCoverMode.bitmap => l10n.localCoverBitmap,
       LocalCoverMode.bitmapUri => l10n.localCoverBitmapUri,
       LocalCoverMode.bitmapRelay => l10n.localCoverRelay,
