@@ -174,7 +174,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 40),
+      padding: const EdgeInsets.only(bottom: 120),
       itemCount: songs.length,
       itemBuilder: (context, index) => _songRow(context, songs[index]),
     );
@@ -232,7 +232,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         rows.add(_songRow(context, song, showPath: true));
       }
     }
-    return ListView(padding: const EdgeInsets.only(bottom: 56), children: rows);
+    return ListView(padding: const EdgeInsets.only(bottom: 120), children: rows);
   }
 
   Future<void> _showDuplicateCleanup(

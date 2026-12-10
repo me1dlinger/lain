@@ -218,19 +218,21 @@ class _LibraryNamingPageState extends State<LibraryNamingPage> {
               ),
             ],
           ),
-          AppleFormSection(
-            divided: false,
-            children: [
-              ListTile(
-                leading: Icon(
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: _restoreDefaults,
+                icon: Icon(
                   Icons.restart_alt_rounded,
-                  size: 30,
+                  size: 18,
                   color: iconColor.value,
                 ),
-                title: Text(l10n.restoreDefaultFormat),
-                onTap: _restoreDefaults,
+                label: Text(l10n.restoreDefaultFormat),
               ),
-            ],
+            ),
           ),
         ],
       ),

@@ -170,11 +170,17 @@ class SyncPreviewService {
       }
       final fresh = found[id]!;
       final freshModified = modifiedById[id] ?? fresh.modified;
+      // Match the scan's own threshold: the folder walk and the stored row can
+      // differ by sub-second precision, and comparing exactly made every
+      // already-synced local song look like a metadata change.
+      final modifiedChanged = freshModified != null &&
+          (old.modified == null ||
+              freshModified.difference(old.modified!).inSeconds.abs() > 1);
       final differs =
           (fresh.title != null && old.title != fresh.title) ||
           (fresh.artist != null && old.artist != fresh.artist) ||
           (fresh.album != null && old.album != fresh.album) ||
-          (freshModified != null && freshModified != old.modified);
+          modifiedChanged;
       if (differs) {
         changed++;
       } else {
