@@ -1,9 +1,12 @@
 import 'package:lain/base/app.dart';
 import 'package:audio_tags_lofty/audio_tags_lofty.dart';
+import 'package:pool/pool.dart';
+import 'package:lain/base/data/folder_scan_settings.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/stream_client.dart';
+import 'package:lain/base/services/tag_reader.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 
 class SyncPreviewItem {
@@ -106,6 +109,51 @@ class SyncPreviewService {
                 modified: entry.value,
               );
           modifiedById[entry.key] = entry.value;
+        }
+      }
+    }
+
+    if (!isStreamSource &&
+        (skipShortAudioNotifier.value || skipIncompleteTagsNotifier.value)) {
+      // The scan skips these files too; without reading their tags here the
+      // preview would offer them as "new" on every visit and Sync would drop
+      // them again. Only the not-yet-known files need a read.
+      final candidates = [
+        for (final id in found.keys)
+          if (!existing.containsKey(id)) id,
+      ];
+      if (candidates.isNotEmpty) {
+        final skipped = <String>{};
+        final pool = Pool(6);
+        await Future.wait([
+          for (final id in candidates)
+            pool.withResource(() async {
+              AudioMetadata? metadata;
+              try {
+                metadata = await readLocalAudioMetadata(id);
+              } catch (_) {
+                metadata = null;
+              }
+              bool empty(String? value) =>
+                  value == null || value.trim().isEmpty;
+              final missingTags = metadata == null ||
+                  empty(metadata.title) ||
+                  empty(metadata.artist) ||
+                  empty(metadata.album);
+              final tooShort = skipShortAudioNotifier.value &&
+                  metadata?.duration != null &&
+                  metadata!.duration!.inSeconds > 0 &&
+                  metadata.duration!.inSeconds < minAudioSecondsNotifier.value;
+              if ((skipIncompleteTagsNotifier.value && missingTags) ||
+                  tooShort) {
+                skipped.add(id);
+              }
+            }),
+        ]);
+        await pool.close();
+        for (final id in skipped) {
+          found.remove(id);
+          modifiedById.remove(id);
         }
       }
     }
