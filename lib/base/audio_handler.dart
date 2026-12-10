@@ -363,6 +363,7 @@ class MyAudioHandler extends BaseAudioHandler {
   final Set<String> _coverLoadInFlight = {};
   final Map<String, Future<void>> _smallArtWork = {};
   final Set<String> _localCoverLoading = {};
+  final Set<String> _localCoverAttempted = {};
 
 
   DateTime? _songSwitchedAt;
@@ -3667,9 +3668,16 @@ class MyAudioHandler extends BaseAudioHandler {
     if (uri == null) {
       unawaited(
         streamRelay.warmUp().then((_) {
-          if (currentSongNotifier.value?.id == song.id) {
-            refreshServiceMediaItem();
+          if (currentSongNotifier.value?.id != song.id) {
+            return;
           }
+          // Only republish when the relay really produced a URL. Republishing
+          // unconditionally made an unreachable relay loop publish -> warmUp ->
+          // publish forever, which is what froze the UI in the URI/relay modes.
+          if (streamRelay.coverUrlSync(filePath: key) == null) {
+            return;
+          }
+          refreshServiceMediaItem();
         }),
       );
     }
@@ -3704,12 +3712,24 @@ class MyAudioHandler extends BaseAudioHandler {
       }
       return;
     }
+    // A file without an embedded cover must not retry forever: every lyric
+    // update used to start another load, whose completion republished the item,
+    // which started the next load. For a file with no cover that was an
+    // endless loop and froze the UI; attempt it once per track and only
+    // republish when a cover actually appeared.
+    if (!_localCoverAttempted.add(song.id)) {
+      return;
+    }
     if (!_localCoverLoading.add(song.id)) {
       return;
     }
     unawaited(
       loadPictureSafe(song.picture, priority: true).whenComplete(() {
         _localCoverLoading.remove(song.id);
+        final loaded = song.picture.path;
+        if (loaded.isEmpty || !File(loaded).existsSync()) {
+          return;
+        }
         if (currentSongNotifier.value?.id == song.id) {
           _publishLocalSylvakruItem(song);
         }
