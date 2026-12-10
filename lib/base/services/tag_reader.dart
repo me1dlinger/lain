@@ -326,3 +326,22 @@ String? _decodeUtf16(Uint8List bytes, {bool bigEndian = false}) {
   }
   return String.fromCharCodes(units);
 }
+
+
+/// Reads a local file's embedded cover, falling back to the ID3 APIC frame when
+/// the native picture reader returns nothing (the same ID3v2.4 files the native
+/// tag reader misses also lose their cover there).
+Future<Uint8List?> readLocalPictureBytes(String path) async {
+  Uint8List? bytes;
+  try {
+    bytes = await readPictureAsync(path);
+  } catch (_) {
+    bytes = null;
+  }
+  if (bytes != null && bytes.isNotEmpty) {
+    return bytes;
+  }
+  final fallback = await Isolate.run(() => readId3Fallback(path));
+  final picture = fallback?.pictureBytes;
+  return (picture == null || picture.isEmpty) ? null : picture;
+}

@@ -12,6 +12,7 @@ import 'package:image/image.dart' as img;
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/services/tag_reader.dart';
 import 'package:lain/base/services/picture_load_scheduler.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/webdav_client.dart';
@@ -252,7 +253,7 @@ Future<void> _loadPicture(MyPicture picture) async {
     try {
       switch (sourceType) {
         case .local:
-          bytes = await readPictureAsync(picture.id);
+          bytes = await readLocalPictureBytes(picture.id);
           break;
         case .webdav:
           final tmpPath = await covertToRedirectPathIfNeed(picture.id);
