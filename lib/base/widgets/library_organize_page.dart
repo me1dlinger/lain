@@ -44,6 +44,14 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
   bool _stopRequested = false;
   bool _undoing = false;
 
+  /// Which status groups the change list shows. Skipped files start hidden;
+  /// tapping an overview card adds or removes that whole group.
+  final Set<OrganizeStatus> _visibleStatuses = {
+    OrganizeStatus.normal,
+    OrganizeStatus.conflict,
+    OrganizeStatus.blocked,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +65,18 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
   }
 
   List<MyAudioMetadata> get _songs => widget.songs ?? library.songList;
+
+  List<OrganizeItem> get _visibleItems => [
+    if (_preview != null)
+      for (final item in _preview!.items)
+        if (_visibleStatuses.contains(item.status)) item,
+  ];
+
+  /// The preview restricted to the groups currently shown; Start uses this, so
+  /// a run only touches what the page displays.
+  OrganizePreview? get _visiblePreview => _preview == null
+      ? null
+      : OrganizePreview(_visibleItems);
 
   Future<void> _generatePreview({bool keepResult = false}) async {
     setState(() {
@@ -88,7 +108,7 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
   }
 
   Future<void> _start() async {
-    final preview = _preview;
+    final preview = _visiblePreview;
     if (preview == null || _executing) {
       return;
     }
@@ -176,18 +196,19 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     assert(isLocalLibrary);
     final l10n = AppLocalizations.of(context);
     final preview = _preview;
+    final visible = _visiblePreview;
 
     return opaqueSettingsPage(
       context: context,
       title: widget.title ?? l10n.organizeFiles,
       actions: [
         if (!_loading &&
-            preview != null &&
-            preview.hasExecutable &&
+            visible != null &&
+            visible.hasExecutable &&
             _result == null)
           TextButton(
             onPressed:
-                preview.hasExecutable &&
+                visible.hasExecutable &&
                     !_executing &&
                     !(_result?.stopped ?? false)
                 ? _start
@@ -238,13 +259,13 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
       );
     }
 
-    final rows = preview.items;
+    final rows = _visibleItems;
     return ListView.builder(
       padding: const EdgeInsets.only(top: 8, bottom: 100),
       itemCount: rows.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _overview(context, l10n, preview);
+          return _overview(context, l10n, preview, rows);
         }
         if (index == rows.length + 1) {
           return _footer(context, l10n);
@@ -258,10 +279,11 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     BuildContext context,
     AppLocalizations l10n,
     OrganizePreview preview,
+    List<OrganizeItem> rows,
   ) {
     final textColor = colorManager.getSpecificTextColor();
     final directories = <String, int>{};
-    for (final item in preview.items) {
+    for (final item in rows) {
       if (item.status != OrganizeStatus.normal || item.newPath == null) {
         continue;
       }
@@ -281,34 +303,59 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      decoration: BoxDecoration(
-                        color: textColor.withAlpha(38),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            '${preview.count(status)}',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
+                    child: Builder(
+                      builder: (context) {
+                        final selected = _visibleStatuses.contains(status);
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() {
+                              if (!_visibleStatuses.add(status)) {
+                                _visibleStatuses.remove(status);
+                              }
+                            });
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              color: textColor.withAlpha(selected ? 48 : 14),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: selected
+                                    ? textColor.withAlpha(120)
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${preview.count(status)}',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: selected
+                                        ? textColor
+                                        : textColor.withAlpha(150),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _statusLabel(context, status),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: textColor.withAlpha(
+                                      selected ? 190 : 110,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _statusLabel(context, status),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textColor.withAlpha(160),
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -486,7 +533,7 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     final textColor = colorManager.getSpecificTextColor();
     final canUndo = LibraryOrganizer.instance.canUndo;
     final outcomes = <OrganizeOutcome>[
-      for (final item in _preview?.items ?? const <OrganizeItem>[])
+      for (final item in _visibleItems)
         OrganizeOutcome(
           directory: _directoryOf(item),
           kind: _outcomeOf(item),
