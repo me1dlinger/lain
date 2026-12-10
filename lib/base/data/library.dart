@@ -16,6 +16,7 @@ import 'package:lain/base/extensions/metadata_extension.dart';
 import 'package:lain/base/services/background_task_service.dart';
 import 'package:lain/base/services/file_time.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/services/tag_reader.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/lyric_index.dart';
 import 'package:lain/base/services/media_art.dart';
@@ -1084,8 +1085,14 @@ class Library {
       return null;
     }
     MyAudioMetadata? song = library.id2Song[id];
+    // A song stored before its tags could be read (or read by a build whose
+    // native tag reader missed an ID3v2.4 file) stays "incomplete" forever
+    // because the modified-time shortcut skips it. Repair those once.
+    final needsTagRepair =
+        sourceType == .local && song != null && songHasMissingTags(song);
 
-    if ((song?.modified?.difference(modified).inSeconds.abs() ?? 2) > 1) {
+    if (needsTagRepair ||
+        (song?.modified?.difference(modified).inSeconds.abs() ?? 2) > 1) {
       String readPath = path;
       Map<String, String>? headers;
       bool isWebdav = path.startsWith('http://') || path.startsWith('https://');
@@ -1102,7 +1109,9 @@ class Library {
       }
       AudioMetadata? tmp;
       try {
-        tmp = await readMetadataAsync(readPath, false, headers: headers);
+        tmp = sourceType == .local
+            ? await readLocalAudioMetadata(readPath)
+            : await readMetadataAsync(readPath, false, headers: headers);
       } catch (e) {
         logger.output("$path: $e");
       }
