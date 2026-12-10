@@ -15,6 +15,7 @@
 | F19 | 修复 Navidrome 逐字歌词译文重复/缺失 | `3898db3` | `navidrome_client.dart`、`test/navidrome_lyrics_test.dart` | 译文/罗马音从同一行 flattened 值拆分（原文由 cue 确认，随后 CJK 为译文、latin 尾为罗马音），原生行仅兜底；重复副歌不再重复 |
 | F34 | 本地扫描跳过标签不完整音频 | `a36b455` | `folder_scan_settings.dart`、`library.dart`、`setting.dart`、`local_music_page.dart`、`metadata_completion_page.dart`、`metadata_utils.dart`、l10n | 开关默认关；开启后不完整文件进 `incompleteTagSongs` 而非资料库，元数据补全仍可列出；补全后下次扫描入库；切换开关立即重扫；在线源不受影响 |
 | F36 | ID3v2.4 UTF-8 标签兜底识别 | `ba76538` | `tag_reader.dart`（新）、`library.dart`、`test/tag_reader_test.dart`（新） | 原生读取缺 title/artist/album 时解析 ID3v2.2/2.3/2.4 文本/USLT/APIC 并合并；扫描对标签不完整的旧记录强制重读；`test/music` 保持未跟踪 |
+| F39 | 体检底部留白 + 命名恢复按钮 + 同步变化统计 | `dc1f60e` | `library_health_page.dart`、`library_naming_page.dart`、`sync_preview.dart` | 体检列表底部 120 留白避免播放控件遮挡；恢复默认格式右对齐紧凑 OutlinedButton 并留间距；同步预览 modified 用 >1 秒容差与扫描一致，修复几百个假「元数据变化」 |
 | F38 | 本地内嵌封面 ID3 兜底 | `73e0164` | `tag_reader.dart`、`picture_service.dart`、`test/tag_reader_test.dart` | 原生 readPicture 为空时用 ID3 APIC/PIC 字节缓存；本地封面显示恢复正常；测试补 APIC 合成帧 |
 | F37 | 同步预览过滤扫描会跳过的文件 | `ba76538` | `sync_preview.dart` | 本地源仅对未入库候选按同一标签读取逻辑判断；开启跳过短音频/不完整标签时从新增列表移除；已入库记录不重读；两开关关闭时行为不变 |
 | F35 | 修复无封面/中继导致播放卡死 | `a36b455` | `audio_handler.dart` | 无封面文件每行歌词无限重试+重发；中继无地址时 warmUp 后无条件重发形成死循环；改为每首只尝试一次、仅在确实拿到封面/中继 URL 时重发；歌词/信息与在线源逻辑不变 |
