@@ -2958,19 +2958,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localCoverMode => 'Local cover mode';
 
   @override
-  String get localCoverLegacyFile => 'Bitmap + file URI (legacy)';
+  String get localCoverBitmap => 'Bitmap (default)';
 
   @override
-  String get localCoverBitmap => 'Bitmap';
+  String get localCoverTiny => 'Tiny 200';
 
   @override
-  String get localCoverBitmapUri => 'Bitmap + URI';
+  String get localCoverContent => 'Bitmap + content URI';
 
   @override
-  String get localCoverSmall => 'Small bitmap (256)';
+  String get localCoverRelay => 'Bitmap + LAN URL';
 
   @override
-  String get localCoverRelay => 'Bitmap + relay URI';
+  String get localCoverFull => 'Bitmap + all URIs';
+
+  @override
+  String get localCoverOriginal => 'Original';
+
+  @override
+  String get localCoverHint =>
+      'Try the default first; switch through these if the car shows no art.';
 
   @override
   String get broadcastCover => 'Broadcast cover';

@@ -2899,19 +2899,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localCoverMode => '本地封面方式';
 
   @override
-  String get localCoverLegacyFile => '位图 + 文件 URI（历史）';
+  String get localCoverBitmap => '位图（默认）';
 
   @override
-  String get localCoverBitmap => '位图';
+  String get localCoverTiny => '小图 200';
 
   @override
-  String get localCoverBitmapUri => '位图 + URI';
+  String get localCoverContent => '位图 + 内容 URI';
 
   @override
-  String get localCoverSmall => '小位图（256）';
+  String get localCoverRelay => '位图 + 局域网 URL';
 
   @override
-  String get localCoverRelay => '位图 + 中继 URI';
+  String get localCoverFull => '位图 + 全部 URI';
+
+  @override
+  String get localCoverOriginal => '原图';
+
+  @override
+  String get localCoverHint => '默认即可；车机不显示时再逐项切换测试。';
 
   @override
   String get broadcastCover => '广播封面';

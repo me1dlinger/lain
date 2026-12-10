@@ -51,17 +51,44 @@ void main() {
 
   test('the local cover mode is stored per source too', () {
     loadCarBroadcastFromJson({
-      'local': {'cover': true, 'localCover': 'bitmapRelay'},
+      'local': {'cover': true, 'localCover': 'relay'},
       'navidrome': {'cover': true, 'localCover': 'bitmap'},
     });
     applyCarBroadcastForSource(SourceType.local);
-    expect(localCoverModeNotifier.value, LocalCoverMode.bitmapRelay);
-    localCoverModeNotifier.value = LocalCoverMode.bitmapSmall;
+    expect(localCoverModeNotifier.value, LocalCoverMode.relay);
+    localCoverModeNotifier.value = LocalCoverMode.tiny;
     captureCarBroadcastForSource(SourceType.local);
 
     applyCarBroadcastForSource(SourceType.navidrome);
     expect(localCoverModeNotifier.value, LocalCoverMode.bitmap);
-    expect(carBroadcastBySource[SourceType.local]!.localCover, LocalCoverMode.bitmapSmall);
+    expect(carBroadcastBySource[SourceType.local]!.localCover, LocalCoverMode.tiny);
+  });
+
+  test('a local cover mode persisted by an older build migrates', () {
+    expect(localCoverModeFromName('legacyFile'), LocalCoverMode.full);
+    expect(localCoverModeFromName('bitmapUri'), LocalCoverMode.content);
+    expect(localCoverModeFromName('bitmapRelay'), LocalCoverMode.relay);
+    expect(localCoverModeFromName('bitmapSmall'), LocalCoverMode.tiny);
+    expect(localCoverModeFromName('bitmap'), LocalCoverMode.bitmap);
+    expect(localCoverModeFromName('tiny'), LocalCoverMode.tiny);
+    expect(localCoverModeFromName('nonsense'), LocalCoverMode.bitmap);
+    expect(localCoverModeFromName(null), LocalCoverMode.bitmap);
+  });
+
+  test('bitmap-only modes carry no URI; URI modes name their extras', () {
+    expect(localCoverBitmapSide(LocalCoverMode.bitmap), 512);
+    expect(localCoverBitmapSide(LocalCoverMode.tiny), 200);
+    expect(localCoverBitmapSide(LocalCoverMode.original), 0);
+    for (final mode in [LocalCoverMode.bitmap, LocalCoverMode.tiny, LocalCoverMode.original]) {
+      expect(localCoverWantsContentUri(mode), isFalse);
+      expect(localCoverWantsRelayUri(mode), isFalse);
+      expect(localCoverWantsFileUri(mode), isFalse);
+    }
+    expect(localCoverWantsContentUri(LocalCoverMode.content), isTrue);
+    expect(localCoverWantsRelayUri(LocalCoverMode.relay), isTrue);
+    expect(localCoverWantsContentUri(LocalCoverMode.full), isTrue);
+    expect(localCoverWantsRelayUri(LocalCoverMode.full), isTrue);
+    expect(localCoverWantsFileUri(LocalCoverMode.full), isTrue);
   });
 
   test('a settings file without the per-source map keeps the legacy values',

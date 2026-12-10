@@ -212,11 +212,12 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
 
   String _localCoverLabel(AppLocalizations l10n, LocalCoverMode mode) {
     return switch (mode) {
-      LocalCoverMode.legacyFile => l10n.localCoverLegacyFile,
       LocalCoverMode.bitmap => l10n.localCoverBitmap,
-      LocalCoverMode.bitmapUri => l10n.localCoverBitmapUri,
-      LocalCoverMode.bitmapRelay => l10n.localCoverRelay,
-      LocalCoverMode.bitmapSmall => l10n.localCoverSmall,
+      LocalCoverMode.tiny => l10n.localCoverTiny,
+      LocalCoverMode.content => l10n.localCoverContent,
+      LocalCoverMode.relay => l10n.localCoverRelay,
+      LocalCoverMode.full => l10n.localCoverFull,
+      LocalCoverMode.original => l10n.localCoverOriginal,
     };
   }
 
@@ -245,6 +246,16 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
       ),
       if (sourceType == .local && broadcastCoverNotifier.value) ...[
         appleSectionTitle(l10n.localCoverMode),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+            l10n.localCoverHint,
+            style: TextStyle(
+              fontSize: 12,
+              color: colorManager.getSpecificIconColor(),
+            ),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Wrap(

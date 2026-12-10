@@ -19,7 +19,7 @@ class CarBroadcastSettings {
     CarDisplayConfig? display,
     this.cover = true,
     this.lyrics = false,
-    this.localCover = LocalCoverMode.bitmapUri,
+    this.localCover = LocalCoverMode.bitmap,
   }) : display = display ?? defaultCarDisplayConfig();
 
   CarBroadcastSettings copy() => CarBroadcastSettings(

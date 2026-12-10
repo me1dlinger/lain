@@ -5684,35 +5684,47 @@ abstract class AppLocalizations {
   /// **'Local cover mode'**
   String get localCoverMode;
 
-  /// No description provided for @localCoverLegacyFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Bitmap + file URI (legacy)'**
-  String get localCoverLegacyFile;
-
   /// No description provided for @localCoverBitmap.
   ///
   /// In en, this message translates to:
-  /// **'Bitmap'**
+  /// **'Bitmap (default)'**
   String get localCoverBitmap;
 
-  /// No description provided for @localCoverBitmapUri.
+  /// No description provided for @localCoverTiny.
   ///
   /// In en, this message translates to:
-  /// **'Bitmap + URI'**
-  String get localCoverBitmapUri;
+  /// **'Tiny 200'**
+  String get localCoverTiny;
 
-  /// No description provided for @localCoverSmall.
+  /// No description provided for @localCoverContent.
   ///
   /// In en, this message translates to:
-  /// **'Small bitmap (256)'**
-  String get localCoverSmall;
+  /// **'Bitmap + content URI'**
+  String get localCoverContent;
 
   /// No description provided for @localCoverRelay.
   ///
   /// In en, this message translates to:
-  /// **'Bitmap + relay URI'**
+  /// **'Bitmap + LAN URL'**
   String get localCoverRelay;
+
+  /// No description provided for @localCoverFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitmap + all URIs'**
+  String get localCoverFull;
+
+  /// No description provided for @localCoverOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get localCoverOriginal;
+
+  /// No description provided for @localCoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the default first; switch through these if the car shows no art.'**
+  String get localCoverHint;
 
   /// No description provided for @broadcastCover.
   ///
