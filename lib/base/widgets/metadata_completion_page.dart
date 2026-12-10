@@ -16,26 +16,6 @@ import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-bool songHasMissingTags(MyAudioMetadata song) {
-  bool empty(String? value) => value == null || value.trim().isEmpty;
-  return empty(song.title) || empty(song.artist) || empty(song.album);
-}
-
-bool songHasMissingCover(MyAudioMetadata song) => !song.picture.isExist;
-
-bool songHasMissingLyrics(MyAudioMetadata song) =>
-    song.lyrics == null || song.lyrics!.trim().isEmpty;
-
-int countSongsMissingTags(Iterable<MyAudioMetadata> songs) {
-  var count = 0;
-  for (final song in songs) {
-    if (song.path != null && songHasMissingTags(song)) {
-      count++;
-    }
-  }
-  return count;
-}
-
 /// The local songs whose tags are incomplete, with a per-song search and a
 /// batch path that reviews every best match before writing anything.
 class MetadataCompletionPage extends StatefulWidget {
@@ -61,7 +41,8 @@ class _MetadataCompletionPageState extends State<MetadataCompletionPage> {
   /// tags are listed as well: the fill-empty / overwrite choice on the page is
   /// what decides whether they are updated, not a filter here.
   List<MyAudioMetadata> get _allSongs {
-    final source = widget.songs ?? library.songList;
+    final source = widget.songs ??
+        [...library.songList, ...library.incompleteTagSongs];
     return [
       for (final song in source)
         if (song.path != null) song,

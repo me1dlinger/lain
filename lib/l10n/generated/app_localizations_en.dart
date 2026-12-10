@@ -108,6 +108,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noBlockedFolders => 'No blocked folders';
 
   @override
+  String get skipIncompleteTags => 'Skip tracks with incomplete tags';
+
+  @override
+  String get skipIncompleteTagsHint =>
+      'Files missing a title, artist or album stay out of the library but remain available in Metadata completion';
+
+  @override
   String skipShortAudio(int seconds) {
     return 'Skip audio under $seconds seconds';
   }

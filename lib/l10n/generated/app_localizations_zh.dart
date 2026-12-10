@@ -108,6 +108,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noBlockedFolders => '没有被屏蔽的文件夹';
 
   @override
+  String get skipIncompleteTags => '跳过标签不完整的音频';
+
+  @override
+  String get skipIncompleteTagsHint => '缺少标题、艺术家或专辑的文件不进入资料库，仍可在「元数据补全」中处理';
+
+  @override
   String skipShortAudio(int seconds) {
     return '不扫描 $seconds 秒以下音频';
   }

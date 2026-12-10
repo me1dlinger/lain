@@ -16,6 +16,11 @@ final ValueNotifier<List<String>> blockedFoldersNotifier = ValueNotifier(
 /// Audio files shorter than [minAudioSecondsNotifier] can be left out of the
 /// library, which keeps notification jingles and tiny clips out of it.
 final ValueNotifier<bool> skipShortAudioNotifier = ValueNotifier(true);
+
+/// Whether a local file whose title/artist/album tags are incomplete is kept
+/// out of the library. The metadata-completion tool still lists such files:
+/// they are collected separately during a scan and leave that list once tagged.
+final ValueNotifier<bool> skipIncompleteTagsNotifier = ValueNotifier(false);
 final ValueNotifier<int> minAudioSecondsNotifier = ValueNotifier(60);
 
 /// Scan the local folders on a timer and after the app comes back to the

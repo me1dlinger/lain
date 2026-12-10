@@ -296,6 +296,18 @@ abstract class AppLocalizations {
   /// **'No blocked folders'**
   String get noBlockedFolders;
 
+  /// No description provided for @skipIncompleteTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tracks with incomplete tags'**
+  String get skipIncompleteTags;
+
+  /// No description provided for @skipIncompleteTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Files missing a title, artist or album stay out of the library but remain available in Metadata completion'**
+  String get skipIncompleteTagsHint;
+
   /// No description provided for @skipShortAudio.
   ///
   /// In en, this message translates to:

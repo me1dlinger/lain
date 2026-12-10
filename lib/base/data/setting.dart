@@ -177,6 +177,9 @@ class Setting {
     }
     skipShortAudioNotifier.value =
         json['skipShortAudio'] as bool? ?? skipShortAudioNotifier.value;
+    skipIncompleteTagsNotifier.value =
+        json['skipIncompleteTags'] as bool? ??
+        skipIncompleteTagsNotifier.value;
     minAudioSecondsNotifier.value =
         json['minAudioSeconds'] as int? ?? minAudioSecondsNotifier.value;
     autoScanNotifier.value = json['autoScan'] as bool? ?? true;
@@ -478,6 +481,7 @@ class Setting {
         'folderScanSubdirectories': folderScanSubdirectories,
         'blockedFolders': blockedFoldersNotifier.value,
         'skipShortAudio': skipShortAudioNotifier.value,
+        'skipIncompleteTags': skipIncompleteTagsNotifier.value,
         'minAudioSeconds': minAudioSecondsNotifier.value,
         'autoScan': autoScanNotifier.value,
         'autoScanIntervalMinutes': autoScanIntervalMinutesNotifier.value,

@@ -32,6 +32,8 @@
   "blockedFolders": "Blocked Folders",
   "addBlockedFolder": "Add Blocked Folder",
   "noBlockedFolders": "No blocked folders",
+  "skipIncompleteTags": "Skip tracks with incomplete tags",
+  "skipIncompleteTagsHint": "Files missing a title, artist or album stay out of the library but remain available in Metadata completion",
   "skipShortAudio": "Skip audio under {seconds} seconds",
   "@skipShortAudio": {
     "placeholders": {

@@ -439,6 +439,32 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
           onTap: _editMinDuration,
         ),
         ListTile(
+          leading: Icon(
+            Icons.text_fields_rounded,
+            size: 30,
+            color: iconColor.value,
+          ),
+          title: Text(l10n.skipIncompleteTags),
+          subtitle: Text(
+            l10n.skipIncompleteTagsHint,
+            style: TextStyle(fontSize: 11, color: iconColor.value.withAlpha(150)),
+          ),
+          trailing: SizedBox(
+            width: 50,
+            child: MySwitch(
+              valueNotifier: skipIncompleteTagsNotifier,
+              onToggleCallBack: () async {
+                setting.save();
+                // Re-scan so the change takes effect now: enabling moves
+                // incomplete files out, disabling brings them back.
+                if (isLocalLibrary && !Loader.busy) {
+                  await Loader.sync();
+                }
+              },
+            ),
+          ),
+        ),
+        ListTile(
           leading: Icon(Icons.block_rounded, size: 30, color: iconColor.value),
           title: Text(l10n.blockedFolders),
           trailing: const Icon(Icons.chevron_right_rounded),

@@ -348,3 +348,25 @@ MyAudioMetadata? getFirstSong(List<MyAudioMetadata> songList) {
   }
   return songList.first;
 }
+
+
+/// Whether [song] lacks any of the three tags the library uses to file it.
+bool songHasMissingTags(MyAudioMetadata song) {
+  bool empty(String? value) => value == null || value.trim().isEmpty;
+  return empty(song.title) || empty(song.artist) || empty(song.album);
+}
+
+bool songHasMissingCover(MyAudioMetadata song) => !song.picture.isExist;
+
+bool songHasMissingLyrics(MyAudioMetadata song) =>
+    song.lyrics == null || song.lyrics!.trim().isEmpty;
+
+int countSongsMissingTags(Iterable<MyAudioMetadata> songs) {
+  var count = 0;
+  for (final song in songs) {
+    if (song.path != null && songHasMissingTags(song)) {
+      count++;
+    }
+  }
+  return count;
+}

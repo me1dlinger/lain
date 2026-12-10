@@ -8,6 +8,7 @@ import 'package:lain/base/widgets/library_health_page.dart';
 import 'package:lain/base/widgets/library_naming_page.dart';
 import 'package:lain/base/widgets/library_organize_page.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
+import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/widgets/metadata_completion_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';

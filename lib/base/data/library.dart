@@ -24,6 +24,7 @@ import 'package:lain/base/services/picture_load_scheduler.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/webdav_client.dart';
+import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/utils/path.dart';
 import 'package:lain/base/data/folder.dart';
 import 'package:lain/layer/layers_manager.dart';
@@ -165,6 +166,11 @@ class Library {
 
   Map<String, MyAudioMetadata> id2Song = {};
   List<MyAudioMetadata> songList = [];
+
+  /// Local files left out of the library because their title/artist/album tags
+  /// are incomplete. The metadata-completion tool still lists them; a later
+  /// scan puts a completed file back into [songList].
+  final List<MyAudioMetadata> incompleteTagSongs = [];
 
   /// Offline cached mode: keep only songs whose audio is already on disk. The
   /// metadata database still holds the full server library, so leaving the mode
@@ -1165,6 +1171,9 @@ class Library {
     switch (sourceType) {
       case .local:
       case .webdav:
+        if (sourceType == .local) {
+          incompleteTagSongs.clear();
+        }
         Map<String, DateTime> pathAndModified = {};
         Map<String, DateTime> pathAndCreated = {};
 
@@ -1213,6 +1222,13 @@ class Library {
             created: created,
           );
           if (song != null) {
+            if (sourceType == .local &&
+                skipIncompleteTagsNotifier.value &&
+                songHasMissingTags(song)) {
+              // Not in the library, but visible to the metadata-completion tool.
+              incompleteTagSongs.add(song);
+              return;
+            }
             validId.add(id);
             songList.add(song);
             if (validId.length % updateCount == 0) {
