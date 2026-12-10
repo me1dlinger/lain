@@ -3548,6 +3548,42 @@ abstract class AppLocalizations {
   /// **'Not Allowed'**
   String get organizeBlocked;
 
+  /// No description provided for @organizeReasonCaseOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Case-only difference'**
+  String get organizeReasonCaseOnly;
+
+  /// No description provided for @organizeOverwriteTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite target file'**
+  String get organizeOverwriteTarget;
+
+  /// No description provided for @organizeKeepTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep target, skip this file'**
+  String get organizeKeepTarget;
+
+  /// No description provided for @organizeOverwriteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The existing target file will be deleted and replaced by this file. Undo will not restore the target. Continue?'**
+  String get organizeOverwriteConfirm;
+
+  /// No description provided for @organizeOverwriteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite all conflicts'**
+  String get organizeOverwriteAll;
+
+  /// No description provided for @organizeOverwriteAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The existing target files will be deleted and replaced. Undo will not restore them. Continue?'**
+  String get organizeOverwriteAllConfirm;
+
   /// No description provided for @organizeReasonUnchanged.
   ///
   /// In en, this message translates to:

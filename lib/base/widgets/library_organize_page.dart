@@ -362,6 +362,23 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
             ],
           ),
         ),
+        if (_result == null &&
+            rows.any(
+              (item) =>
+                  item.status == OrganizeStatus.conflict &&
+                  item.reason == 'targetExists',
+            ))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _executing ? null : _overwriteAllConflicts,
+                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                label: Text(l10n.organizeOverwriteAll),
+              ),
+            ),
+          ),
         if (directories.isNotEmpty) appleSectionTitle(l10n.directoryPreview),
         if (directories.isNotEmpty)
           AppleFormSection(
@@ -468,6 +485,7 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     final l10n = AppLocalizations.of(context);
     return switch (reason) {
       'unchanged' => l10n.organizeReasonUnchanged,
+      'caseOnly' => l10n.organizeReasonCaseOnly,
       'targetExists' || 'duplicateTarget' => l10n.organizeReasonTargetExists,
       'missingFile' => l10n.organizeReasonMissingFile,
       'missingPath' => l10n.organizeReasonMissingPath,
@@ -506,7 +524,11 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
         : _relativeToLibrary(p.dirname(item.newPath!));
     final renamed = newName.isNotEmpty && newName != oldName;
 
-    return Padding(
+    final canResolve =
+        _result == null &&
+        item.status == OrganizeStatus.conflict &&
+        item.reason == 'targetExists';
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,13 +592,126 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            _outcomeLabel(l10n, kind),
-            style: TextStyle(fontSize: 12, color: statusColor),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _outcomeLabel(l10n, kind),
+                style: TextStyle(fontSize: 12, color: statusColor),
+              ),
+              if (canResolve)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    size: 18,
+                    color: statusColor.withAlpha(180),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
+    if (!canResolve) {
+      return row;
+    }
+    return InkWell(onTap: () => _showConflictActions(item), child: row);
+  }
+
+  Future<void> _showConflictActions(OrganizeItem item) async {
+    if (_result != null || _executing) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final choice = await showAnimationDialog<String>(
+      context: context,
+      child: SizedBox(
+        width: 320,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.swap_horiz_rounded),
+                title: Text(l10n.organizeOverwriteTarget),
+                onTap: () => Navigator.pop(context, 'overwrite'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.skip_next_rounded),
+                title: Text(l10n.organizeKeepTarget),
+                onTap: () => Navigator.pop(context, 'keep'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) {
+      return;
+    }
+    if (choice == 'keep') {
+      _resolveConflict(item, overwrite: false);
+      return;
+    }
+    if (!await showConfirmDialog(context, l10n.organizeOverwriteConfirm)) {
+      return;
+    }
+    if (mounted) {
+      _resolveConflict(item, overwrite: true);
+    }
+  }
+
+  Future<void> _overwriteAllConflicts() async {
+    if (_result != null || _executing) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    if (!await showConfirmDialog(context, l10n.organizeOverwriteAllConfirm)) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final targets = [
+      for (final item in _visibleItems)
+        if (item.status == OrganizeStatus.conflict &&
+            item.reason == 'targetExists')
+          item,
+    ];
+    setState(() {
+      _preview = OrganizePreview([
+        for (final item in _preview?.items ?? const <OrganizeItem>[])
+          targets.any((target) => identical(target, item))
+              ? item.withStatus(
+                  OrganizeStatus.normal,
+                  reason: null,
+                  overwriteTarget: true,
+                )
+              : item,
+      ]);
+    });
+  }
+
+  void _resolveConflict(OrganizeItem item, {required bool overwrite}) {
+    final preview = _preview;
+    if (preview == null) {
+      return;
+    }
+    setState(() {
+      _preview = OrganizePreview([
+        for (final current in preview.items)
+          if (identical(current, item))
+            current.withStatus(
+              overwrite ? OrganizeStatus.normal : OrganizeStatus.skip,
+              reason: overwrite ? null : 'targetExists',
+              overwriteTarget: overwrite,
+            )
+          else
+            current,
+      ]);
+    });
   }
 
   Widget _footer(BuildContext context, AppLocalizations l10n) {

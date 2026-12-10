@@ -35,22 +35,37 @@ class OrganizeItem {
   /// Why the item is blocked or in conflict; a short, user-facing phrase.
   final String? reason;
 
+  /// The target file already exists and the user chose to replace it.
+  final bool overwriteTarget;
+
+  /// The only difference is letter case, and the target is the same file on a
+  /// case-insensitive volume; the move uses a temporary name.
+  final bool caseOnlyRename;
+
   const OrganizeItem({
     required this.song,
     required this.oldPath,
     required this.status,
     this.newPath,
     this.reason,
+    this.overwriteTarget = false,
+    this.caseOnlyRename = false,
   });
 
-  OrganizeItem withStatus(OrganizeStatus status, {String? reason}) =>
-      OrganizeItem(
-        song: song,
-        oldPath: oldPath,
-        newPath: newPath,
-        status: status,
-        reason: reason ?? this.reason,
-      );
+  OrganizeItem withStatus(
+    OrganizeStatus status, {
+    String? reason,
+    bool overwriteTarget = false,
+    bool caseOnlyRename = false,
+  }) => OrganizeItem(
+    song: song,
+    oldPath: oldPath,
+    newPath: newPath,
+    status: status,
+    reason: reason ?? this.reason,
+    overwriteTarget: overwriteTarget,
+    caseOnlyRename: caseOnlyRename,
+  );
 }
 
 class OrganizePreview {
@@ -321,6 +336,24 @@ class LibraryOrganizer {
         continue;
       }
       if (File(newPath).existsSync()) {
+        // A case-only path change on a case-insensitive volume is the same
+        // file: rename it through a temporary name instead of reporting a
+        // conflict. Execution re-checks after the temporary rename, so a
+        // genuinely separate target still fails safely without being replaced.
+        if (_samePathIgnoringCase(path, newPath) &&
+            _sameFileContents(path, newPath)) {
+          items.add(
+            OrganizeItem(
+              song: song,
+              oldPath: path,
+              newPath: newPath,
+              status: OrganizeStatus.normal,
+              reason: 'caseOnly',
+              caseOnlyRename: true,
+            ),
+          );
+          continue;
+        }
         items.add(
           OrganizeItem(
             song: song,
@@ -373,6 +406,22 @@ class LibraryOrganizer {
 
   bool _samePath(String a, String b) =>
       _lower(p.normalize(a)) == _lower(p.normalize(b));
+
+  bool _samePathIgnoringCase(String a, String b) =>
+      p.normalize(a).toLowerCase() == p.normalize(b).toLowerCase();
+
+  /// Whether two paths that already exist are the same underlying file: on a
+  /// case-insensitive volume the stat is identical.
+  bool _sameFileContents(String a, String b) {
+    try {
+      final first = File(a).statSync();
+      final second = File(b).statSync();
+      return first.size == second.size &&
+          first.modified == second.modified;
+    } catch (_) {
+      return false;
+    }
+  }
 
   String _lower(String value) =>
       Platform.isWindows || Platform.isMacOS ? value.toLowerCase() : value;
@@ -430,7 +479,9 @@ class LibraryOrganizer {
         final newPath = item.newPath!;
         try {
           await Directory(p.dirname(newPath)).create(recursive: true);
-          if (File(newPath).existsSync()) {
+          if (File(newPath).existsSync() &&
+              !item.caseOnlyRename &&
+              !item.overwriteTarget) {
             failed++;
             failedPaths.add(oldPath);
             onProgress?.call(i + 1, runnable.length);
@@ -444,7 +495,14 @@ class LibraryOrganizer {
           final oldCover = _coverCachePath(oldId);
           final newCover = _coverCachePath(newId);
 
-          await _moveFile(oldPath, newPath);
+          if (item.caseOnlyRename) {
+            await _moveCaseOnly(oldPath, newPath);
+          } else {
+            if (item.overwriteTarget && File(newPath).existsSync()) {
+              await File(newPath).delete();
+            }
+            await _moveFile(oldPath, newPath);
+          }
           for (final sidecar in sidecars) {
             await _moveFileIfPossible(sidecar.$1, sidecar.$2);
           }
@@ -527,6 +585,27 @@ class LibraryOrganizer {
       movedPaths: movedPaths,
       failedPaths: failedPaths,
     );
+  }
+
+  /// Renames a path whose only change is letter case. The move goes through a
+  /// temporary name; if the target still exists afterwards it is a different
+  /// file, so the source is put back and the item fails instead of overwriting.
+  Future<void> _moveCaseOnly(String from, String to) async {
+    final temp = '$from.lain_case_${DateTime.now().microsecondsSinceEpoch}';
+    await File(from).rename(temp);
+    try {
+      if (File(to).existsSync()) {
+        throw FileSystemException('target already exists', to);
+      }
+      await File(temp).rename(to);
+    } catch (_) {
+      if (File(temp).existsSync() && !File(from).existsSync()) {
+        try {
+          await File(temp).rename(from);
+        } catch (_) {}
+      }
+      rethrow;
+    }
   }
 
   Future<void> _moveFile(String from, String to) async {

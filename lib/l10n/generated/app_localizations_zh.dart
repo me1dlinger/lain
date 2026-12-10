@@ -1786,6 +1786,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get organizeBlocked => '不允许';
 
   @override
+  String get organizeReasonCaseOnly => '仅大小写不同';
+
+  @override
+  String get organizeOverwriteTarget => '覆盖目标文件';
+
+  @override
+  String get organizeKeepTarget => '保留目标文件，跳过当前文件';
+
+  @override
+  String get organizeOverwriteConfirm =>
+      '将删除已存在的目标文件，并用当前文件替换。撤销整理不会恢复目标文件，确定继续？';
+
+  @override
+  String get organizeOverwriteAll => '覆盖全部冲突';
+
+  @override
+  String get organizeOverwriteAllConfirm =>
+      '将删除这些冲突中已存在的目标文件并替换。撤销整理不会恢复目标文件，确定继续？';
+
+  @override
   String get organizeReasonUnchanged => '无需改动';
 
   @override

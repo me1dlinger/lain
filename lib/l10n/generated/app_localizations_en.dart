@@ -1822,6 +1822,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get organizeBlocked => 'Not Allowed';
 
   @override
+  String get organizeReasonCaseOnly => 'Case-only difference';
+
+  @override
+  String get organizeOverwriteTarget => 'Overwrite target file';
+
+  @override
+  String get organizeKeepTarget => 'Keep target, skip this file';
+
+  @override
+  String get organizeOverwriteConfirm =>
+      'The existing target file will be deleted and replaced by this file. Undo will not restore the target. Continue?';
+
+  @override
+  String get organizeOverwriteAll => 'Overwrite all conflicts';
+
+  @override
+  String get organizeOverwriteAllConfirm =>
+      'The existing target files will be deleted and replaced. Undo will not restore them. Continue?';
+
+  @override
   String get organizeReasonUnchanged => 'Already correct';
 
   @override
