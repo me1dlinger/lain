@@ -374,9 +374,10 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
                     color: iconColor.value,
                   ),
                   title: Text(
-                    entry.key,
-                    maxLines: 1,
+                    _relativeToLibrary(entry.key),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
                   ),
                   trailing: Text(
                     '${entry.value}',
@@ -391,6 +392,31 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
         appleSectionTitle(l10n.changeList),
       ],
     );
+  }
+
+  /// A path as the user thinks of it: relative to the library root, so the
+  /// directory preview and the change rows do not drown in
+  /// /storage/emulated/0/音乐/... noise.
+  String _relativeToLibrary(String path) {
+    if (path.isEmpty) {
+      return '';
+    }
+    var root = '';
+    for (final folder in library.folderList) {
+      final folderPath = folder.path;
+      if (folderPath.isEmpty) {
+        continue;
+      }
+      if ((path == folderPath || path.startsWith('$folderPath/')) &&
+          folderPath.length > root.length) {
+        root = folderPath;
+      }
+    }
+    if (root.isEmpty) {
+      return path;
+    }
+    final relative = p.relative(path, from: root).replaceAll('\\', '/');
+    return relative.isEmpty ? '/' : '/$relative';
   }
 
   String _statusLabel(BuildContext context, OrganizeStatus status) {
@@ -472,9 +498,16 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     final reason = _reasonLabel(context, item.reason);
     final oldName = item.oldPath.isEmpty ? '' : p.basename(item.oldPath);
     final newName = item.newPath == null ? '' : p.basename(item.newPath!);
+    final oldDir = item.oldPath.isEmpty
+        ? ''
+        : _relativeToLibrary(p.dirname(item.oldPath));
+    final newDir = item.newPath == null
+        ? ''
+        : _relativeToLibrary(p.dirname(item.newPath!));
+    final renamed = newName.isNotEmpty && newName != oldName;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -487,38 +520,59 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: statusColor,
+                  ),
+                ),
+                if (renamed)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      '→ $newName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: statusColor),
+                    ),
+                  ),
+                const SizedBox(height: 3),
+                Text(
+                  '${l10n.currentPath}  ${oldDir.isEmpty ? '/' : oldDir}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
                     color: textColor.withAlpha(150),
                   ),
                 ),
-                if (item.status == OrganizeStatus.normal ||
-                    item.status == OrganizeStatus.conflict)
+                if (newDir.isNotEmpty && kind != OrganizeOutcomeKind.skipped)
                   Text(
-                    newName,
-                    maxLines: 1,
+                    '${l10n.organizedPath}  $newDir',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 15, color: statusColor),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: statusColor.withAlpha(190),
+                    ),
+                  ),
+                if (reason.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      reason,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: statusColor.withAlpha(220),
+                      ),
+                    ),
                   ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                _outcomeLabel(l10n, kind),
-                style: TextStyle(fontSize: 12, color: statusColor),
-              ),
-              if (reason.isNotEmpty)
-                Text(
-                  reason,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: statusColor.withAlpha(200),
-                  ),
-                ),
-            ],
+          Text(
+            _outcomeLabel(l10n, kind),
+            style: TextStyle(fontSize: 12, color: statusColor),
           ),
         ],
       ),
