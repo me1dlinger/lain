@@ -626,24 +626,28 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
     final l10n = AppLocalizations.of(context);
     final choice = await showAnimationDialog<String>(
       context: context,
-      child: SizedBox(
-        width: 320,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.swap_horiz_rounded),
-                title: Text(l10n.organizeOverwriteTarget),
-                onTap: () => Navigator.pop(context, 'overwrite'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.skip_next_rounded),
-                title: Text(l10n.organizeKeepTarget),
-                onTap: () => Navigator.pop(context, 'keep'),
-              ),
-            ],
+      // The dialog child needs its own context: popping the page's context
+      // closed the organize page instead of the dialog.
+      child: Builder(
+        builder: (dialogContext) => SizedBox(
+          width: 320,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.swap_horiz_rounded),
+                  title: Text(l10n.organizeOverwriteTarget),
+                  onTap: () => Navigator.pop(dialogContext, 'overwrite'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.skip_next_rounded),
+                  title: Text(l10n.organizeKeepTarget),
+                  onTap: () => Navigator.pop(dialogContext, 'keep'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
