@@ -5,6 +5,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F44 | 本地音乐车机封面可靠性重做（位图优先多方案） | `dafb1fa` | `audio_handler.dart`、`local_cover_mode.dart`、`car_broadcast_settings.dart`、`car_display_settings_page.dart`、l10n、`test/car_broadcast_settings_test.dart` | 本地首帧前同步提取+压缩封面（`_prepareLocalCoverBeforePublish`，≤700ms）；所有本地方式都带自适应位图，默认「位图」不带 URI（AOSP 不抓 artUri、小米 HyperOS 对本地 URI 异常）；本地发布走广播 gate，歌词逐行即时（force）保持实时，位图稳定→AVRCP 句柄不变→不闪烁；item 带队列序号。旧 5 种本地封面方式改为 6 种（bitmap/tiny/content/relay/full/original），`localCoverModeFromName` 迁移旧名。手机通知栏封面（始终带位图）与在线源广播路径未改；回滚只影响本地封面方式与本地发布时序 |
 | F1 | 方向盘长按「下一首」= 收藏当前歌曲 | `cf6c40f` **已回滚（`bd3100c`）** | `lib/base/audio_handler.dart`、`lib/l10n/app_{en,zh}.arb`、`lib/l10n/generated/*` | 车机可能对一次按压上报多条 skip 命令，快速连按会被误判成长按→收藏，因此该功能已整体回滚，不再保留 |
 | F3 | 歌词平滑滚动 + 逐字扫光柔化（Enhanced LRC / TTML 的逐 token 填充在既有代码里，本次升级滚动与扫光） | `d0d7089` | `lib/base/services/lyric_scroll.dart`（新）、`lib/base/widgets/lyric_list_view.dart`、`test/lyric_scroll_test.dart`（新） | 只改滚动计划与 KaraokeText 的渐变边缘，无配置/数据结构变更 |
 | F8 | 修复 TTML 搜索后返回导航错乱 | `75e2078` | `edit_metadata.dart`、`lyric_timeline_page.dart`、`settings_list.dart`（去掉 TTML 服务小字） | 路由返回值改为 Object?，returnOnly 时回传文本、否则留在原页；回滚后回到 bool 弹栈会再次破坏导航 |
