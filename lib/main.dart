@@ -40,9 +40,16 @@ Future<void> main() async {
   // the process.
   _installErrorHandlers();
 
-  appDocsDir = await getApplicationDocumentsDirectory();
-  appSupportDir = await getApplicationSupportDirectory();
-  tmpDir = await getTemporaryDirectory();
+  // The three directory handles are independent platform-channel calls, so
+  // they are asked for together instead of one after the other.
+  final dirs = await Future.wait([
+    getApplicationDocumentsDirectory(),
+    getApplicationSupportDirectory(),
+    getTemporaryDirectory(),
+  ]);
+  appDocsDir = dirs[0];
+  appSupportDir = dirs[1];
+  tmpDir = dirs[2];
 
   if (isTV) {
     viewModeNotifier.value = .bigPicture;
@@ -67,60 +74,43 @@ Future<void> main() async {
 
   await _guarded('logger', logger.init);
 
-  if (isMobile) {
-    final screenRadius = await _guarded(
-      'screen radius',
-      CornerRadiusPlugin.init,
-      timeout: const Duration(seconds: 3),
-    );
-    if (screenRadius != null) {
-      screenTopLeftRadius = screenRadius.topLeft;
-      screenTopRightRadius = screenRadius.topRight;
-      CornerRadiusPlugin.screenRadiusStream.listen((radius) {
-        screenTopLeftRadius = radius.topLeft;
-        screenTopRightRadius = radius.topRight;
-      });
-    }
-    await _guarded(
-      'home widget group',
-      () => HomeWidget.setAppGroupId('group.com.meidlinger.lain'),
-      timeout: const Duration(seconds: 3),
-    );
-  } else {
-    if (kReleaseMode) {
-      await _guarded('single instance', SingleInstance.start);
-    }
-
-    keyboardInit();
-
-    await _guarded('window', _setupWindow, timeout: const Duration(seconds: 5));
-    await _guarded('tray', _setupTray, timeout: const Duration(seconds: 5));
-  }
+  // Everything that only has to be ready before the first frame runs at the
+  // same time: the radius/widget platform channels, the proxy, and the source
+  // + settings read. Awaiting these one by one used to leave the launch
+  // window's blank background on screen for the sum of all of them.
+  final startup = <Future<void>>[
+    if (isMobile) ...[
+      _startScreenRadius(),
+      _step(
+        'home widget group',
+        () => HomeWidget.setAppGroupId('group.com.meidlinger.lain'),
+        timeout: const Duration(seconds: 3),
+      ),
+    ] else
+      _setupDesktop(),
+    _step('system proxy', initSystemProxy, timeout: const Duration(seconds: 5)),
+    _step('loader init', Loader.init, timeout: const Duration(seconds: 15)),
+  ];
 
   _registerLicenses();
+  await Future.wait(startup);
 
-  await _guarded(
-    'system proxy',
-    initSystemProxy,
-    timeout: const Duration(seconds: 5),
-  );
-
-  await _guarded(
-    'audio service',
-    initAudioService,
-    timeout: const Duration(seconds: 10),
-  );
-
-  await _guarded(
-    'loader init',
-    Loader.init,
-    timeout: const Duration(seconds: 15),
-  );
-  await _guarded(
-    'liquid glass',
-    LiquidGlassWidgets.initialize,
-    timeout: const Duration(seconds: 5),
-  );
+  // Imported fonts, the media service and the glass shaders are independent of
+  // each other and of the source load above; starting them together hides the
+  // slowest of the three instead of paying for all three one after another.
+  await Future.wait<void>([
+    _step('fonts', Loader.loadFonts, timeout: const Duration(seconds: 5)),
+    _step(
+      'audio service',
+      initAudioService,
+      timeout: const Duration(seconds: 10),
+    ),
+    _step(
+      'liquid glass',
+      LiquidGlassWidgets.initialize,
+      timeout: const Duration(seconds: 5),
+    ),
+  ]);
   if (isTV) {
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;
@@ -319,6 +309,9 @@ Future<void> main() async {
     ),
   );
   logger.output('App start');
+  // The home page never needed the media permissions; asking after the first
+  // frame keeps the permission dialog off the launch window.
+  unawaited(Loader.requestStartupPermissions());
   await Loader.load();
   LocalScanScheduler.instance.start();
   // A failed download queue waiting for Wi-Fi continues as soon as the app is
@@ -360,7 +353,9 @@ Future<T?> _guarded<T>(
   final stopwatch = Stopwatch()..start();
   try {
     final future = step();
-    final result = timeout == null ? await future : await future.timeout(timeout);
+    final result = timeout == null
+        ? await future
+        : await future.timeout(timeout);
     _startupLog('[startup] $label ${stopwatch.elapsedMilliseconds}ms');
     return result;
   } catch (error) {
@@ -369,6 +364,41 @@ Future<T?> _guarded<T>(
     );
     return null;
   }
+}
+
+Future<void> _step(
+  String label,
+  Future<void> Function() step, {
+  Duration? timeout,
+}) async {
+  await _guarded(label, step, timeout: timeout);
+}
+
+Future<void> _startScreenRadius() async {
+  final screenRadius = await _guarded(
+    'screen radius',
+    CornerRadiusPlugin.init,
+    timeout: const Duration(seconds: 3),
+  );
+  if (screenRadius != null) {
+    screenTopLeftRadius = screenRadius.topLeft;
+    screenTopRightRadius = screenRadius.topRight;
+    CornerRadiusPlugin.screenRadiusStream.listen((radius) {
+      screenTopLeftRadius = radius.topLeft;
+      screenTopRightRadius = radius.topRight;
+    });
+  }
+}
+
+Future<void> _setupDesktop() async {
+  if (kReleaseMode) {
+    await _guarded('single instance', SingleInstance.start);
+  }
+
+  keyboardInit();
+
+  await _guarded('window', _setupWindow, timeout: const Duration(seconds: 5));
+  await _guarded('tray', _setupTray, timeout: const Duration(seconds: 5));
 }
 
 Future<void> _setupWindow() async {

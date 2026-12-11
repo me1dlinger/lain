@@ -105,6 +105,7 @@ class _ArtistsLayerState extends CollectionListState {
         subtitle: counts.join(' · '),
         cells: cells,
         starredNotifier: e.starredNotifier,
+        onStarTap: () => toggleEntityFavorite(e),
       );
     }).toList();
     // Long-pressing an avatar drops that artist's cached biography and image

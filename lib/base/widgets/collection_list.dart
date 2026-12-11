@@ -41,6 +41,7 @@ class CollectionRowInfo {
     this.subtitle,
     this.cells = const [],
     this.starredNotifier,
+    this.onStarTap,
   });
 
   /// Second line: an album's artist, an artist's album and song counts. Null or
@@ -54,6 +55,10 @@ class CollectionRowInfo {
   /// Favourite state at the right edge. Null for a layer whose source cannot
   /// star the entity as a whole.
   final ValueListenable<bool>? starredNotifier;
+
+  /// Toggles [starredNotifier] when the heart itself is tapped. Null keeps the
+  /// heart a plain indicator (the row's own tap target still opens the entity).
+  final VoidCallback? onStarTap;
 }
 
 abstract class CollectionList extends StatefulWidget {

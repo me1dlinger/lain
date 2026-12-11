@@ -18,19 +18,21 @@ import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/stream_client.dart';
 
-/// The home page's copy of the last session, for stream sources.
+/// The home page's copy of the last session.
 ///
-/// A stream source reads its library from a database inside [Loader.load],
-/// which runs after `runApp`: on a cold start the home page used to be empty
-/// until that read (and then the network refresh) finished. This store keeps a
-/// small JSON copy of the rows the home page shows and hands it to the shelves
-/// while the real load is in flight, so the first frame already has content.
-/// When the load finishes the overlay is dropped and the live notifiers draw
-/// the fresh rows; the network refresh is never awaited for this.
+/// Every source reads its library inside [Loader.load], which runs after
+/// `runApp`: on a cold start the home page used to be empty until that read
+/// (and, for a stream source, the network refresh) finished. This store keeps
+/// a small JSON copy of the rows the home page shows and hands it to the
+/// shelves while the real load is in flight, so the first frame already has
+/// content. When the load finishes the overlay is dropped and the live
+/// notifiers draw the fresh rows; the network refresh is never awaited for
+/// this.
 ///
-/// Only stream sources use it. A local/webdav library has its songs on disk and
-/// already paints right away, so touching nothing there keeps that path
-/// unchanged.
+/// A local or WebDAV library is cached too: it is read from disk just like a
+/// stream library, and its songs keep their `path`, so a row drawn from the
+/// snapshot can even start playing before the rescan finishes. Other sources
+/// have nothing to prepare at launch and keep the plain path.
 final homeSnapshot = HomeSnapshotStore();
 
 class HomeSnapshotStore {
@@ -80,8 +82,14 @@ class HomeSnapshotStore {
   /// off: a FutureBuilder shows [initialData] until the server answers.
   ServerLibraryStats? get stats => _stats == null ? null : _statsOf(_stats!);
 
+  /// Sources whose home rows are read inside [Loader.load] and therefore
+  /// benefit from being drawn from the last session first. Everything else
+  /// (e.g. FnMusic) has nothing to prepare at launch.
+  bool get _snapshotSources =>
+      isStreamSource || sourceType == .local || sourceType == .webdav;
+
   String get _fingerprint {
-    if (!isStreamSource) {
+    if (!_snapshotSources) {
       return '';
     }
     // The server's stable id, not its address: the same server is reached
@@ -93,7 +101,9 @@ class HomeSnapshotStore {
     return HomeSnapshot.fingerprintOf(
       sourceType: sourceType.name,
       serverIdentity: identity,
-      username: streamClient?.username ?? '',
+      // A local/WebDAV account is the device itself; only a stream source has
+      // a console username to keep apart.
+      username: isStreamSource ? (streamClient?.username ?? '') : '',
     );
   }
 
@@ -155,7 +165,7 @@ class HomeSnapshotStore {
   /// Called at the start of a library load. Restores the snapshot when the
   /// source changed, then lets the shelves draw it until [finishLoading].
   Future<void> beginLoading() async {
-    if (!isStreamSource) {
+    if (!_snapshotSources) {
       if (_snapshot != null || _awaitingLive) {
         _install(null);
       }
@@ -187,7 +197,7 @@ class HomeSnapshotStore {
   /// Everything is best-effort: a source that answered nothing keeps the
   /// previous file, and a write failure is logged and ignored.
   Future<void> capture() {
-    if (!isStreamSource) {
+    if (!_snapshotSources) {
       return Future<void>.value();
     }
     if (_capturing) {

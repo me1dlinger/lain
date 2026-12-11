@@ -359,9 +359,11 @@ void main() {
       sourceType = .navidrome;
       isStreamSource = true;
       config.activeServerId = 'server-1';
-      final file = snapshotFile();
-      if (file.existsSync()) {
-        file.deleteSync();
+      for (final name in ['navidrome', 'local', 'webdav']) {
+        final file = File('${support.path}/home_snapshot_$name.json');
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
       }
       // Every test starts with nothing installed.
       await homeSnapshot.restore();
@@ -419,7 +421,33 @@ void main() {
       expect(homeSnapshot.overlayActive, isFalse);
     });
 
-    test('a local library never applies a snapshot', () async {
+    test('a local library draws its own snapshot on a cold start', () async {
+      final stored = HomeSnapshot(
+        fingerprint: HomeSnapshot.fingerprintOf(
+          sourceType: 'local',
+          serverIdentity: '',
+          username: '',
+        ),
+        savedAt: DateTime.now(),
+        stats: const HomeStatsEntry(songCount: 99),
+      );
+      await File(
+        '${support.path}/home_snapshot_local.json',
+      ).writeAsString(stored.encode());
+
+      sourceType = .local;
+      isStreamSource = false;
+      config.activeServerId = null;
+      await homeSnapshot.restore();
+      expect(homeSnapshot.overlayActive, isTrue);
+      expect(homeSnapshot.stats?.songCount, 99);
+
+      homeSnapshot.finishLoading();
+      await homeSnapshot.capture();
+      expect(homeSnapshot.overlayActive, isFalse);
+    });
+
+    test('a stream snapshot never lands on the local library', () async {
       final stored = HomeSnapshot(
         fingerprint: fingerprint(),
         savedAt: DateTime.now(),

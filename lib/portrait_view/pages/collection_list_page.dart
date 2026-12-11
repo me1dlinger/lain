@@ -204,6 +204,7 @@ extension _CollectionListPage on CollectionListState {
                 ).songCount(currentSubCountList![index]),
           cells: info?.cells ?? const [],
           starredNotifier: info?.starredNotifier,
+          onStarTap: info?.onStarTap,
           onTap: () {
             currentOnTapList[index].call();
           },
@@ -288,6 +289,7 @@ class _CollectionListRow extends StatelessWidget {
     required this.subtitle,
     required this.cells,
     required this.starredNotifier,
+    required this.onStarTap,
     required this.onTap,
     required this.onLongPress,
   });
@@ -299,6 +301,7 @@ class _CollectionListRow extends StatelessWidget {
   final String? subtitle;
   final List<CollectionInfoCell> cells;
   final ValueListenable<bool>? starredNotifier;
+  final VoidCallback? onStarTap;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -368,16 +371,31 @@ class _CollectionListRow extends StatelessWidget {
               ),
             ),
             if (starredNotifier != null) ...[
-              const SizedBox(width: 8),
-              ValueListenableBuilder<bool>(
-                valueListenable: starredNotifier!,
-                builder: (context, starred, child) {
-                  return MorphFavoriteIcon(
-                    active: starred,
-                    size: 20,
-                    inactiveColor: secondaryColor,
-                  );
-                },
+              const SizedBox(width: 4),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onStarTap == null
+                    ? null
+                    : () {
+                        tryVibrateLight();
+                        onStarTap!();
+                      },
+                child: Padding(
+                  // The icon is 20px; the padding gives the heart a finger
+                  // sized target without making the row any taller than the
+                  // 56px cover already does.
+                  padding: const EdgeInsets.all(6),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: starredNotifier!,
+                    builder: (context, starred, child) {
+                      return MorphFavoriteIcon(
+                        active: starred,
+                        size: 20,
+                        inactiveColor: secondaryColor,
+                      );
+                    },
+                  ),
+                ),
               ),
             ],
           ],

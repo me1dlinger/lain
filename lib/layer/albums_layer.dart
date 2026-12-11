@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/setting.dart';
+import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/widgets/collection_list.dart';
 import 'package:lain/base/widgets/rediscovery_stats.dart';
@@ -105,6 +106,7 @@ class _AlbumsLayerState extends CollectionListState {
         subtitle: _albumArtistOf(e),
         cells: cells,
         starredNotifier: e.starredNotifier,
+        onStarTap: () => toggleEntityFavorite(e),
       );
     }).toList();
 

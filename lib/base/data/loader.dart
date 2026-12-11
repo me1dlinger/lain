@@ -42,14 +42,13 @@ class Loader {
 
   static final stateNotifier = ValueNotifier(0);
 
+  /// Loads everything the first frame needs: the source, the settings, the
+  /// colours and the home snapshot. Permissions and fonts are deliberately
+  /// left out - [requestStartupPermissions] runs after the first frame, and
+  /// [loadFonts] overlaps the audio service - so that a slow platform channel
+  /// cannot hold the launch window back.
   static Future<void> init() async {
-    if (Platform.isAndroid) {
-      // Best-effort and time limited: a permission dialog that is dismissed by
-      // the system (or an activity that is rebuilt while it is open) must not
-      // keep the app on the launch window forever.
-      await _requestPermission(Permission.storage);
-      await _requestPermission(Permission.audio);
-    } else if (Platform.isIOS) {
+    if (Platform.isIOS) {
       try {
         await BookmarkService.init();
         File keepFile = File('${appDocsDir.path}/lain.keep');
@@ -119,12 +118,6 @@ class Loader {
 
     colorManager.updateColors();
 
-    try {
-      await fontManager.loadFonts();
-    } catch (e) {
-      logger.output('[startup] font load failed: $e');
-    }
-
     // Read the last session's home page here, before runApp. It is a tiny JSON
     // file, so this costs a few milliseconds; with it the home page's first
     // frame already has rows instead of waiting for Loader.load() to read the
@@ -133,6 +126,30 @@ class Loader {
       await homeSnapshot.restore();
     } catch (e) {
       logger.output('[startup] home snapshot restore failed: $e');
+    }
+  }
+
+  /// Asks for the storage/audio permissions. Called right after the first
+  /// frame: the home page does not need them, and on a first launch the dialog
+  /// used to delay the launch window.
+  static Future<void> requestStartupPermissions() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    // Best-effort and time limited: a permission dialog that is dismissed by
+    // the system (or an activity that is rebuilt while it is open) must not
+    // keep the app on the launch window forever.
+    await _requestPermission(Permission.storage);
+    await _requestPermission(Permission.audio);
+  }
+
+  /// Loads the user's imported fonts. Started alongside the audio service so
+  /// the font registration overlaps the service start instead of preceding it.
+  static Future<void> loadFonts() async {
+    try {
+      await fontManager.loadFonts();
+    } catch (e) {
+      logger.output('[startup] font load failed: $e');
     }
   }
 

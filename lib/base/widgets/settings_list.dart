@@ -20,7 +20,6 @@ import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/data/recommendation_weights.dart';
 import 'package:lain/base/data/transition_settings.dart';
-import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
@@ -560,23 +559,6 @@ class _SettingsListState extends State<SettingsList> {
         return [
           appleSectionTitle(l10n.settingsSectionAppearance),
           themeListTile(context, l10n),
-          // The flowing backdrop needs no subtitle: the switch and the player
-          // already show what it does.
-          ListTile(
-            leading: Icon(
-              Icons.gradient_rounded,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.meshGradient),
-            trailing: SizedBox(
-              width: 50,
-              child: MySwitch(
-                valueNotifier: lyricsMeshGradientNotifier,
-                onToggleCallBack: () => setting.save(),
-              ),
-            ),
-          ),
           shareCardSettingsListTile(context, l10n),
           languageListTile(context, l10n),
           if (viewModeNotifier.value != .bigPicture)
