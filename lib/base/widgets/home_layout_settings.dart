@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/data/home_layout.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
 /// Chooses what the home page shows - the buttons at the very top and the
-/// shelves below them - and in which order. Hidden entries keep their place, so
-/// showing one again does not move it.
+/// shelves below them - and in which order, for the source that is active. Each
+/// source keeps its own arrangement, so this page edits whichever one is in
+/// use.
 class HomeLayoutSettings extends StatefulWidget {
   const HomeLayoutSettings({super.key});
 
@@ -19,6 +22,15 @@ class HomeLayoutSettings extends StatefulWidget {
 class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
   /// One visibility switch per entry, since [MySwitch] drives its own notifier.
   final _visibility = <String, ValueNotifier<bool>>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // The page edits the active source's arrangement. Applying it first shows
+    // that source's switches and order even when the source was switched from
+    // a place this page cannot observe.
+    syncHomeLayoutSource();
+  }
 
   @override
   void dispose() {
@@ -101,24 +113,35 @@ class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
     final textColor = colorManager.getSpecificTextColor();
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Row(
+      child: Column(
         children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          Expanded(
-            child: Text(
-              l10n.homeLayout,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: textColor,
+          Row(
+            children: [
+              IconButton(
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+                onPressed: () => Navigator.of(context).maybePop(),
               ),
-            ),
+              Expanded(
+                child: Text(
+                  l10n.homeLayout,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 48),
+            ],
           ),
-          const SizedBox(width: 48),
+          // Every source keeps its own arrangement, so the page says which one
+          // it is editing. One quiet line under the title.
+          Text(
+            getSourceTypeDisplayName(l10n, sourceType),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: textColor.withAlpha(140)),
+          ),
         ],
       ),
     );
@@ -156,7 +179,7 @@ class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
         final rearranged = List<T>.of(order.value);
         rearranged.insert(newIndex, rearranged.removeAt(oldIndex));
         order.value = rearranged;
-        setting.save();
+        _persist();
       },
       children: [
         for (var index = 0; index < order.value.length; index++)
@@ -230,9 +253,17 @@ class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
           updated.add(item);
         }
         hidden.value = updated;
-        setting.save();
+        _persist();
       });
       return notifier;
     });
+  }
+
+  /// Writes the page's edit into the active source's entry before saving. The
+  /// notifiers were applied for that source when the page opened, so the
+  /// capture names the right one.
+  void _persist() {
+    captureHomeLayoutForSource(sourceType);
+    setting.save();
   }
 }

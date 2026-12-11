@@ -178,48 +178,38 @@ extension _CollectionListPage on CollectionListState {
 
   Widget listView() {
     return ListView.builder(
-      itemExtent: 64,
+      // No itemExtent: a row grows with the text scale, and the albums and
+      // artists rows carry a third line the other layers do not.
       itemCount: currentPictureList.length + 1,
       itemBuilder: (context, index) {
         if (index >= currentPictureList.length) {
           return SizedBox();
         }
-        final picture = currentPictureList[index];
-        final text = currentTextList[index];
-        return Center(
-          child: ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: 20),
-
-            leading: Hero(
-              tag: heroTagAt(index),
-              transitionOnUserGestures: true,
-              child: CoverArtWidget(
-                size: 50,
-                borderRadius: 5,
-                picture: picture,
-                fallbackPicture: fallbackPictureAt(index),
-              ),
-            ),
-            title: Text(text, style: .new(overflow: .ellipsis)),
-            subtitle: currentSubtitleList != null
-                ? Text(
-                    currentSubtitleList![index],
-                    style: const TextStyle(fontSize: 12),
-                  )
-                : currentSubCountList == null
-                ? null
-                : Text(
-                    AppLocalizations.of(
-                      context,
-                    ).songCount(currentSubCountList![index]),
-                  ),
-            onTap: () {
-              currentOnTapList[index].call();
-            },
-            onLongPress: currentOnLongPressList == null
-                ? null
-                : () => currentOnLongPressList![index].call(),
-          ),
+        final info = currentRowInfoList == null
+            ? null
+            : currentRowInfoList![index];
+        return _CollectionListRow(
+          heroTag: heroTagAt(index),
+          picture: currentPictureList[index],
+          fallbackPicture: fallbackPictureAt(index),
+          title: currentTextList[index],
+          subtitle: info != null
+              ? info.subtitle
+              : currentSubtitleList != null
+              ? currentSubtitleList![index]
+              : currentSubCountList == null
+              ? null
+              : AppLocalizations.of(
+                  context,
+                ).songCount(currentSubCountList![index]),
+          cells: info?.cells ?? const [],
+          starredNotifier: info?.starredNotifier,
+          onTap: () {
+            currentOnTapList[index].call();
+          },
+          onLongPress: currentOnLongPressList == null
+              ? null
+              : () => currentOnLongPressList![index].call(),
         );
       },
     );
@@ -281,6 +271,140 @@ extension _CollectionListPage on CollectionListState {
           },
         );
       },
+    );
+  }
+}
+
+/// One row of the list view: the cover on the left, then a title, an optional
+/// subtitle and an optional information line, and the favourite mark at the
+/// right edge. The row sizes itself, so a large text scale only makes it taller
+/// instead of clipping a line.
+class _CollectionListRow extends StatelessWidget {
+  const _CollectionListRow({
+    required this.heroTag,
+    required this.picture,
+    required this.fallbackPicture,
+    required this.title,
+    required this.subtitle,
+    required this.cells,
+    required this.starredNotifier,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final String heroTag;
+  final MyPicture? picture;
+  final MyPicture? fallbackPicture;
+  final String title;
+  final String? subtitle;
+  final List<CollectionInfoCell> cells;
+  final ValueListenable<bool>? starredNotifier;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final secondaryColor = colorManager.getSpecificTextColor().withAlpha(150);
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          children: [
+            Hero(
+              tag: heroTag,
+              transitionOnUserGestures: true,
+              child: CoverArtWidget(
+                size: 56,
+                borderRadius: 6,
+                picture: picture,
+                fallbackPicture: fallbackPicture,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      height: 1.3,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: secondaryColor,
+                      ),
+                    ),
+                  ],
+                  if (cells.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    // A Wrap rather than a Row: at a large text scale the
+                    // figures move to a second line instead of overflowing.
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (final cell in cells)
+                          _infoCell(cell, secondaryColor),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (starredNotifier != null) ...[
+              const SizedBox(width: 8),
+              ValueListenableBuilder<bool>(
+                valueListenable: starredNotifier!,
+                builder: (context, starred, child) {
+                  return MorphFavoriteIcon(
+                    active: starred,
+                    size: 18,
+                    activeIcon: Icons.star_rounded,
+                    inactiveIcon: Icons.star_outline_rounded,
+                    inactiveColor: secondaryColor,
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoCell(CollectionInfoCell cell, Color color) {
+    final text = Text(
+      cell.text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 12, height: 1.2, color: color),
+    );
+    if (cell.icon == null) {
+      return text;
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ImageIcon(cell.icon, size: 13, color: color),
+        const SizedBox(width: 3),
+        text,
+      ],
     );
   }
 }

@@ -1,13 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/setting.dart';
+import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/widgets/collection_list.dart';
+import 'package:lain/base/widgets/rediscovery_stats.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/layer/layers_manager.dart';
 
 final GlobalKey<NavigatorState> albumsKey = GlobalKey();
 final albumsVisibleNotifier = ValueNotifier(true);
+
+/// The album's credited artist. The album-artist tag is preferred; a library
+/// whose files carry only a track artist still shows who made the album. Empty
+/// when neither tag exists, and the row then has no second line.
+String _albumArtistOf(Album album) {
+  if (album.songList.isEmpty) {
+    return '';
+  }
+  final song = album.songList.first;
+  final albumArtist = song.albumArtist?.trim() ?? '';
+  if (albumArtist.isNotEmpty) {
+    return albumArtist;
+  }
+  return song.artist?.trim() ?? '';
+}
 
 class AlbumsLayer extends CollectionList {
   const AlbumsLayer({super.key});
@@ -54,6 +71,43 @@ class _AlbumsLayerState extends CollectionListState {
           },
         )
         .toList();
+
+    // The information line carries the figure that explains the current order
+    // (plays, or when it was added), then the year and the size on disk, which
+    // explain themselves. A zero or missing value is left out rather than
+    // printed as a placeholder.
+    final sortKey = albumsSortKeyNotifier.value;
+    currentRowInfoList = list.map((e) {
+      final cells = <CollectionInfoCell>[];
+      if (sortKey == 2) {
+        if (e.playCount > 0) {
+          cells.add(
+            CollectionInfoCell('${e.playCount}', icon: playOutlinedImage),
+          );
+        }
+      } else if (sortKey == 1) {
+        final added = e.createdAt;
+        if (added != null) {
+          cells.add(
+            CollectionInfoCell(libraryDateText(added), icon: timerImage),
+          );
+        }
+      }
+      final year = e.maxYear;
+      if (year != null) {
+        cells.add(CollectionInfoCell('$year'));
+      }
+      final size = formatSize(e.size);
+      if (size.isNotEmpty) {
+        cells.add(CollectionInfoCell(size));
+      }
+      return CollectionRowInfo(
+        subtitle: _albumArtistOf(e),
+        cells: cells,
+        starredNotifier: e.starredNotifier,
+      );
+    }).toList();
+
     changeNotifier.value++;
   }
 
@@ -66,6 +120,7 @@ class _AlbumsLayerState extends CollectionListState {
     useLargePictureNotifier = artistAlbumManager.getUseLargePictureNotifier(
       false,
     );
+    isListViewNotifier = albumsIsListViewNotifier;
     sortKeyNotifier = albumsSortKeyNotifier;
     sortKeyOptions = () {
       final l10n = AppLocalizations.of(context);

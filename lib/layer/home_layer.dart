@@ -10,6 +10,7 @@ import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/home_layout.dart';
 import 'package:lain/base/data/library.dart';
+import 'package:lain/base/data/loader.dart';
 import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/data/playback_journal.dart';
 import 'package:lain/base/data/playlist.dart';
@@ -92,6 +93,12 @@ class HomeLayerState extends State<HomeLayer> {
   void initState() {
     super.initState();
     textController.addListener(onSearchChanged);
+    // A source switch replaces the library but not this layer, so the new
+    // source's home layout is applied here. Loader bumps its state at the start
+    // of every switch and refresh; applying is a no-op while the source is
+    // unchanged.
+    Loader.stateNotifier.addListener(syncHomeLayoutSource);
+    syncHomeLayoutSource();
   }
 
   void onSearchChanged() {
@@ -121,6 +128,7 @@ class HomeLayerState extends State<HomeLayer> {
 
   @override
   void dispose() {
+    Loader.stateNotifier.removeListener(syncHomeLayoutSource);
     searchTimer?.cancel();
     textController.dispose();
     searchChangeNotifier.dispose();
@@ -148,7 +156,8 @@ class HomeLayerState extends State<HomeLayer> {
     double extraSize = max(0, (shortestSide - 750) * 0.2);
 
     // Which blocks the home page draws, and in which order, is the user's
-    // choice (settings -> home layout), so the page follows that list.
+    // choice (settings -> home layout) and kept per source, so the page
+    // follows the active source's arrangement.
     return ListenableBuilder(
       listenable: Listenable.merge([
         homeButtonOrder,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/my_gird_delegate.dart';
@@ -15,10 +16,45 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/my_switch.dart';
+import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/portrait_view/my_search_field.dart';
 
 part '../../landscape_view/panels/collection_list_panel.dart';
 part '../../portrait_view/pages/collection_list_page.dart';
+
+/// One quiet figure in a list row's information line. [icon] marks a figure
+/// that needs a hint - plays, the date added - while a year or a size reads on
+/// its own.
+class CollectionInfoCell {
+  const CollectionInfoCell(this.text, {this.icon});
+
+  final String text;
+  final AssetImage? icon;
+}
+
+/// What a list row shows under its title, assembled by the layer so the row
+/// widget stays unaware of albums and artists. A layer that has only a title
+/// (and at most a song count) leaves [CollectionListState.currentRowInfoList]
+/// null and keeps the shorter two-line row.
+class CollectionRowInfo {
+  const CollectionRowInfo({
+    this.subtitle,
+    this.cells = const [],
+    this.starredNotifier,
+  });
+
+  /// Second line: an album's artist, an artist's album and song counts. Null or
+  /// empty leaves the line out; a row never shows a placeholder.
+  final String? subtitle;
+
+  /// Third line: the figure that explains the current order, then the year and
+  /// the size on disk. Empty leaves the line out.
+  final List<CollectionInfoCell> cells;
+
+  /// Favourite state at the right edge. Null for a layer whose source cannot
+  /// star the entity as a whole.
+  final ValueListenable<bool>? starredNotifier;
+}
 
 abstract class CollectionList extends StatefulWidget {
   const CollectionList({super.key});
@@ -50,6 +86,11 @@ abstract class CollectionListState extends State<CollectionList> {
   /// count (an artist's albums / songs / plays). Takes precedence over
   /// [currentSubCountList].
   List<String>? currentSubtitleList;
+
+  /// Facts for each row's information line in list view, built by a layer that
+  /// has more to say than a title (albums and artists). Null for the other
+  /// layers, whose rows keep the simple two-line layout.
+  List<CollectionRowInfo>? currentRowInfoList;
 
   List<Function> currentOnTapList = [];
 

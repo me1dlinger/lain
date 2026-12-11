@@ -30,6 +30,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get year => 'Year';
 
   @override
+  String get fileSize => 'File size';
+
+  @override
   String get track => 'Track';
 
   @override
@@ -78,10 +81,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get settingsMusicSource => 'Music Sources';
+  String get settingsMusicSource => 'Music Sources & Services';
 
   @override
-  String get localMusicSource => 'Local Music Source';
+  String get localMusicSource => 'Local Music';
 
   @override
   String get longPressToConfigure => 'Long press to configure';
@@ -1447,6 +1450,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comment => 'Comments';
 
   @override
+  String get commentService => 'Comment service';
+
+  @override
   String get comments => 'Comments';
 
   @override
@@ -2433,6 +2439,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsCoverMotion => 'Lyrics cover motion';
 
   @override
+  String get playerCoverMotion => 'Cover motion';
+
+  @override
   String get playerCoverStyle => 'Player cover style';
 
   @override
@@ -2808,6 +2817,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupRollback =>
       'The previous data was copied to a rollback file';
+
+  @override
+  String get settingsSectionSources => 'Sources';
+
+  @override
+  String get settingsSectionStreaming => 'Streaming';
+
+  @override
+  String get settingsSectionServices => 'Services';
+
+  @override
+  String get settingsSectionStorage => 'Storage';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsSectionLayout => 'Layout';
+
+  @override
+  String get settingsSectionDisplay => 'Display';
+
+  @override
+  String get settingsSectionPlayback => 'Playback';
+
+  @override
+  String get settingsSectionLyrics => 'Lyrics';
+
+  @override
+  String get settingsSectionOutput => 'Output & devices';
+
+  @override
+  String get settingsSectionAutoCache => 'Auto cache';
 
   @override
   String get settingsGroupGeneral => 'General';

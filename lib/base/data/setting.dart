@@ -43,6 +43,7 @@ final artistsIsAscendingNotifier = ValueNotifier(true);
 final artistsUseLargePictureNotifier = ValueNotifier(false);
 final artistsRandomizeNotifier = ValueNotifier(false);
 
+final albumsIsListViewNotifier = ValueNotifier(false);
 final albumsIsAscendingNotifier = ValueNotifier(true);
 final albumsUseLargePictureNotifier = ValueNotifier(false);
 final albumsRandomizeNotifier = ValueNotifier(false);
@@ -101,6 +102,9 @@ class Setting {
 
     artistsIsAscendingNotifier.value =
         json['artistsIsAscend'] as bool? ?? artistsIsAscendingNotifier.value;
+
+    albumsIsListViewNotifier.value =
+        json['albumsIsList'] as bool? ?? albumsIsListViewNotifier.value;
 
     artistsUseLargePictureNotifier.value =
         json['artistsUseLargePicture'] as bool? ??
@@ -353,6 +357,10 @@ class Setting {
     streamQualityNotifier.value = StreamQuality.fromName(json['streamQuality']);
     streamFormatNotifier.value = StreamFormat.fromName(json['streamFormat']);
 
+    // The layout used to be one global arrangement, and a fresh file still
+    // starts from these defaults. Read them into the notifiers first: the
+    // per-source map below inherits them for every source, so upgrading keeps
+    // the layout its owner already chose.
     homeButtonOrder.value = restoredHomeOrder(
       json['homeButtons'],
       HomeButton.values,
@@ -361,27 +369,13 @@ class Setting {
       json['homeButtonsHidden'],
       HomeButton.values,
     );
-    final restoredShelves = restoredHomeOrder(
-      json['homeShelves'],
-      HomeShelf.values,
-    );
-    // New shelves are appended by restoredHomeOrder. Continue-playing is the
-    // one that should greet an existing library at the top, not hide at the
-    // bottom after an update.
-    final storedShelves = json['homeShelves'];
-    if (storedShelves is List &&
-        !storedShelves
-            .map((item) => '$item')
-            .contains(HomeShelf.continuePlayback.name)) {
-      restoredShelves
-        ..remove(HomeShelf.continuePlayback)
-        ..insert(0, HomeShelf.continuePlayback);
-    }
-    homeShelfOrder.value = restoredShelves;
+    homeShelfOrder.value = restoredHomeShelfOrder(json['homeShelves']);
     homeShelfHidden.value = restoredHomeHidden(
       json['homeShelvesHidden'],
       HomeShelf.values,
     );
+    loadHomeLayoutsFromJson(json['homeLayouts']);
+    applyHomeLayoutForSource(sourceType);
 
     final sortTypes = json['songSortTypes'];
     if (sortTypes is Map) {
@@ -451,6 +445,9 @@ class Setting {
       return;
     }
     captureCarBroadcastForSource(sourceType);
+    // The notifiers hold the active source's layout, so a save belongs to that
+    // source: record the page's edits before the file is written.
+    captureHomeLayoutForSource(sourceType);
 
     target.writeAsStringSync(
       jsonEncode({
@@ -459,6 +456,7 @@ class Setting {
         'artistsUseLargePicture': artistsUseLargePictureNotifier.value,
         'artistsRandomize': artistsRandomizeNotifier.value,
 
+        'albumsIsList': albumsIsListViewNotifier.value,
         'albumsIsAscend': albumsIsAscendingNotifier.value,
         'albumsRandomize': albumsRandomizeNotifier.value,
         'albumsUseLargePicture': albumsUseLargePictureNotifier.value,
@@ -558,6 +556,9 @@ class Setting {
         'streamQuality': streamQualityNotifier.value.name,
         'streamFormat': streamFormatNotifier.value.name,
 
+        // The old global keys still carry the active source's arrangement, so
+        // an older build - or a backup restored into one - reads the same home
+        // page it used to. The per-source map is what this build reads.
         'homeButtons': [
           for (final button in homeButtonOrder.value) button.name,
         ],
@@ -568,6 +569,7 @@ class Setting {
         'homeShelvesHidden': [
           for (final shelf in homeShelfHidden.value) shelf.name,
         ],
+        'homeLayouts': homeLayoutsToJson(),
 
         'songSortTypes': {
           for (final entry in songSortTypes.entries)

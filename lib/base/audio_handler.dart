@@ -28,6 +28,7 @@ import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/mobile_data_notice.dart';
 import 'package:lain/base/services/my_window_listener.dart';
 import 'package:lain/base/services/personal_scrobble.dart';
+import 'package:lain/base/services/cover_palette.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/services/play_queue_logic.dart';
 import 'package:lain/base/services/stream_relay.dart';
@@ -1537,6 +1538,19 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     currentCoverArtColor = color;
+    // The player's fluid backdrop is painted from the cover's own hues, not
+    // from this one average colour: three or four fields taken from the
+    // artwork, so a different song never reuses another's backdrop. The
+    // average colour gives an instant tinted stand-in, so a switch never shows
+    // the previous song's colours while the artwork is decoded.
+    coverPaletteNotifier.value = paletteFromBaseColor(color);
+    unawaited(
+      coverPaletteFor(song.picture).then((palette) {
+        if (currentSongNotifier.value?.id == song.id) {
+          coverPaletteNotifier.value = palette;
+        }
+      }),
+    );
     updateHoverFocusColor();
     contrastColorTheme = ContrastColorGenerator.generate(currentCoverArtColor);
     if (lyricsPageThemeNotifier.value == .vivid) {

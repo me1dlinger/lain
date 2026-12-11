@@ -11,6 +11,7 @@ import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/my_switch.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
 /// Server status of a stream source (Navidrome or Emby): whether it answers
@@ -231,7 +232,12 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
 
     final stats = _stats!;
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 30),
+      // The play bar floats over this pushed page, so the last card would end
+      // up behind it; the inset adds the bar's height while a song is loaded.
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: playBarBottomInset(context, base: 30),
+      ),
       children: [
         AppleFormSection(
           divided: false,
@@ -343,7 +349,10 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
             divided: false,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                // Symmetric around the section: the title's top gap is 18, so
+                // the chips get 16 below while their own padding provides the
+                // gap above - otherwise the block read as top-heavy.
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,

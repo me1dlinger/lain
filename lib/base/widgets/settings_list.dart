@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -36,6 +37,7 @@ import 'package:lain/base/services/system_ui_service.dart';
 import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/utils/media_query.dart';
+import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/server_manager.dart';
 import 'package:lain/base/widgets/equalizer.dart';
 import 'package:lain/base/widgets/personal_scrobble_page.dart';
@@ -45,16 +47,12 @@ import 'package:lain/base/widgets/audio_quality_dashboard.dart';
 import 'package:lain/base/widgets/car_display_settings_page.dart';
 import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/widgets/ttml_server_page.dart';
-import 'package:lain/base/widgets/car_protocol_check_page.dart';
-import 'package:lain/base/widgets/debug_page.dart';
 import 'package:lain/base/widgets/backup_page.dart';
 import 'package:lain/base/services/scrobble_queue.dart';
 import 'package:lain/base/widgets/scrobble_queue_page.dart';
-import 'package:lain/base/widgets/source_health_page.dart';
 import 'package:lain/base/widgets/sync_preview_page.dart';
 import 'package:lain/base/widgets/audio_output_page.dart';
 import 'package:lain/base/widgets/cache_storage_dashboard.dart';
-import 'package:lain/base/widgets/daily_recommendation_page.dart';
 import 'package:lain/base/data/playback_effect_settings.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/cloud_queue_setting.dart';
@@ -515,24 +513,13 @@ class _SettingsListState extends State<SettingsList> {
     AppLocalizations l10n,
   ) {
     switch (category) {
+      // The library's own sources first, then what applies to a streamed
+      // source, then the optional services: a row's position tells what it
+      // affects instead of forcing every tile to explain itself.
       case SettingsCategory.musicSource:
         return [
+          appleSectionTitle(l10n.settingsSectionSources),
           serversListTile(context, l10n),
-          ListTile(
-            leading: Icon(
-              Icons.monitor_heart_outlined,
-              size: iconSize,
-              color: colorManager.getSpecificIconColor(),
-            ),
-            title: Text(l10n.sourceHealth),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SourceHealthPage()),
-              );
-            },
-          ),
           // The local library sits behind the servers so a stray tap does not
           // switch sources on the way to something else.
           localSourceListTile(context, l10n),
@@ -546,79 +533,23 @@ class _SettingsListState extends State<SettingsList> {
           // has its own second-level page.
           if (sourceType == .webdav) selectMusicFoldersListTile(context, l10n),
           syncListTile(context, l10n),
-          if (isStreamSource) scrobbleQueueListTile(context, l10n),
           if (isStreamSource) ...[
+            appleSectionTitle(l10n.settingsSectionStreaming),
             lanDirectListTile(l10n),
             streamQualityListTile(context, l10n),
             streamFormatListTile(context, l10n),
             useServerRandomListTile(l10n),
             if (sourceType == .navidrome) playbackReportListTile(l10n),
             cloudQueueListTile(context, l10n),
+            scrobbleQueueListTile(context, l10n),
           ],
           // WebDAV caches to disk too, so the cache dashboard applies to it.
-          if (isStreamSource || sourceType == .webdav)
+          if (isStreamSource || sourceType == .webdav) ...[
+            appleSectionTitle(l10n.settingsSectionStorage),
             cacheStorageStatsListTile(context, l10n),
-          if (Platform.isIOS && viewModeNotifier.value != .bigPicture)
-            premiumFeaturesListTile(context, l10n),
-        ];
-      case SettingsCategory.userInterface:
-        return [
-          homeLayoutListTile(context, l10n),
-          themeListTile(context, l10n),
-          lyricsCoverMotionListTile(l10n),
-          ListTile(
-            leading: Icon(
-              Icons.gradient_rounded,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.meshGradient),
-            subtitle: Text(l10n.meshGradientDesc),
-            trailing: SizedBox(
-              width: 50,
-              child: MySwitch(
-                valueNotifier: lyricsMeshGradientNotifier,
-                onToggleCallBack: () => setting.save(),
-              ),
-            ),
-          ),
-          shareCardSettingsListTile(context, l10n),
-          languageListTile(context, l10n),
-          if (viewModeNotifier.value != .bigPicture)
-            fontListTile(context, l10n),
-          commentSettingsListTile(context, l10n),
-          ListTile(
-            leading: Icon(
-              Icons.straighten_rounded,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.songQualityBadge),
-            trailing: SizedBox(
-              width: 50,
-              child: MySwitch(
-                valueNotifier: songQualityBadgeNotifier,
-                onToggleCallBack: () => setting.save(),
-              ),
-            ),
-          ),
-          if (Platform.isAndroid && !isTV) ...[
-            immersiveWideLayoutListTile(l10n),
-            wideSystemBarListTile(l10n, top: true),
-            wideSystemBarListTile(l10n, top: false),
           ],
-        ];
-      case SettingsCategory.playbackLyrics:
-        return [
-          equalizerListTile(context, l10n),
-          replayGainListTile(context, l10n),
-          playbackSpeedListTile(context, l10n),
-          gaplessListTile(l10n),
-          resumeOnSkipListTile(l10n),
-          trackTransitionListTile(context, l10n),
-          lyricsAlignmentListTile(context, l10n),
-          lyricsRomajiListTile(l10n),
-          lyricsAutoKaraokeListTile(l10n),
+          appleSectionTitle(l10n.settingsSectionServices),
+          commentSettingsListTile(context, l10n),
           ListTile(
             leading: Icon(
               Icons.download_for_offline_outlined,
@@ -634,6 +565,69 @@ class _SettingsListState extends State<SettingsList> {
               );
             },
           ),
+          if (Platform.isIOS && viewModeNotifier.value != .bigPicture)
+            premiumFeaturesListTile(context, l10n),
+        ];
+      case SettingsCategory.userInterface:
+        return [
+          appleSectionTitle(l10n.settingsSectionAppearance),
+          themeListTile(context, l10n),
+          // The flowing backdrop needs no subtitle: the switch and the player
+          // already show what it does.
+          ListTile(
+            leading: Icon(
+              Icons.gradient_rounded,
+              size: iconSize,
+              color: iconColor.value,
+            ),
+            title: Text(l10n.meshGradient),
+            trailing: SizedBox(
+              width: 50,
+              child: MySwitch(
+                valueNotifier: lyricsMeshGradientNotifier,
+                onToggleCallBack: () => setting.save(),
+              ),
+            ),
+          ),
+          shareCardSettingsListTile(context, l10n),
+          languageListTile(context, l10n),
+          if (viewModeNotifier.value != .bigPicture) fontListTile(context, l10n),
+          appleSectionTitle(l10n.settingsSectionLayout),
+          homeLayoutListTile(context, l10n),
+          if (Platform.isAndroid && !isTV) ...[
+            immersiveWideLayoutListTile(l10n),
+            wideSystemBarListTile(l10n, top: true),
+            wideSystemBarListTile(l10n, top: false),
+          ],
+          appleSectionTitle(l10n.settingsSectionDisplay),
+          ListTile(
+            leading: Icon(
+              Icons.straighten_rounded,
+              size: iconSize,
+              color: iconColor.value,
+            ),
+            title: Text(l10n.songQualityBadge),
+            trailing: SizedBox(
+              width: 50,
+              child: MySwitch(
+                valueNotifier: songQualityBadgeNotifier,
+                onToggleCallBack: () => setting.save(),
+              ),
+            ),
+          ),
+        ];
+      case SettingsCategory.playbackLyrics:
+        return [
+          appleSectionTitle(l10n.settingsSectionPlayback),
+          equalizerListTile(context, l10n),
+          replayGainListTile(context, l10n),
+          playbackSpeedListTile(context, l10n),
+          gaplessListTile(l10n),
+          resumeOnSkipListTile(l10n),
+          appleSectionTitle(l10n.settingsSectionLyrics),
+          lyricsRomajiListTile(l10n),
+          lyricsAutoKaraokeListTile(l10n),
+          appleSectionTitle(l10n.settingsSectionOutput),
           ListTile(
             leading: Icon(
               Icons.speaker_rounded,
@@ -651,7 +645,6 @@ class _SettingsListState extends State<SettingsList> {
           ),
           if (isMobile && !isTV) vibrationListTile(l10n),
           if (isMobile) sleepTimerListTile(context, l10n, iconSize: iconSize),
-          commentSettingsListTile(context, l10n),
         ];
       case SettingsCategory.notifications:
         return [
@@ -667,6 +660,7 @@ class _SettingsListState extends State<SettingsList> {
         ];
       case SettingsCategory.cacheDownloads:
         return [
+          appleSectionTitle(l10n.settingsSectionAutoCache),
           autoCacheListTile(
             l10n.autoCacheSongs,
             Icons.music_note_rounded,
@@ -691,11 +685,12 @@ class _SettingsListState extends State<SettingsList> {
               autoCacheArtistsNotifier,
             ),
           ],
+          if (isStreamSource) downloadQualityListTile(context, l10n),
+          downloadMobileDataListTile(l10n),
+          appleSectionTitle(l10n.settingsSectionStorage),
           songCacheListTile(context, l10n),
           cacheGroupListTile(context, l10n),
           downloadsListTile(context, l10n),
-          if (isStreamSource) downloadQualityListTile(context, l10n),
-          downloadMobileDataListTile(l10n),
           cacheDirListTile(context, l10n),
           downloadDirListTile(context, l10n),
           cacheLimitListTile(context, l10n),
@@ -703,24 +698,9 @@ class _SettingsListState extends State<SettingsList> {
       case SettingsCategory.listeningReport:
         return [listeningReportListTile(context, l10n)];
       case SettingsCategory.recommendations:
-        return [
-          skipAwareRecommendationsListTile(l10n),
-          ListTile(
-            leading: Icon(
-              Icons.auto_awesome_motion_rounded,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.dailyMix),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              pushSettingsPage<void>(
-                context,
-                settingsPageRoute<void>(() => const DailyRecommendationPage()),
-              );
-            },
-          ),
-        ];
+        // The daily mix itself opens from the home page; only its behaviour is
+        // configured here.
+        return [skipAwareRecommendationsListTile(l10n)];
       case SettingsCategory.dataBackup:
         return [
           ListTile(
@@ -749,35 +729,6 @@ class _SettingsListState extends State<SettingsList> {
             title: Text(l10n.feedback),
             onTap: () {
               launchUrl(Uri.parse('https://github.com/me1dlinger/lain/issues'));
-            },
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.car_repair_rounded,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.carProtocolCheck),
-            subtitle: Text(l10n.carProtocolCheckDesc),
-            onTap: () {
-              pushSettingsPage<void>(
-                context,
-                settingsPageRoute<void>(() => const CarProtocolCheckPage()),
-              );
-            },
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.bug_report_outlined,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.debug),
-            onTap: () {
-              pushSettingsPage<void>(
-                context,
-                settingsPageRoute<void>(() => const DebugPage()),
-              );
             },
           ),
           viewLogListTile(context, l10n),
@@ -838,7 +789,7 @@ class _SettingsListState extends State<SettingsList> {
             size: iconSize,
             color: iconColor.value,
           ),
-          title: Text(l10n.comment),
+          title: Text(l10n.commentService),
           subtitle: Text(status),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () {
@@ -2426,68 +2377,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  String _transitionLabel(AppLocalizations l10n, TrackTransitionMode mode) {
-    return switch (mode) {
-      TrackTransitionMode.off => l10n.transitionOff,
-      TrackTransitionMode.fixed => l10n.transitionFixed,
-      TrackTransitionMode.adaptive => l10n.transitionAdaptive,
-    };
-  }
-
-  Widget resumeOnSkipListTile(AppLocalizations l10n) {
-    return ListTile(
-      leading: Icon(
-        Icons.play_circle_outline_rounded,
-        size: iconSize,
-        color: iconColor.value,
-      ),
-      title: Text(l10n.resumeOnSkip),
-      subtitle: Text(
-        l10n.resumeOnSkipDescription,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: SizedBox(
-        width: 50,
-        child: MySwitch(
-          valueNotifier: resumeOnSkipNotifier,
-          onToggleCallBack: () => setting.save(),
-        ),
-      ),
-    );
-  }
-
-  Widget trackTransitionListTile(BuildContext context, AppLocalizations l10n) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        trackTransitionModeNotifier,
-        trackTransitionSecondsNotifier,
-      ]),
-      builder: (context, child) {
-        final mode = trackTransitionModeNotifier.value;
-        final seconds = trackTransitionSecondsNotifier.value;
-        return ListTile(
-          leading: Icon(
-            Icons.compare_arrows_rounded,
-            size: iconSize,
-            color: iconColor.value,
-          ),
-          title: Text(l10n.trackTransition),
-          trailing: Text(
-            mode == TrackTransitionMode.off
-                ? '${_transitionLabel(l10n, mode)}  '
-                : '${_transitionLabel(l10n, mode)} · ${seconds}s  ',
-            style: TextStyle(
-              fontSize: 13,
-              color: colorManager.getSpecificTextColor().withAlpha(170),
-            ),
-          ),
-          onTap: () => showTrackTransitionDialog(context),
-        );
-      },
-    );
-  }
-
   Widget carDisplayListTile(BuildContext context, AppLocalizations l10n) {
     return ListTile(
       leading: Icon(
@@ -2565,43 +2454,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  Widget lyricsCoverMotionListTile(AppLocalizations l10n) {
-    return ListTile(
-      leading: Icon(
-        Icons.animation_rounded,
-        size: iconSize,
-        color: iconColor.value,
-      ),
-      title: Text(l10n.lyricsCoverMotion),
-      trailing: SizedBox(
-        width: 50,
-        child: MySwitch(
-          valueNotifier: lyricsCoverMotionNotifier,
-          onToggleCallBack: () => setting.save(),
-        ),
-      ),
-    );
-  }
-
-  Widget lyricsAlignmentListTile(BuildContext context, AppLocalizations l10n) {
-    return ValueListenableBuilder(
-      valueListenable: lyricsTextAlignNotifier,
-      builder: (context, align, child) {
-        return ListTile(
-          leading: Icon(
-            Icons.format_align_left_rounded,
-            size: iconSize,
-            color: iconColor.value,
-          ),
-          title: Text(l10n.lyricsAlignment),
-          subtitle: Text(lyricsAlignLabel(l10n, align)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => showLyricsAlignmentDialog(context, l10n),
-        );
-      },
-    );
-  }
-
   Widget lyricsAutoKaraokeListTile(AppLocalizations l10n) {
     return ListTile(
       leading: Icon(
@@ -2631,7 +2483,6 @@ class _SettingsListState extends State<SettingsList> {
         color: iconColor.value,
       ),
       title: Text(l10n.lyricsRomaji),
-      subtitle: Text(l10n.lyricsRomajiDescription),
       trailing: SizedBox(
         width: 50,
         child: MySwitch(
@@ -2926,73 +2777,148 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
+
+  Widget resumeOnSkipListTile(AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(
+        Icons.play_circle_outline_rounded,
+        size: iconSize,
+        color: iconColor.value,
+      ),
+      title: Text(l10n.resumeOnSkip),
+      trailing: SizedBox(
+        width: 50,
+        child: MySwitch(
+          valueNotifier: resumeOnSkipNotifier,
+          onToggleCallBack: () => setting.save(),
+        ),
+      ),
+    );
+  }
+
   Widget viewLogListTile(BuildContext context, AppLocalizations l10n) {
     return ListTile(
       leading: ImageIcon(exportLogImage, size: iconSize),
 
       title: Text(l10n.viewLog),
-      onTap: () async {
-        showAnimationDialog(
-          context: context,
-          child: Builder(
-            builder: (context) {
-              return ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.heightOf(context) * 0.75,
-                  maxWidth: isTooNarrow(context) ? 300 : 400,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(16),
-                          child: SelectableText(logger.logContent),
-                        ),
-                      ),
-                      SizedBox(height: 20),
-                      if (isMobile)
-                        ValueListenableBuilder(
-                          valueListenable: buttonColor.valueNotifier,
-                          builder: (context, value, child) {
-                            return ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: buttonColor.value,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                padding: EdgeInsets.all(10),
-                              ),
-                              onPressed: () async {
-                                String? result;
-                                if (Platform.isAndroid) {
-                                  result = await FilePicker.getDirectoryPath();
-                                  if (result == null) {
-                                    return;
-                                  }
-                                  logger.export2Directory(result);
-                                  if (context.mounted) {
-                                    showCenterMessage('Export to $result');
-                                  }
-                                } else {
-                                  result = '${appDocsDir.path}/logs';
-                                  logger.export2Directory(result);
-                                  showCenterMessage('Export to Lain/logs');
-                                }
-                              },
-                              child: Text(l10n.exportLog),
-                            );
-                          },
-                        ),
-                    ],
+      onTap: () {
+        showAnimationDialog<void>(context: context, child: const _LogDialog());
+      },
+    );
+  }
+}
+
+
+/// The log viewer: a wide sheet that opens on the newest line.
+///
+/// The log is written newest-last, so opening at the top meant scrolling to the
+/// end by hand every time. A bounded-height dialog with a controller that is
+/// jumped to the bottom after the first frame opens where a reader wants to be.
+class _LogDialog extends StatefulWidget {
+  const _LogDialog();
+
+  @override
+  State<_LogDialog> createState() => _LogDialogState();
+}
+
+class _LogDialogState extends State<_LogDialog> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToNewest());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _jumpToNewest() {
+    if (!_scroll.hasClients) {
+      return;
+    }
+    _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  }
+
+  Future<void> _export() async {
+    String? result;
+    if (Platform.isAndroid) {
+      result = await FilePicker.getDirectoryPath();
+      if (result == null) {
+        return;
+      }
+      logger.export2Directory(result);
+      if (mounted) {
+        showCenterMessage('Export to $result');
+      }
+    } else {
+      result = '${appDocsDir.path}/logs';
+      logger.export2Directory(result);
+      showCenterMessage('Export to Lain/logs');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textColor = colorManager.getSpecificTextColor();
+    final size = MediaQuery.sizeOf(context);
+    // The log lines are long; a 300-wide column forced a horizontal scroll for
+    // every line. Use nearly the whole window on a phone and a readable column
+    // on a wide one.
+    final width = isTooNarrow(context)
+        ? size.width - 24
+        : math.min(760.0, size.width * 0.8);
+
+    return SizedBox(
+      width: width,
+      height: size.height * 0.82,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.viewLog,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              );
-            },
+                if (isMobile)
+                  IconButton(
+                    tooltip: l10n.exportLog,
+                    icon: const Icon(Icons.ios_share_rounded, size: 20),
+                    onPressed: _export,
+                  ),
+                IconButton(
+                  icon: Icon(Icons.close_rounded, size: 20, color: textColor),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
           ),
-        );
-      },
+          Expanded(
+            child: Scrollbar(
+              controller: _scroll,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: SelectableText(
+                  logger.logContent,
+                  style: const TextStyle(fontSize: 12, height: 1.35),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

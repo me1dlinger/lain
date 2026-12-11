@@ -445,10 +445,6 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
             color: iconColor.value,
           ),
           title: Text(l10n.skipIncompleteTags),
-          subtitle: Text(
-            l10n.skipIncompleteTagsHint,
-            style: TextStyle(fontSize: 11, color: iconColor.value.withAlpha(150)),
-          ),
           trailing: SizedBox(
             width: 50,
             child: MySwitch(

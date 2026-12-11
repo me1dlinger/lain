@@ -12,8 +12,11 @@ import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/services/scrobble_queue.dart';
+import 'package:lain/base/services/source_health.dart';
 import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/apple_form.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/custom_text_field.dart';
 import 'package:lain/base/widgets/server_status_page.dart';
@@ -30,7 +33,22 @@ class ServerListPage extends StatefulWidget {
 }
 
 class _ServerListPageState extends State<ServerListPage> {
+  static const _green = Color(0xFF34C759);
+  static const _red = Color(0xFFFF3B30);
+
   bool busy = false;
+  bool refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The rows show the last persisted probe result. Reading it is cheap;
+    // probing every source on open would wake a NAS the user only glanced at.
+    sourceHealth.ensureLoaded();
+    // The pending-report count belongs to a row as well, and it changes on its
+    // own (a retry may deliver or add a report), so the queue is read too.
+    scrobbleQueue.ensureLoaded();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +64,10 @@ class _ServerListPageState extends State<ServerListPage> {
         panelColor.valueNotifier,
         pageBackgroundColor.valueNotifier,
         offlineModeNotifier,
+        // A row carries the last probe of its source and its pending reports,
+        // so both have to redraw the list when they change.
+        sourceHealth.entries,
+        scrobbleQueue.events,
       ]),
       builder: (context, child) {
         return Scaffold(
@@ -64,6 +86,9 @@ class _ServerListPageState extends State<ServerListPage> {
                         ),
                         onPressed: () => Navigator.of(context).maybePop(),
                       ),
+                      // Two actions on the right, so the title needs the same
+                      // gap on the left to stay centred.
+                      const SizedBox(width: 48),
                       Expanded(
                         child: Text(
                           l10n.servers,
@@ -74,6 +99,16 @@ class _ServerListPageState extends State<ServerListPage> {
                             color: textColor,
                           ),
                         ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.refresh,
+                        icon: Icon(
+                          Icons.refresh_rounded,
+                          color: refreshing
+                              ? textColor.withAlpha(90)
+                              : textColor,
+                        ),
+                        onPressed: refreshing ? null : _refreshHealth,
                       ),
                       IconButton(
                         tooltip: l10n.addServer,
@@ -87,10 +122,17 @@ class _ServerListPageState extends State<ServerListPage> {
                     ],
                   ),
                 ),
-                if (busy) const LinearProgressIndicator(),
+                if (busy || refreshing) const LinearProgressIndicator(),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    // The pushed page sits above the root layers, so the
+                    // floating play bar can cover the last row.
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      4,
+                      12,
+                      playBarBottomInset(context, base: 24),
+                    ),
                     children: [
                       for (final server in config.servers)
                         _serverRow(l10n, server, textColor),
@@ -129,6 +171,15 @@ class _ServerListPageState extends State<ServerListPage> {
         : null;
     final address = liveAddress ?? server.currentUrl;
     final usingLan = server.hasLan && address == server.lanUrl.trim();
+    // Health is this app's own last measurement, not an assumption: a source
+    // that was never probed has no entry and therefore no state label.
+    final matched = sourceHealth.entries.value.where(
+      (item) => item.serverId == server.id,
+    );
+    final health = matched.isEmpty ? null : matched.first;
+    final pending = scrobbleQueue.events.value
+        .where((event) => event.serverId == server.id)
+        .length;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -138,17 +189,28 @@ class _ServerListPageState extends State<ServerListPage> {
         height: 30,
       ),
       title: Text(server.name, style: TextStyle(color: textColor)),
-      subtitle: Text(
-        [
-          getSourceTypeDisplayName(l10n, server.type),
-          if (active && address.isNotEmpty)
-            '${usingLan ? l10n.lanAddress : l10n.publicAddress}: $address'
-          else if (address.isNotEmpty)
-            address,
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            [
+              getSourceTypeDisplayName(l10n, server.type),
+              if (active && address.isNotEmpty)
+                '${usingLan ? l10n.lanAddress : l10n.publicAddress}: $address'
+              else if (address.isNotEmpty)
+                address,
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
+          ),
+          if (health != null || pending > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: _healthLine(l10n, textColor, health, pending),
+            ),
+        ],
       ),
       trailing: active
           ? Text(
@@ -173,6 +235,76 @@ class _ServerListPageState extends State<ServerListPage> {
           ? () => showCenterMessage(l10n.offlineModeBlocked)
           : () => _menu(server),
     );
+  }
+
+  /// The last probe as one compact line: its state, then the values a probe
+  /// actually produced. The state keeps its colour; latency and queued reports
+  /// stay secondary so they do not compete with the server's name.
+  Widget _healthLine(
+    AppLocalizations l10n,
+    Color textColor,
+    SourceHealth? health,
+    int pending,
+  ) {
+    final ok = health?.ok ?? false;
+    final statusColor = ok ? _green : _red;
+    final latencyMs = health?.latencyMs;
+    final details = <String>[
+      if (latencyMs != null) l10n.latencyValue(latencyMs),
+      if (pending > 0) '${l10n.sourcePendingReports}: $pending',
+    ];
+    final secondary = TextStyle(fontSize: 11, color: textColor.withAlpha(140));
+
+    return Row(
+      children: [
+        if (health != null) ...[
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: statusColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            ok ? l10n.sourceHealthy : l10n.sourceUnreachable,
+            style: TextStyle(fontSize: 11, color: statusColor),
+          ),
+        ],
+        if (details.isNotEmpty) ...[
+          if (health != null) Text(' · ', style: secondary),
+          Flexible(
+            child: Text(
+              details.join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: secondary,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Probes every configured source again. A probe can take seconds per
+  /// source, so the button is disabled while the round runs and the progress
+  /// bar stays up until all answers are in.
+  Future<void> _refreshHealth() async {
+    // A tap can land before the disabled state has been painted; a second
+    // round must not clear the progress bar of the first.
+    if (refreshing) {
+      return;
+    }
+    setState(() => refreshing = true);
+    try {
+      await sourceHealth.ensureLoaded();
+      await sourceHealth.sampleAll();
+    } finally {
+      if (mounted) {
+        setState(() => refreshing = false);
+      }
+    }
   }
 
   Future<void> _menu(MusicServer server) async {

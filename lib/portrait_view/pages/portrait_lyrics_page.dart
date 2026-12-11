@@ -770,6 +770,21 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                         trailing: chevron,
                         onTap: () => showPlayerCoverStyleDialog(sheetContext),
                       ),
+                      // Cover motion only applies to the square cover; the
+                      // vinyl style already turns on its own motion.
+                      if (playerCoverStyleNotifier.value ==
+                          PlayerCoverStyle.square)
+                        ActionMenuTile(
+                          icon: Icons.animation_rounded,
+                          label: l10n.playerCoverMotion,
+                          trailing: SizedBox(
+                            width: 50,
+                            child: MySwitch(
+                              valueNotifier: lyricsCoverMotionNotifier,
+                              onToggleCallBack: () => setting.save(),
+                            ),
+                          ),
+                        ),
                       ActionMenuTile(
                         icon: Icons.directions_car_rounded,
                         label: l10n.drivingMode,

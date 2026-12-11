@@ -30,6 +30,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get year => '年份';
 
   @override
+  String get fileSize => '文件大小';
+
+  @override
   String get track => '音轨编号';
 
   @override
@@ -78,10 +81,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings => '设置';
 
   @override
-  String get settingsMusicSource => '音乐源';
+  String get settingsMusicSource => '音乐源和服务';
 
   @override
-  String get localMusicSource => '本地音乐源';
+  String get localMusicSource => '本地音乐';
 
   @override
   String get longPressToConfigure => '长按进入配置';
@@ -1420,6 +1423,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get comment => '评论';
 
   @override
+  String get commentService => '评论服务';
+
+  @override
   String get comments => '评论';
 
   @override
@@ -2385,6 +2391,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsCoverMotion => '歌词页封面动效';
 
   @override
+  String get playerCoverMotion => '封面动效';
+
+  @override
   String get playerCoverStyle => '播放器封面样式';
 
   @override
@@ -2753,6 +2762,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupRollback => '恢复前的数据已另存为回滚文件';
+
+  @override
+  String get settingsSectionSources => '音源';
+
+  @override
+  String get settingsSectionStreaming => '流式播放';
+
+  @override
+  String get settingsSectionServices => '服务';
+
+  @override
+  String get settingsSectionStorage => '存储';
+
+  @override
+  String get settingsSectionAppearance => '外观';
+
+  @override
+  String get settingsSectionLayout => '布局';
+
+  @override
+  String get settingsSectionDisplay => '显示';
+
+  @override
+  String get settingsSectionPlayback => '播放';
+
+  @override
+  String get settingsSectionLyrics => '歌词';
+
+  @override
+  String get settingsSectionOutput => '输出与设备';
+
+  @override
+  String get settingsSectionAutoCache => '自动缓存';
 
   @override
   String get settingsGroupGeneral => '通用';

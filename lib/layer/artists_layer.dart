@@ -11,6 +11,30 @@ import 'package:lain/base/asset_images.dart';
 final GlobalKey<NavigatorState> artistsKey = GlobalKey();
 final artistsVisibleNotifier = ValueNotifier(true);
 
+/// The years the artist's songs cover, "2016–2024", or the single year when
+/// only one is known. Null when no track carries a year, so the row simply
+/// leaves that figure out.
+String? _yearSpanOf(Artist artist) {
+  int? oldest;
+  int? newest;
+  for (final song in artist.songList) {
+    final year = song.year;
+    if (year == null) {
+      continue;
+    }
+    if (oldest == null || year < oldest) {
+      oldest = year;
+    }
+    if (newest == null || year > newest) {
+      newest = year;
+    }
+  }
+  if (oldest == null) {
+    return null;
+  }
+  return oldest == newest ? '$oldest' : '$oldest–$newest';
+}
+
 class ArtistsLayer extends CollectionList {
   const ArtistsLayer({super.key});
 
@@ -58,10 +82,34 @@ class _ArtistsLayerState extends CollectionListState {
           },
         )
         .toList();
+    // Second line: the artist's albums and songs. Third line: plays and the
+    // years the songs cover, both left out when the library does not know them.
+    final l10n = AppLocalizations.of(context);
+    currentRowInfoList = list.map((e) {
+      final cells = <CollectionInfoCell>[];
+      if (e.playCount > 0) {
+        cells.add(
+          CollectionInfoCell('${e.playCount}', icon: playOutlinedImage),
+        );
+      }
+      final years = _yearSpanOf(e);
+      if (years != null) {
+        cells.add(CollectionInfoCell(years));
+      }
+      final counts = <String>[];
+      if (e.albumCount > 0) {
+        counts.add(l10n.albumCount(e.albumCount));
+      }
+      counts.add(l10n.songCount(e.songList.length));
+      return CollectionRowInfo(
+        subtitle: counts.join(' · '),
+        cells: cells,
+        starredNotifier: e.starredNotifier,
+      );
+    }).toList();
     // Long-pressing an avatar drops that artist's cached biography and image
     // and fetches them again. Only Navidrome can refresh an artist image; the
     // other sources have nothing to ask.
-    final l10n = AppLocalizations.of(context);
     currentOnLongPressList = sourceType == .navidrome
         ? list
               .map(

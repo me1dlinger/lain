@@ -140,6 +140,12 @@ abstract class AppLocalizations {
   /// **'Year'**
   String get year;
 
+  /// No description provided for @fileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get fileSize;
+
   /// No description provided for @track.
   ///
   /// In en, this message translates to:
@@ -239,13 +245,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMusicSource.
   ///
   /// In en, this message translates to:
-  /// **'Music Sources'**
+  /// **'Music Sources & Services'**
   String get settingsMusicSource;
 
   /// No description provided for @localMusicSource.
   ///
   /// In en, this message translates to:
-  /// **'Local Music Source'**
+  /// **'Local Music'**
   String get localMusicSource;
 
   /// No description provided for @longPressToConfigure.
@@ -2870,6 +2876,12 @@ abstract class AppLocalizations {
   /// **'Comments'**
   String get comment;
 
+  /// No description provided for @commentService.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment service'**
+  String get commentService;
+
   /// No description provided for @comments.
   ///
   /// In en, this message translates to:
@@ -4670,6 +4682,12 @@ abstract class AppLocalizations {
   /// **'Lyrics cover motion'**
   String get lyricsCoverMotion;
 
+  /// No description provided for @playerCoverMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover motion'**
+  String get playerCoverMotion;
+
   /// No description provided for @playerCoverStyle.
   ///
   /// In en, this message translates to:
@@ -5395,6 +5413,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The previous data was copied to a rollback file'**
   String get backupRollback;
+
+  /// No description provided for @settingsSectionSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get settingsSectionSources;
+
+  /// No description provided for @settingsSectionStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get settingsSectionStreaming;
+
+  /// No description provided for @settingsSectionServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get settingsSectionServices;
+
+  /// No description provided for @settingsSectionStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get settingsSectionStorage;
+
+  /// No description provided for @settingsSectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// No description provided for @settingsSectionLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get settingsSectionLayout;
+
+  /// No description provided for @settingsSectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get settingsSectionDisplay;
+
+  /// No description provided for @settingsSectionPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get settingsSectionPlayback;
+
+  /// No description provided for @settingsSectionLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get settingsSectionLyrics;
+
+  /// No description provided for @settingsSectionOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output & devices'**
+  String get settingsSectionOutput;
+
+  /// No description provided for @settingsSectionAutoCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto cache'**
+  String get settingsSectionAutoCache;
 
   /// No description provided for @settingsGroupGeneral.
   ///
