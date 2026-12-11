@@ -22,7 +22,6 @@ import 'package:lain/base/services/background_task_service.dart';
 import 'package:lain/base/services/ab_loop.dart';
 import 'package:lain/base/services/broadcast_inspector.dart';
 import 'package:lain/base/services/car_protocol_diagnostics.dart';
-import 'package:lain/base/services/cloud_queue_sync.dart';
 import 'package:lain/base/services/home_widget_service.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/mobile_data_notice.dart';
@@ -238,6 +237,7 @@ class MyAudioHandler extends BaseAudioHandler {
   /// can sit at the old line until the unit sees a playback-state change, so
   /// this route gets an explicit re-publish after the session is active.
   bool _classicBluetooth = false;
+
   /// Token invalidating staged session announcements and refresh work that
   /// belongs to an earlier track or an earlier output route.
   int _sessionAnnounceToken = 0;
@@ -250,6 +250,7 @@ class MyAudioHandler extends BaseAudioHandler {
   PlaybackState? _lastPlaybackState;
   int _sessionAnnounceCount = 0;
   String? _lastSessionAnnounceReason;
+
   /// Whether the classic Bluetooth publishing shape is in use.
   ///
   /// Adaptive by default: the route decides. The manual switch forces it on
@@ -263,12 +264,6 @@ class MyAudioHandler extends BaseAudioHandler {
   Timer? _fadeTimer;
   int _fadeToken = 0;
   int _transportGeneration = 0;
-
-  /// The last position reported to the server's now-playing entry, and the
-  /// song it belonged to. Reports are throttled so a stream does not get one
-  /// request per second.
-  DateTime? _lastProgressReportAt;
-  String? _progressReportSongId;
 
   /// The player volume a ramp returns to. On a phone the player runs at its
   /// own full level and the system mixer does the rest, so it must not be tied
@@ -365,7 +360,6 @@ class MyAudioHandler extends BaseAudioHandler {
   final Map<String, Future<void>> _smallArtWork = {};
   final Set<String> _localCoverLoading = {};
   final Set<String> _localCoverAttempted = {};
-
 
   DateTime? _songSwitchedAt;
 
@@ -768,10 +762,6 @@ class MyAudioHandler extends BaseAudioHandler {
     needPause = false;
     isPlayingNotifier.value = isPlaying;
     unawaited(playbackJournal.notePlaying(isPlaying));
-    if (isPlaying) {
-      // Starting or resuming is a queue the other devices may want next.
-      cloudQueueSync.noteQueueChanged();
-    }
     if (Platform.isWindows) {
       if (!windowIsClosed) {
         setupTaskbar();
@@ -1133,7 +1123,6 @@ class MyAudioHandler extends BaseAudioHandler {
   void saveAllStates() async {
     await audioHandler._savePlayQueueState();
     audioHandler.savePlayState();
-    cloudQueueSync.noteQueueChanged();
   }
 
   /// Rebuilds everything derived from the queue after it is edited in place.
@@ -2009,7 +1998,6 @@ class MyAudioHandler extends BaseAudioHandler {
     updateServiceMediaItem(next, kind: MediaUpdateKind.track, force: true);
     updatePlaybackState(postion: Duration.zero);
     _scheduleSessionAnnounce('gapless');
-    _reportServerProgress(force: true);
     saveAllStates();
     if (isMobile) {
       unawaited(HomeWidgetService.updateNowPlayingWidget());
@@ -2436,11 +2424,6 @@ class MyAudioHandler extends BaseAudioHandler {
     // The published-artwork state still belongs to the previous track at this
     // point; the cover wait below and `_artworkFor` both read it.
     _resetPublishedArtFor(currentSong);
-    if (_started) {
-      // A track change is a queue update; the first load at launch is only
-      // restoring what was already here and must not replace the server's.
-      cloudQueueSync.noteQueueChanged();
-    }
     unawaited(
       personalScrobble.updateNowPlaying(
         currentSong,
@@ -2672,7 +2655,6 @@ class MyAudioHandler extends BaseAudioHandler {
     }
 
     updatePlaybackState(postion: Duration.zero);
-    _reportServerProgress(force: true);
 
     if (start == null) {
       _positionState.writeAsString(Duration.zero.inMilliseconds.toString());
@@ -3033,12 +3015,14 @@ class MyAudioHandler extends BaseAudioHandler {
       artist: item?.artist ?? '',
       album: item?.album ?? '',
       lyric: extras['android.media.metadata.LYRIC']?.toString() ?? '',
-      hasArtwork: (extras['artCacheFile']?.toString().isNotEmpty ?? false) ||
-          (extras['android.media.metadata.DISPLAY_ICON_URI']?.toString().isNotEmpty ??
+      hasArtwork:
+          (extras['artCacheFile']?.toString().isNotEmpty ?? false) ||
+          (extras['android.media.metadata.DISPLAY_ICON_URI']
+                  ?.toString()
+                  .isNotEmpty ??
               false),
       artworkCachePath: extras['artCacheFile']?.toString(),
-      artworkUri:
-          extras['android.media.metadata.DISPLAY_ICON_URI']?.toString(),
+      artworkUri: extras['android.media.metadata.DISPLAY_ICON_URI']?.toString(),
       queueIndex: state?.queueIndex ?? -1,
       queueLength: playQueue.length,
       classicRoute: _classicBluetooth,
@@ -3877,10 +3861,10 @@ class MyAudioHandler extends BaseAudioHandler {
       _pubCoverPath = null;
     }
     final pair = _localCarLyricPair(song);
-    final combined = [pair.original, pair.translation]
-        .where((part) => part.isNotEmpty)
-        .join(' ')
-        .trim();
+    final combined = [
+      pair.original,
+      pair.translation,
+    ].where((part) => part.isNotEmpty).join(' ').trim();
     final lines = composeCarLinesForLocalSource(
       config: carDisplayConfigNotifier.value,
       classic: _useClassicPublisher,
@@ -4284,7 +4268,6 @@ class MyAudioHandler extends BaseAudioHandler {
     isPlayingNotifier.value = true;
     _playLastSyncTime ??= DateTime.now();
     updatePlaybackState();
-    _reportServerProgress(force: true);
 
     await updateIsPlaying(true);
     final resumeSong = currentSongNotifier.value;
@@ -4347,7 +4330,6 @@ class MyAudioHandler extends BaseAudioHandler {
       playbackJournal.notePosition(getPosition());
       if (isPlayingNotifier.value && !loadingSong) {
         updatePlaybackState();
-        _reportServerProgress();
         _maybePersonalScrobble();
       }
     });
@@ -4378,13 +4360,9 @@ class MyAudioHandler extends BaseAudioHandler {
     await activateAudioSession(false);
     await updateIsPlaying(false);
     updatePlaybackState();
-    _reportServerProgress(force: true, paused: true);
     _positionTimer?.cancel();
     _positionTimer = null;
     _positionState.writeAsString(getPosition().inMilliseconds.toString());
-    // Pausing is the point where the real listening position is known and the
-    // user is likely to pick the queue up elsewhere.
-    unawaited(cloudQueueSync.flush());
   }
 
   @override
@@ -4396,8 +4374,6 @@ class MyAudioHandler extends BaseAudioHandler {
     _restorePlayerVolume();
     await _endLoadGrace();
     await _endStallGrace();
-    // Capture the queue and where it was before the player forgets it.
-    unawaited(cloudQueueSync.flush());
     _player.stop();
     await activateAudioSession(false);
     await updateIsPlaying(false);
@@ -4419,7 +4395,6 @@ class MyAudioHandler extends BaseAudioHandler {
     await Future.delayed(Duration(milliseconds: 50));
     updateLyricsNotifier.value++;
     _positionState.writeAsString(getPosition().inMilliseconds.toString());
-    _reportServerProgress(force: true);
   }
 
   @override
@@ -4600,39 +4575,6 @@ class MyAudioHandler extends BaseAudioHandler {
 
   void _applyPlaybackSpeed() {
     unawaited(_player.setRate(playbackSpeedNotifier.value));
-  }
-
-  /// Sends the phone's position to the server's "now playing" entry. A local
-  /// library has no server; the remaining sources decide whether they can use
-  /// it.
-  void _reportServerProgress({bool force = false, bool paused = false}) {
-    if (!reportPlaybackProgressNotifier.value ||
-        !isStreamSource ||
-        streamClient == null) {
-      return;
-    }
-    final song = currentSongNotifier.value;
-    if (song == null) {
-      return;
-    }
-    final now = DateTime.now();
-    final sameSong = _progressReportSongId == song.id;
-    if (!force &&
-        sameSong &&
-        _lastProgressReportAt != null &&
-        now.difference(_lastProgressReportAt!) < const Duration(seconds: 10)) {
-      return;
-    }
-    _progressReportSongId = song.id;
-    _lastProgressReportAt = now;
-    unawaited(
-      streamClient!.reportPlaybackProgress(
-        song.id,
-        getPosition(),
-        paused: paused,
-        speed: playbackSpeedNotifier.value,
-      ),
-    );
   }
 
   Future<void> applyEqualizer() async {

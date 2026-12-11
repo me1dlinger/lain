@@ -23,7 +23,6 @@ import 'package:lain/base/data/transition_settings.dart';
 import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/services/color_manager.dart';
-import 'package:lain/base/services/cloud_queue_sync.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/emby_client.dart';
@@ -48,14 +47,11 @@ import 'package:lain/base/widgets/car_display_settings_page.dart';
 import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/widgets/ttml_server_page.dart';
 import 'package:lain/base/widgets/backup_page.dart';
-import 'package:lain/base/services/scrobble_queue.dart';
-import 'package:lain/base/widgets/scrobble_queue_page.dart';
 import 'package:lain/base/widgets/sync_preview_page.dart';
 import 'package:lain/base/widgets/audio_output_page.dart';
 import 'package:lain/base/widgets/cache_storage_dashboard.dart';
 import 'package:lain/base/data/playback_effect_settings.dart';
 import 'package:lain/base/data/comment_setting.dart';
-import 'package:lain/base/data/cloud_queue_setting.dart';
 import 'package:lain/base/widgets/comment_settings_page.dart';
 import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/cache_download_manager.dart';
@@ -539,14 +535,6 @@ class _SettingsListState extends State<SettingsList> {
             streamQualityListTile(context, l10n),
             streamFormatListTile(context, l10n),
             useServerRandomListTile(l10n),
-            if (sourceType == .navidrome) playbackReportListTile(l10n),
-            cloudQueueListTile(context, l10n),
-            scrobbleQueueListTile(context, l10n),
-          ],
-          // WebDAV caches to disk too, so the cache dashboard applies to it.
-          if (isStreamSource || sourceType == .webdav) ...[
-            appleSectionTitle(l10n.settingsSectionStorage),
-            cacheStorageStatsListTile(context, l10n),
           ],
           appleSectionTitle(l10n.settingsSectionServices),
           commentSettingsListTile(context, l10n),
@@ -591,7 +579,8 @@ class _SettingsListState extends State<SettingsList> {
           ),
           shareCardSettingsListTile(context, l10n),
           languageListTile(context, l10n),
-          if (viewModeNotifier.value != .bigPicture) fontListTile(context, l10n),
+          if (viewModeNotifier.value != .bigPicture)
+            fontListTile(context, l10n),
           appleSectionTitle(l10n.settingsSectionLayout),
           homeLayoutListTile(context, l10n),
           if (Platform.isAndroid && !isTV) ...[
@@ -688,6 +677,7 @@ class _SettingsListState extends State<SettingsList> {
           if (isStreamSource) downloadQualityListTile(context, l10n),
           downloadMobileDataListTile(l10n),
           appleSectionTitle(l10n.settingsSectionStorage),
+          cacheStorageStatsListTile(context, l10n),
           songCacheListTile(context, l10n),
           cacheGroupListTile(context, l10n),
           downloadsListTile(context, l10n),
@@ -1230,134 +1220,6 @@ class _SettingsListState extends State<SettingsList> {
         );
       },
     );
-  }
-
-  Widget scrobbleQueueListTile(BuildContext context, AppLocalizations l10n) {
-    return ValueListenableBuilder(
-      valueListenable: scrobbleQueue.events,
-      builder: (context, events, child) {
-        return ListTile(
-          leading: Icon(
-            Icons.cloud_upload_outlined,
-            size: iconSize,
-            color: colorManager.getSpecificIconColor(),
-          ),
-          title: Text(l10n.scrobbleQueue),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (events.isNotEmpty)
-                Text(
-                  '${events.length}  ',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: colorManager.getSpecificTextColor().withAlpha(170),
-                  ),
-                ),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ScrobbleQueuePage()),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  /// The server-side play queue shared between devices.
-  ///
-  /// Only an OpenSubsonic source that actually answers the queue endpoints
-  /// builds these tiles; Emby, Feiniu and WebDAV never see them.
-  Widget cloudQueueListTile(BuildContext context, AppLocalizations l10n) {
-    final client = streamClient;
-    if (client == null || !client.supportsCloudPlayQueue) {
-      return const SizedBox.shrink();
-    }
-    // Cached per client: a rebuild does not ask the server again.
-    unawaited(cloudQueueSync.probeAvailability());
-    return ValueListenableBuilder<bool>(
-      valueListenable: cloudQueueSync.availableNotifier,
-      builder: (context, available, child) {
-        if (!available) {
-          return const SizedBox.shrink();
-        }
-        return Column(
-          children: [
-            ListTile(
-              leading: Icon(
-                Icons.cloud_queue_rounded,
-                size: iconSize,
-                color: colorManager.getSpecificIconColor(),
-              ),
-              title: Text(l10n.cloudQueueSync),
-              trailing: SizedBox(
-                width: 50,
-                child: MySwitch(
-                  valueNotifier: cloudQueueEnabledNotifier,
-                  onToggleCallBack: () => setting.save(),
-                ),
-              ),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.cloud_download_outlined,
-                size: iconSize,
-                color: iconColor.value,
-              ),
-              title: Text(l10n.cloudQueueRestore),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _restoreCloudQueue(context),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _restoreCloudQueue(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final queue = await cloudQueueSync.fetchRemote();
-    if (!context.mounted) {
-      return;
-    }
-    if (queue == null) {
-      showCenterMessage(l10n.cloudQueueUnavailable);
-      return;
-    }
-    if (queue.isEmpty) {
-      showCenterMessage(l10n.cloudQueueEmpty);
-      return;
-    }
-
-    final confirmed = await showConfirmDialog(
-      context,
-      l10n.cloudQueueRestoreConfirm,
-    );
-    if (!confirmed || !context.mounted) {
-      return;
-    }
-
-    final result = await cloudQueueSync.applyRemote(queue);
-    if (!context.mounted) {
-      return;
-    }
-    switch (result.status) {
-      case CloudQueueRestoreStatus.restored:
-        showCenterMessage(
-          result.missing > 0
-              ? '${l10n.cloudQueueRestored} · '
-                    '${l10n.cloudQueueSkipped(result.missing)}'
-              : l10n.cloudQueueRestored,
-        );
-      case CloudQueueRestoreStatus.empty:
-        showCenterMessage(l10n.cloudQueueEmpty);
-      case CloudQueueRestoreStatus.unavailable:
-        showCenterMessage(l10n.cloudQueueUnavailable);
-    }
   }
 
   Widget selectMusicFoldersListTile(
@@ -2413,24 +2275,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  Widget playbackReportListTile(AppLocalizations l10n) {
-    return ListTile(
-      leading: Icon(
-        Icons.cloud_upload_outlined,
-        size: iconSize,
-        color: iconColor.value,
-      ),
-      title: Text(l10n.playbackReport),
-      trailing: SizedBox(
-        width: 50,
-        child: MySwitch(
-          valueNotifier: reportPlaybackProgressNotifier,
-          onToggleCallBack: () => setting.save(),
-        ),
-      ),
-    );
-  }
-
   /// How this app shares the output device with other apps. The subtitle shows
   /// the mode in effect, so leaving the page needs no second look.
   Widget shareCardSettingsListTile(
@@ -2777,7 +2621,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-
   Widget resumeOnSkipListTile(AppLocalizations l10n) {
     return ListTile(
       leading: Icon(
@@ -2807,7 +2650,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 }
-
 
 /// The log viewer: a wide sheet that opens on the newest line.
 ///
@@ -3420,4 +3262,3 @@ Future<void> showCachedSongDialog(
     ),
   );
 }
-

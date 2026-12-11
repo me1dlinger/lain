@@ -13,7 +13,6 @@ import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/data/ttml_server.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
-import 'package:lain/base/data/cloud_queue_setting.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/car_broadcast_settings.dart';
 import 'package:lain/base/data/car_display.dart';
@@ -182,8 +181,7 @@ class Setting {
     skipShortAudioNotifier.value =
         json['skipShortAudio'] as bool? ?? skipShortAudioNotifier.value;
     skipIncompleteTagsNotifier.value =
-        json['skipIncompleteTags'] as bool? ??
-        skipIncompleteTagsNotifier.value;
+        json['skipIncompleteTags'] as bool? ?? skipIncompleteTagsNotifier.value;
     minAudioSecondsNotifier.value =
         json['minAudioSeconds'] as int? ?? minAudioSecondsNotifier.value;
     autoScanNotifier.value = json['autoScan'] as bool? ?? true;
@@ -322,10 +320,6 @@ class Setting {
         TrackTransitionMode.off;
     final transitionSeconds = json['trackTransitionSeconds'] as int? ?? 6;
     trackTransitionSecondsNotifier.value = transitionSeconds.clamp(2, 12);
-    reportPlaybackProgressNotifier.value =
-        json['reportPlaybackProgress'] as bool? ?? true;
-    cloudQueueEnabledNotifier.value =
-        json['cloudQueueEnabled'] as bool? ?? true;
     lastFmScrobbleModeNotifier.value = personalScrobbleModeFromName(
       json['lastFmScrobbleMode'] as String?,
     );
@@ -538,8 +532,6 @@ class Setting {
         'gaplessPlayback': gaplessPlaybackNotifier.value,
         'trackTransitionMode': trackTransitionModeNotifier.value.name,
         'trackTransitionSeconds': trackTransitionSecondsNotifier.value,
-        'reportPlaybackProgress': reportPlaybackProgressNotifier.value,
-        'cloudQueueEnabled': cloudQueueEnabledNotifier.value,
         'lastFmScrobbleMode': lastFmScrobbleModeNotifier.value.name,
         'listenBrainzScrobbleMode': listenBrainzScrobbleModeNotifier.value.name,
         'useServerRandom': useServerRandomNotifier.value,

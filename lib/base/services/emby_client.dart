@@ -22,11 +22,6 @@ class EmbyClient extends StreamClient {
 
   Future<bool>? _loginFuture;
 
-  /// The song whose "now playing" session was started by
-  /// [reportPlaybackProgress]. Emby shows no live session (and no transcode
-  /// count on the status page) until `Sessions/Playing` has been posted for it.
-  String? _progressSessionSongId;
-
   EmbyClient({
     required super.baseUrl,
     required super.username,
@@ -480,9 +475,7 @@ class EmbyClient extends StreamClient {
     }
 
     for (final id in wanted.difference(oldSongIds)) {
-      final ok = await _ok(
-        () => dio.post('/Users/$userId/FavoriteItems/$id'),
-      );
+      final ok = await _ok(() => dio.post('/Users/$userId/FavoriteItems/$id'));
       if (!ok) {
         return false;
       }
@@ -504,9 +497,7 @@ class EmbyClient extends StreamClient {
   }
 
   @override
-  Future<Map<String, DateTime?>> getStarredIds({
-    required bool isArtist,
-  }) async {
+  Future<Map<String, DateTime?>> getStarredIds({required bool isArtist}) async {
     final response = await safeRequest<Map<String, dynamic>>(
       () => dio.get(
         '/Users/$userId/Items',
@@ -740,8 +731,7 @@ class EmbyClient extends StreamClient {
       sourceType: 'emby',
       serverType: 'Emby',
       serverName: _text(publicInfo['ServerName']) ?? _text(info?['ServerName']),
-      serverVersion:
-          _text(publicInfo['Version']) ?? _text(info?['Version']),
+      serverVersion: _text(publicInfo['Version']) ?? _text(info?['Version']),
       operatingSystem: _text(info?['OperatingSystemDisplayName']),
       hasUpdate: info?['HasUpdateAvailable'] as bool?,
       songCount: songCount,
@@ -756,7 +746,6 @@ class EmbyClient extends StreamClient {
       transcodeStreams: transcodeStreams,
       extensions: const [
         'lyrics',
-        'playbackReport',
         'similarArtists',
         'favorites',
         'libraryScan',
@@ -773,7 +762,9 @@ class EmbyClient extends StreamClient {
     );
     String? taskId;
     for (final task in tasks ?? const []) {
-      if (task is Map && task['Key'] == 'RefreshLibrary' && task['Id'] != null) {
+      if (task is Map &&
+          task['Key'] == 'RefreshLibrary' &&
+          task['Id'] != null) {
         taskId = '${task['Id']}';
         break;
       }
@@ -926,14 +917,6 @@ class EmbyClient extends StreamClient {
     ).replace(queryParameters: query).toString();
   }
 
-  /// `DirectPlay` while the server hands the stored file over, `Transcode`
-  /// once a bitrate cap is asked for; the server status page reads this from
-  /// the session list, so it has to match the URL actually requested.
-  String get _playMethod =>
-      (lanDirectActive || streamQualityNotifier.value.maxBitRate == null)
-      ? 'DirectPlay'
-      : 'Transcode';
-
   @override
   Future<Uint8List?> getPictureBytes(String songId, {int size = 600}) async {
     // Emby resizes on its side (`maxWidth`), which is what keeps a cover from
@@ -1005,18 +988,18 @@ class EmbyClient extends StreamClient {
     // "original" (or no quality) fetches the stored file.
     final transcodes = quality != null && quality.transcodes;
     final url = transcodes
-        ? Uri.parse(
-            '${dio.options.baseUrl}/Audio/$songId/stream',
-          ).replace(
-            queryParameters: {
-              'UserId': userId ?? '',
-              'api_key': accessToken ?? '',
-              'static': 'false',
-              'MaxStreamingBitrate': '${quality.maxBitRate! * 1000}',
-              'AudioCodec': streamFormatNotifier.value.embyValue,
-              'Container': streamFormatNotifier.value.embyContainer,
-            },
-          ).toString()
+        ? Uri.parse('${dio.options.baseUrl}/Audio/$songId/stream')
+              .replace(
+                queryParameters: {
+                  'UserId': userId ?? '',
+                  'api_key': accessToken ?? '',
+                  'static': 'false',
+                  'MaxStreamingBitrate': '${quality.maxBitRate! * 1000}',
+                  'AudioCodec': streamFormatNotifier.value.embyValue,
+                  'Container': streamFormatNotifier.value.embyContainer,
+                },
+              )
+              .toString()
         : '/Items/$songId/Download';
     try {
       final response = await dio.download(
@@ -1035,36 +1018,6 @@ class EmbyClient extends StreamClient {
       logger.output('[$runtimeType] Download failed: $e');
       return false;
     }
-  }
-
-  @override
-  Future<bool> scrobble(String songId) async {
-    await safeRequest<dynamic>(
-      () => dio.post(
-        '/Sessions/Playing',
-        data: {
-          "ItemId": songId,
-          "PlaySessionId": songId,
-          "CanSeek": true,
-          "IsPaused": false,
-          "IsMuted": false,
-          "PositionTicks": 0,
-          "PlayMethod": _playMethod,
-        },
-      ),
-    );
-    await safeRequest<dynamic>(
-      () => dio.post(
-        '/Sessions/Playing/Stopped',
-        data: {"ItemId": songId, "PlaySessionId": songId},
-      ),
-    );
-    if (_progressSessionSongId == songId) {
-      _progressSessionSongId = null;
-    }
-
-    safeRequest<dynamic>(() => dio.post('/Users/$userId/PlayedItems/$songId'));
-    return true;
   }
 
   @override
@@ -1123,7 +1076,8 @@ class EmbyClient extends StreamClient {
     String artistId,
   ) async {
     final response = await safeRequest<dynamic>(
-      () => dio.get('/Artists/$artistId/Similar', queryParameters: {'Limit': 8}),
+      () =>
+          dio.get('/Artists/$artistId/Similar', queryParameters: {'Limit': 8}),
     );
     final items = response?['Items'] as List? ?? const [];
     return [
@@ -1131,50 +1085,5 @@ class EmbyClient extends StreamClient {
         if ((item['Name']?.toString() ?? '').isNotEmpty)
           (name: item['Name'].toString(), id: item['Id']?.toString()),
     ];
-  }
-
-  @override
-  Future<void> reportPlaybackProgress(
-    String songId,
-    Duration position, {
-    bool paused = false,
-    double speed = 1.0,
-  }) async {
-    // A new song needs the session started, not just a progress update; without
-    // it the server never lists the app as playing (and cannot report a
-    // transcode on the status page).
-    if (_progressSessionSongId != songId) {
-      _progressSessionSongId = songId;
-      await safeRequest<dynamic>(
-        () => dio.post(
-          '/Sessions/Playing',
-          data: {
-            "ItemId": songId,
-            "PlaySessionId": songId,
-            "PositionTicks": position.inMicroseconds * 10,
-            "IsPaused": paused,
-            "IsMuted": false,
-            "CanSeek": true,
-            "PlayMethod": _playMethod,
-            "PlaybackRate": speed,
-          },
-        ),
-      );
-    }
-    await safeRequest<dynamic>(
-      () => dio.post(
-        '/Sessions/Playing/Progress',
-        data: {
-          "ItemId": songId,
-          "PlaySessionId": songId,
-          "PositionTicks": position.inMicroseconds * 10,
-          "IsPaused": paused,
-          "IsMuted": false,
-          "CanSeek": true,
-          "PlayMethod": _playMethod,
-          "PlaybackRate": speed,
-        },
-      ),
-    );
   }
 }

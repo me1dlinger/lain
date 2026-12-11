@@ -15,7 +15,6 @@ import 'package:lain/base/services/comment_client.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/services/lyric_index.dart';
 import 'package:lain/base/services/personal_scrobble.dart';
-import 'package:lain/base/services/scrobble_queue.dart';
 import 'package:lain/base/services/source_health.dart';
 import 'package:lain/base/data/music_server.dart';
 import 'package:lain/base/data/offline_setting.dart';
@@ -79,7 +78,6 @@ class Loader {
     } catch (e) {
       logger.output('[startup] settings load failed: $e');
     }
-    unawaited(scrobbleQueue.start());
     unawaited(personalScrobble.start());
     unawaited(sourceHealth.start());
 
@@ -364,10 +362,7 @@ class Loader {
   /// nothing happens when the app is already busy or the source is not the
   /// local library. Files that did not change are not read again.
   static Future<bool> autoSync() async {
-    if (_busy ||
-        !isLocalLibrary ||
-        library.folderList.isEmpty ||
-        loadingSong) {
+    if (_busy || !isLocalLibrary || library.folderList.isEmpty || loadingSong) {
       return false;
     }
     _busy = true;
@@ -419,7 +414,7 @@ class Loader {
     await prefetchArtistInfo();
 
     artistAlbumManager.classify();
-      lyricIndex.schedule();
+    lyricIndex.schedule();
 
     await history.load();
 

@@ -2279,12 +2279,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioInformation => '音频信息';
 
   @override
-  String get playbackReport => '上报播放进度';
-
-  @override
-  String get playbackReportDescription => '持续更新服务器端的“正在播放”与播放位置；关闭后不再定时上报。';
-
-  @override
   String get randomSongs => '随机播放';
 
   @override
@@ -2923,9 +2917,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capApiKey => 'API Key 登录';
 
   @override
-  String get capPlaybackReport => '播放进度上报';
-
-  @override
   String get capSimilarArtists => '相似艺术家';
 
   @override
@@ -3079,12 +3070,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionSkipped => '跳过';
 
   @override
-  String get scrobbleQueue => '播放上报队列';
-
-  @override
-  String get scrobblePending => '待上报';
-
-  @override
   String get scrobbleDead => '失败记录';
 
   @override
@@ -3107,9 +3092,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sourceLastCheck => '最近检查';
-
-  @override
-  String get sourcePendingReports => '待上报记录';
 
   @override
   String get sourceNoServers => '还没有配置服务器';
@@ -3155,28 +3137,5 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String sessionTracks(int count) {
     return '$count 首';
-  }
-
-  @override
-  String get cloudQueueSync => '同步播放队列';
-
-  @override
-  String get cloudQueueRestore => '从服务器恢复';
-
-  @override
-  String get cloudQueueRestoreConfirm => '用服务器上的队列替换当前队列？';
-
-  @override
-  String get cloudQueueEmpty => '服务器上还没有队列';
-
-  @override
-  String get cloudQueueUnavailable => '服务器队列不可用';
-
-  @override
-  String get cloudQueueRestored => '已恢复队列';
-
-  @override
-  String cloudQueueSkipped(int count) {
-    return '$count 首不可用';
   }
 }

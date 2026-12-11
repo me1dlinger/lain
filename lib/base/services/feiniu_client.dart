@@ -326,22 +326,6 @@ class FeiniuClient extends StreamClient {
   }
 
   @override
-  Future<bool> scrobble(String songId) async =>
-      await _request(
-        '/event/report',
-        data: {
-          'events': [
-            {
-              'eventType': 'track_play',
-              'occurredAt': DateTime.now().millisecondsSinceEpoch,
-              'payload': {'trackGUID': songId},
-            },
-          ],
-        },
-      ) !=
-      null;
-
-  @override
   Future<Uint8List?> getPictureBytes(String id, {int size = 600}) async {
     try {
       final response = await _openResource(

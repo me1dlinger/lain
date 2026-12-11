@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:lain/base/data/cloud_play_queue.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lain/base/data/playlist.dart';
@@ -201,21 +200,9 @@ abstract class StreamClient {
     onProgress: onProgress,
   );
 
-  Future<bool> scrobble(String songId);
-
   /// A fresh random selection from the server's whole library, or null when
   /// the source has no such endpoint.
   Future<List<MyAudioMetadata>?> getRandomSongs(int count) async => null;
-
-  /// Keeps the server's "now playing" entry in step with the phone: the track,
-  /// how far it has played and whether it is paused. Sources without such an
-  /// endpoint simply ignore it.
-  Future<void> reportPlaybackProgress(
-    String songId,
-    Duration position, {
-    bool paused = false,
-    double speed = 1.0,
-  }) async {}
 
   /// Whether this source can star a whole album or artist (as opposed to single
   /// songs only). Local libraries answer true through their own store.
@@ -285,23 +272,4 @@ abstract class StreamClient {
   /// Asks the server to rescan its library. False when the source cannot, or
   /// the server refused.
   Future<bool> startScan() async => false;
-
-  /// Whether this source has an OpenSubsonic play queue shared between
-  /// devices. Sources without one keep everything local.
-  bool get supportsCloudPlayQueue => false;
-
-  /// Confirms with the server that it answers the play-queue endpoints. A
-  /// source that cannot is never asked again for this session.
-  Future<bool> probeCloudPlayQueue() async => supportsCloudPlayQueue;
-
-  /// The queue the server holds for this user, or null when it cannot be read.
-  Future<CloudPlayQueue?> getPlayQueue() async => null;
-
-  /// Replaces the server's queue with [songIds], pointing at [currentId] and
-  /// [position].
-  Future<bool> savePlayQueue(
-    List<String> songIds, {
-    required String? currentId,
-    Duration position = Duration.zero,
-  }) async => false;
 }

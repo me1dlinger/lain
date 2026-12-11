@@ -12,7 +12,6 @@ import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
-import 'package:lain/base/services/scrobble_queue.dart';
 import 'package:lain/base/services/source_health.dart';
 import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/apple_form.dart';
@@ -45,9 +44,6 @@ class _ServerListPageState extends State<ServerListPage> {
     // The rows show the last persisted probe result. Reading it is cheap;
     // probing every source on open would wake a NAS the user only glanced at.
     sourceHealth.ensureLoaded();
-    // The pending-report count belongs to a row as well, and it changes on its
-    // own (a retry may deliver or add a report), so the queue is read too.
-    scrobbleQueue.ensureLoaded();
   }
 
   @override
@@ -64,10 +60,9 @@ class _ServerListPageState extends State<ServerListPage> {
         panelColor.valueNotifier,
         pageBackgroundColor.valueNotifier,
         offlineModeNotifier,
-        // A row carries the last probe of its source and its pending reports,
-        // so both have to redraw the list when they change.
+        // A row carries the last probe of its source, so a new probe has to
+        // redraw the list.
         sourceHealth.entries,
-        scrobbleQueue.events,
       ]),
       builder: (context, child) {
         return Scaffold(
@@ -177,9 +172,6 @@ class _ServerListPageState extends State<ServerListPage> {
       (item) => item.serverId == server.id,
     );
     final health = matched.isEmpty ? null : matched.first;
-    final pending = scrobbleQueue.events.value
-        .where((event) => event.serverId == server.id)
-        .length;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -205,10 +197,10 @@ class _ServerListPageState extends State<ServerListPage> {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
           ),
-          if (health != null || pending > 0)
+          if (health != null)
             Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: _healthLine(l10n, textColor, health, pending),
+              child: _healthLine(l10n, textColor, health),
             ),
         ],
       ),
@@ -238,20 +230,18 @@ class _ServerListPageState extends State<ServerListPage> {
   }
 
   /// The last probe as one compact line: its state, then the values a probe
-  /// actually produced. The state keeps its colour; latency and queued reports
-  /// stay secondary so they do not compete with the server's name.
+  /// actually produced. The state keeps its colour; latency stays secondary so
+  /// it does not compete with the server's name.
   Widget _healthLine(
     AppLocalizations l10n,
     Color textColor,
     SourceHealth? health,
-    int pending,
   ) {
     final ok = health?.ok ?? false;
     final statusColor = ok ? _green : _red;
     final latencyMs = health?.latencyMs;
     final details = <String>[
       if (latencyMs != null) l10n.latencyValue(latencyMs),
-      if (pending > 0) '${l10n.sourcePendingReports}: $pending',
     ];
     final secondary = TextStyle(fontSize: 11, color: textColor.withAlpha(140));
 

@@ -2323,13 +2323,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioInformation => 'Audio information';
 
   @override
-  String get playbackReport => 'Report playback progress';
-
-  @override
-  String get playbackReportDescription =>
-      'Keep the server’s now-playing entry and position up to date; turn off to stop the periodic reports.';
-
-  @override
   String get randomSongs => 'Random songs';
 
   @override
@@ -2982,9 +2975,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capApiKey => 'API key auth';
 
   @override
-  String get capPlaybackReport => 'Playback reporting';
-
-  @override
   String get capSimilarArtists => 'Similar artists';
 
   @override
@@ -3142,12 +3132,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionSkipped => 'skipped';
 
   @override
-  String get scrobbleQueue => 'Playback reporting queue';
-
-  @override
-  String get scrobblePending => 'Pending reports';
-
-  @override
   String get scrobbleDead => 'Failed reports';
 
   @override
@@ -3170,9 +3154,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sourceLastCheck => 'Last checked';
-
-  @override
-  String get sourcePendingReports => 'Pending reports';
 
   @override
   String get sourceNoServers => 'No servers configured';
@@ -3219,29 +3200,5 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sessionTracks(int count) {
     return '$count tracks';
-  }
-
-  @override
-  String get cloudQueueSync => 'Sync play queue';
-
-  @override
-  String get cloudQueueRestore => 'Restore from server';
-
-  @override
-  String get cloudQueueRestoreConfirm =>
-      'Replace the current queue with the server queue?';
-
-  @override
-  String get cloudQueueEmpty => 'No queue on the server';
-
-  @override
-  String get cloudQueueUnavailable => 'Server queue unavailable';
-
-  @override
-  String get cloudQueueRestored => 'Queue restored';
-
-  @override
-  String cloudQueueSkipped(int count) {
-    return '$count unavailable';
   }
 }

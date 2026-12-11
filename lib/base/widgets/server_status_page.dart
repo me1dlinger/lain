@@ -66,8 +66,10 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
             username: widget.server.username,
             password: widget.server.password,
           );
-    final other = widget.server.addresses
-        .firstWhere((url) => url != client.baseUrl, orElse: () => '');
+    final other = widget.server.addresses.firstWhere(
+      (url) => url != client.baseUrl,
+      orElse: () => '',
+    );
     if (other.isNotEmpty) {
       client.alternativeBaseUrl = other;
     }
@@ -210,19 +212,13 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
             else ...[
               Text(
                 l10n.unreachable,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: textColor.withAlpha(160),
-                ),
+                style: TextStyle(fontSize: 16, color: textColor.withAlpha(160)),
               ),
               const SizedBox(height: 12),
               Text(
                 widget.server.addresses.join('\n'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: textColor.withAlpha(120),
-                ),
+                style: TextStyle(fontSize: 12, color: textColor.withAlpha(120)),
               ),
             ],
           ],
@@ -245,11 +241,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
             _statusHeader(l10n, textColor),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: MyDivider(
-                thickness: 0.5,
-                height: 1,
-                color: dividerColor,
-              ),
+              child: MyDivider(thickness: 0.5, height: 1, color: dividerColor),
             ),
             _linkRow(l10n, textColor, stats),
             _speedRow(l10n, textColor),
@@ -266,11 +258,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
             ),
             if (stats.serverName != null)
               _infoRow(l10n.serverName, stats.serverName!, textColor),
-            _infoRow(
-              l10n.serverVersion,
-              stats.serverVersion ?? '—',
-              textColor,
-            ),
+            _infoRow(l10n.serverVersion, stats.serverVersion ?? '—', textColor),
             if (stats.sourceType == 'emby') ...[
               if (stats.operatingSystem != null)
                 _infoRow(l10n.serverOs, stats.operatingSystem!, textColor),
@@ -323,11 +311,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
               textColor,
             ),
             if (stats.activeStreams != null)
-              _infoRow(
-                l10n.activeStreams,
-                '${stats.activeStreams}',
-                textColor,
-              ),
+              _infoRow(l10n.activeStreams, '${stats.activeStreams}', textColor),
             if (stats.transcodeStreams != null)
               _infoRow(
                 l10n.transcoding,
@@ -339,7 +323,11 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
               stats.scanning == true ? l10n.scanning : l10n.scanCompleted,
               textColor,
             ),
-            _infoRow(l10n.lastScanTime, _formatDateTime(stats.lastScan), textColor),
+            _infoRow(
+              l10n.lastScanTime,
+              _formatDateTime(stats.lastScan),
+              textColor,
+            ),
             if (stats.canScan) _scanNowRow(l10n, textColor, stats),
           ],
         ),
@@ -403,8 +391,6 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
         return l10n.capFormPost;
       case 'apiKeyAuthentication':
         return l10n.capApiKey;
-      case 'playbackReport':
-        return l10n.capPlaybackReport;
       case 'similarArtists':
         return l10n.capSimilarArtists;
       case 'favorites':
@@ -437,11 +423,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              Icon(
-                Icons.manage_search_rounded,
-                size: 20,
-                color: textColor,
-              ),
+              Icon(Icons.manage_search_rounded, size: 20, color: textColor),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -682,10 +664,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 15, color: textColor),
-            ),
+            Text(label, style: TextStyle(fontSize: 15, color: textColor)),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -693,10 +672,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
                 textAlign: TextAlign.right,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: textColor.withAlpha(210),
-                ),
+                style: TextStyle(fontSize: 16, color: textColor.withAlpha(210)),
               ),
             ),
           ],

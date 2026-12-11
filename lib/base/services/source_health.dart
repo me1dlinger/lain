@@ -10,7 +10,6 @@ import 'package:lain/base/services/emby_client.dart';
 import 'package:lain/base/services/feiniu_client.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/navidrome_client.dart';
-import 'package:lain/base/services/scrobble_queue.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/webdav_client.dart';
 
@@ -24,7 +23,6 @@ class SourceHealth {
   DateTime? lastOkAt;
   DateTime? lastFailAt;
   String error;
-  int pendingReports;
 
   SourceHealth({
     required this.serverId,
@@ -36,7 +34,6 @@ class SourceHealth {
     this.lastOkAt,
     this.lastFailAt,
     this.error = '',
-    this.pendingReports = 0,
   });
 
   Map<String, Object?> toJson() => {
@@ -152,9 +149,6 @@ class SourceHealthService {
         } else {
           health.lastFailAt = DateTime.now();
         }
-        health.pendingReports = scrobbleQueue.events.value
-            .where((event) => event.serverId == server.id)
-            .length;
         results.add(health);
       }
       entries.value = results;

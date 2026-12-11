@@ -4466,18 +4466,6 @@ abstract class AppLocalizations {
   /// **'Audio information'**
   String get audioInformation;
 
-  /// No description provided for @playbackReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Report playback progress'**
-  String get playbackReport;
-
-  /// No description provided for @playbackReportDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep the server’s now-playing entry and position up to date; turn off to stop the periodic reports.'**
-  String get playbackReportDescription;
-
   /// No description provided for @randomSongs.
   ///
   /// In en, this message translates to:
@@ -5732,12 +5720,6 @@ abstract class AppLocalizations {
   /// **'API key auth'**
   String get capApiKey;
 
-  /// No description provided for @capPlaybackReport.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback reporting'**
-  String get capPlaybackReport;
-
   /// No description provided for @capSimilarArtists.
   ///
   /// In en, this message translates to:
@@ -6044,18 +6026,6 @@ abstract class AppLocalizations {
   /// **'skipped'**
   String get sessionSkipped;
 
-  /// No description provided for @scrobbleQueue.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback reporting queue'**
-  String get scrobbleQueue;
-
-  /// No description provided for @scrobblePending.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending reports'**
-  String get scrobblePending;
-
   /// No description provided for @scrobbleDead.
   ///
   /// In en, this message translates to:
@@ -6103,12 +6073,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last checked'**
   String get sourceLastCheck;
-
-  /// No description provided for @sourcePendingReports.
-  ///
-  /// In en, this message translates to:
-  /// **'Pending reports'**
-  String get sourcePendingReports;
 
   /// No description provided for @sourceNoServers.
   ///
@@ -6193,48 +6157,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} tracks'**
   String sessionTracks(int count);
-
-  /// No description provided for @cloudQueueSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync play queue'**
-  String get cloudQueueSync;
-
-  /// No description provided for @cloudQueueRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore from server'**
-  String get cloudQueueRestore;
-
-  /// No description provided for @cloudQueueRestoreConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace the current queue with the server queue?'**
-  String get cloudQueueRestoreConfirm;
-
-  /// No description provided for @cloudQueueEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No queue on the server'**
-  String get cloudQueueEmpty;
-
-  /// No description provided for @cloudQueueUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Server queue unavailable'**
-  String get cloudQueueUnavailable;
-
-  /// No description provided for @cloudQueueRestored.
-  ///
-  /// In en, this message translates to:
-  /// **'Queue restored'**
-  String get cloudQueueRestored;
-
-  /// No description provided for @cloudQueueSkipped.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} unavailable'**
-  String cloudQueueSkipped(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:lain/base/data/cloud_play_queue.dart';
 import 'package:lain/base/data/lan_direct_setting.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/data/server_stats.dart';
@@ -13,7 +12,6 @@ import 'package:lain/base/data/stream_quality.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/stream_client.dart';
-
 
 class NavidromeClient extends StreamClient {
   NavidromeClient({
@@ -37,12 +35,12 @@ class NavidromeClient extends StreamClient {
   /// the artist images showed.
   Dio? _nativeDioInstance;
   Dio get _nativeDio => _nativeDioInstance ??= Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 5),
-          receiveTimeout: const Duration(seconds: 15),
-          sendTimeout: const Duration(seconds: 15),
-        ),
-      );
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
+    ),
+  );
 
   @protected
   String randomSalt() {
@@ -498,11 +496,7 @@ class NavidromeClient extends StreamClient {
 
   @override
   Future<List<MyAudioMetadata>?> getNewestSongs(int count) {
-    return _nativeSongs(
-      sort: 'createdAt',
-      count: count,
-      keep: (song) => true,
-    );
+    return _nativeSongs(sort: 'createdAt', count: count, keep: (song) => true);
   }
 
   @override
@@ -737,13 +731,12 @@ class NavidromeClient extends StreamClient {
   final Map<String, String> _pictureUrlCache = {};
 
   @override
-  String getPictureUrl(String id) =>
-      _pictureUrlCache.putIfAbsent(id, () {
-        return Uri.parse(baseUrl)
-            .resolve('rest/getCoverArt.view')
-            .replace(queryParameters: params({'id': id}))
-            .toString();
-      });
+  String getPictureUrl(String id) => _pictureUrlCache.putIfAbsent(id, () {
+    return Uri.parse(baseUrl)
+        .resolve('rest/getCoverArt.view')
+        .replace(queryParameters: params({'id': id}))
+        .toString();
+  });
 
   @override
   bool get supportsEntityFavorites => true;
@@ -1262,10 +1255,7 @@ class NavidromeClient extends StreamClient {
     return [
       for (final entry in entries)
         if ((entry['name']?.toString() ?? '').isNotEmpty)
-          (
-            name: entry['name'].toString(),
-            id: entry['id']?.toString(),
-          ),
+          (name: entry['name'].toString(), id: entry['id']?.toString()),
     ];
   }
 
@@ -1282,154 +1272,6 @@ class NavidromeClient extends StreamClient {
         .map((e) => MyAudioMetadata.fromMap(e, .navidrome))
         .toList();
   }
-
-  @override
-  Future<bool> scrobble(String songId) async {
-    return await safeRequest(
-          '/rest/scrobble.view',
-          query: {'id': songId},
-          errorMessage: 'Failed to scrobble',
-        ) !=
-        null;
-  }
-
-  @override
-  Future<void> reportPlaybackProgress(
-    String songId,
-    Duration position, {
-    bool paused = false,
-    double speed = 1.0,
-  }) async {
-    // The OpenSubsonic playback report carries the exact position and state.
-    // Servers that predate it answer with an error, so the standard scrobble
-    // "now playing" update is used instead.
-    final reported = await safeRequest(
-      '/rest/reportPlayback.view',
-      query: {
-        'mediaId': songId,
-        'mediaType': 'song',
-        'positionMs': position.inMilliseconds,
-        'state': paused ? 'paused' : 'playing',
-        'playbackRate': speed,
-        'ignoreScrobble': true,
-      },
-    );
-    if (reported != null) {
-      return;
-    }
-    await safeRequest(
-      '/rest/scrobble.view',
-      query: {
-        'id': songId,
-        'submission': false,
-        'position': position.inSeconds,
-      },
-    );
-  }
-
-  /// Tri-state: null until a probe has run, then whether this server answers
-  /// the OpenSubsonic play-queue endpoints.
-  bool? _cloudPlayQueueSupported;
-
-  @override
-  bool get supportsCloudPlayQueue => _cloudPlayQueueSupported != false;
-
-  /// One read of the server's queue that also settles support.
-  ///
-  /// `status=ok` is the normal answer. Error code 0 is what a server that does
-  /// not implement the endpoint returns; code 70 (not found) is how some
-  /// servers say the user simply has no queue yet, which is still a working
-  /// endpoint. Anything else - a timeout, a login problem - is not cached, so
-  /// the next probe can still find the feature.
-  Future<({bool supported, CloudPlayQueue? queue})> _readPlayQueue() async {
-    try {
-      final res = await getWithFailover(
-        '/rest/getPlayQueue.view',
-        queryParameters: params(),
-      );
-      final data = res.data;
-      final response = data is Map ? data['subsonic-response'] : null;
-      if (response is Map && response['status'] == 'ok') {
-        _cloudPlayQueueSupported = true;
-        return (
-          supported: true,
-          queue: CloudPlayQueue.fromSubsonic(response['playQueue']),
-        );
-      }
-
-      final error = response is Map ? response['error'] : null;
-      final code = error is Map ? error['code'] : null;
-      if (code == 0) {
-        _cloudPlayQueueSupported = false;
-        return (supported: false, queue: null);
-      }
-      if (code == 70) {
-        _cloudPlayQueueSupported = true;
-        return (supported: true, queue: CloudPlayQueue.empty);
-      }
-    } catch (error) {
-      logger.output('[Navidrome] play queue read: $error');
-    }
-
-    return (supported: _cloudPlayQueueSupported ?? false, queue: null);
-  }
-
-  @override
-  Future<bool> probeCloudPlayQueue() async {
-    final cached = _cloudPlayQueueSupported;
-    if (cached != null) {
-      return cached;
-    }
-    return (await _readPlayQueue()).supported;
-  }
-
-  @override
-  Future<CloudPlayQueue?> getPlayQueue() async {
-    if (_cloudPlayQueueSupported == false) {
-      return null;
-    }
-    return (await _readPlayQueue()).queue;
-  }
-
-  @override
-  Future<bool> savePlayQueue(
-    List<String> songIds, {
-    required String? currentId,
-    Duration position = Duration.zero,
-  }) async {
-    if (songIds.isEmpty) {
-      return false;
-    }
-    if (!await probeCloudPlayQueue()) {
-      return false;
-    }
-    final response = await safeRequest(
-      '/rest/savePlayQueue.view',
-      query: buildSavePlayQueueQuery(
-        songIds,
-        currentId: currentId,
-        position: position,
-      ),
-    );
-    return response != null;
-  }
-}
-
-/// The query `savePlayQueue` takes. Kept out of the request so the shape the
-/// endpoint expects is testable without a server: repeated `id` parameters,
-/// the current song's id and the position in milliseconds.
-@visibleForTesting
-Map<String, dynamic> buildSavePlayQueueQuery(
-  List<String> songIds, {
-  required String? currentId,
-  Duration position = Duration.zero,
-}) {
-  final positionMs = position.inMilliseconds;
-  return {
-    'id': List.of(songIds),
-    if (currentId != null && currentId.isNotEmpty) 'current': currentId,
-    'position': positionMs < 0 ? 0 : positionMs,
-  };
 }
 
 /// Formats milliseconds as `MM:SS.mmm`, the timestamp shape the LRC parser
@@ -1611,7 +1453,6 @@ String _cueText(Map cueLine, Map cue) {
 
 int _intOf(dynamic raw) => raw is num ? raw.toInt() : 0;
 
-
 /// Builds a line-level TTML document from Navidrome's native lyric lines,
 /// keeping lines that share a `start` with the sung line as translations.
 ///
@@ -1696,7 +1537,6 @@ String _escapeTtmlText(String text) => text
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
-
 
 /// One timed character/word cue of an enhanced Navidrome lyric.
 class NavidromeCue {
@@ -1784,14 +1624,16 @@ String navidromeCueLyricsToTtml(
     if (original.trim().isEmpty) {
       continue;
     }
-    final lineEnd = line.end ?? (i + 1 < cueLines.length ? cueLines[i + 1].start : null);
+    final lineEnd =
+        line.end ?? (i + 1 < cueLines.length ? cueLines[i + 1].start : null);
     buffer
       ..write('<p begin="${_ttmlClock(line.start)}"')
       ..write(lineEnd == null ? '' : ' end="${_ttmlClock(lineEnd)}"')
       ..write('>');
     for (var j = 0; j < line.cues.length; j++) {
       final cue = line.cues[j];
-      final cueEnd = cue.end ??
+      final cueEnd =
+          cue.end ??
           (j + 1 < line.cues.length ? line.cues[j + 1].start : lineEnd);
       buffer
         ..write('<span begin="${_ttmlClock(cue.start)}"')
@@ -1822,7 +1664,8 @@ String navidromeCueLyricsToTtml(
         translationsByText[_normalizedLyricText(original)] ??
         translationsByStart[line.start] ??
         const <String>[];
-    final translation = split.translation ??
+    final translation =
+        split.translation ??
         (nativeTranslations.isEmpty ? null : nativeTranslations.first);
     if (split.romanization != null) {
       buffer.write(
@@ -1894,4 +1737,3 @@ String _normalizedLyricText(String text) =>
     romanization: after.isEmpty ? null : after,
   );
 }
-
