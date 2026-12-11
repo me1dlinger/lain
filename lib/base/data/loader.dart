@@ -13,6 +13,7 @@ import 'package:lain/base/data/history.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/comment_client.dart';
 import 'package:lain/base/data/library.dart';
+import 'package:lain/base/data/home_snapshot_store.dart';
 import 'package:lain/base/services/lyric_index.dart';
 import 'package:lain/base/services/personal_scrobble.dart';
 import 'package:lain/base/services/source_health.dart';
@@ -123,6 +124,16 @@ class Loader {
     } catch (e) {
       logger.output('[startup] font load failed: $e');
     }
+
+    // Read the last session's home page here, before runApp. It is a tiny JSON
+    // file, so this costs a few milliseconds; with it the home page's first
+    // frame already has rows instead of waiting for Loader.load() to read the
+    // library. The live load replaces it afterwards.
+    try {
+      await homeSnapshot.restore();
+    } catch (e) {
+      logger.output('[startup] home snapshot restore failed: $e');
+    }
   }
 
   static Future<void> _requestPermission(Permission permission) async {
@@ -141,6 +152,10 @@ class Loader {
     // throw both used to leave `_busy` true for the life of the process, which
     // silently disabled every action guarded by it.
     try {
+      // The library read below is what fills the home page; until it finishes
+      // the shelves draw the stored snapshot from the last session.
+      await homeSnapshot.beginLoading();
+
       library.cachedOnly =
           offlineModeNotifier.value &&
           offlineUseCachedLibraryNotifier.value &&
@@ -220,6 +235,9 @@ class Loader {
     } catch (e) {
       logger.output('[startup] load failed: $e');
     } finally {
+      // The live notifiers now hold what this load gives them: stop drawing the
+      // snapshot, and write a new one for the next cold start.
+      homeSnapshot.finishLoading();
       _busy = false;
       stateNotifier.value++;
     }
@@ -257,6 +275,9 @@ class Loader {
     } catch (e) {
       logger.output('[refresh] playlists: $e');
     }
+
+    // The rows above are now fresher than the load's snapshot.
+    unawaited(homeSnapshot.capture());
   }
 
   static Future<void> reload() async {
@@ -300,6 +321,10 @@ class Loader {
     stateNotifier.value++;
 
     try {
+      // A sync clears the library and reads it again, so the home page would be
+      // empty meanwhile; keep drawing the stored rows until it is done.
+      await homeSnapshot.beginLoading();
+
       if (viewModeNotifier.value == .normal) {
         layersManager.clearDataLayers();
       }
@@ -353,6 +378,7 @@ class Loader {
       logger.output('[sync] $e');
       return false;
     } finally {
+      homeSnapshot.finishLoading();
       _busy = false;
       stateNotifier.value++;
     }

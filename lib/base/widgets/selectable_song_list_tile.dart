@@ -80,7 +80,7 @@ class SelectableSongListTile extends StatelessWidget {
                           ? SizedBox(
                               width: 20,
                               child: Icon(
-                                Icons.star_rounded,
+                                Icons.favorite_rounded,
                                 color: Colors.red,
                                 size: 15,
                               ),

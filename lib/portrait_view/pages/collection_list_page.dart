@@ -374,9 +374,7 @@ class _CollectionListRow extends StatelessWidget {
                 builder: (context, starred, child) {
                   return MorphFavoriteIcon(
                     active: starred,
-                    size: 18,
-                    activeIcon: Icons.star_rounded,
-                    inactiveIcon: Icons.star_outline_rounded,
+                    size: 20,
                     inactiveColor: secondaryColor,
                   );
                 },

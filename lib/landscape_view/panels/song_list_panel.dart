@@ -321,17 +321,13 @@ extension _SongListPanel on _SongListState {
                                                       : null,
                                                 ),
                                                 ListTile(
-                                                  title: Text(
-                                                    l10n.mostPlayed,
-                                                  ),
+                                                  title: Text(l10n.mostPlayed),
                                                   onTap: () {
                                                     Navigator.pop(context);
-                                                    sortTypeNotifier.value =
-                                                        17;
+                                                    sortTypeNotifier.value = 17;
                                                   },
                                                   trailing:
-                                                      sortTypeNotifier
-                                                              .value ==
+                                                      sortTypeNotifier.value ==
                                                           17
                                                       ? Icon(Icons.check)
                                                       : null,
@@ -526,7 +522,7 @@ extension _SongListPanel on _SongListState {
 
           SizedBox(
             width: 60,
-            child: Icon(Icons.star_outline_rounded, size: 22),
+            child: Icon(Icons.favorite_border_rounded, size: 22),
           ),
 
           SizedBox(
@@ -694,12 +690,12 @@ extension _SongListPanel on _SongListState {
                                 builder: (context, value, child) {
                                   return value
                                       ? Icon(
-                                          Icons.star_rounded,
+                                          Icons.favorite_rounded,
                                           color: Colors.red,
                                           size: 22,
                                         )
                                       : Icon(
-                                          Icons.star_outline_rounded,
+                                          Icons.favorite_border_rounded,
                                           size: 22,
                                         );
                                 },

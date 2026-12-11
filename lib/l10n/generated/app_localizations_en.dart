@@ -1259,7 +1259,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverBroadcast => 'Cover broadcast';
 
   @override
-  String get songQualityBadge => 'Song quality';
+  String get songQualityBadge => 'Song quality badge';
 
   @override
   String get coverBroadcastBitmap => 'Bitmap only';
@@ -2482,6 +2482,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get annualNoData => 'Not enough listening data for this year yet';
+
+  @override
+  String get annualHabits => 'Listening habits';
+
+  @override
+  String get annualPersonaNightOwl => 'Night owl';
+
+  @override
+  String get annualPersonaEarlyBird => 'Early bird';
+
+  @override
+  String get annualPersonaDaytime => 'Daytime listener';
+
+  @override
+  String get annualPersonaEvening => 'Evening listener';
+
+  @override
+  String annualHourlyNote(int count) {
+    return 'From the latest $count plays';
+  }
+
+  @override
+  String get annualLongestDay => 'Longest day';
+
+  @override
+  String get annualFocusedDay => 'Most focused day';
+
+  @override
+  String get annualAverageListen => 'Average per play';
+
+  @override
+  String get annualLoop => 'On repeat';
+
+  @override
+  String get annualMostRepeated => 'Most repeated in a day';
+
+  @override
+  String get annualAlbumLoop => 'Album on repeat';
+
+  @override
+  String get annualTopSongShare => 'Song of the year share';
+
+  @override
+  String annualPlaysPerSongValue(String value) {
+    return '$value plays per song';
+  }
+
+  @override
+  String get annualDiscovery => 'New discoveries';
+
+  @override
+  String get annualNewArtistShare => 'New artist share';
+
+  @override
+  String get annualNewArtists => 'New artists';
+
+  @override
+  String get annualNewSongs => 'New songs';
+
+  @override
+  String get annualReturningArtists => 'Returning artists';
+
+  @override
+  String get annualTopNewArtist => 'Most played new artist';
+
+  @override
+  String get annualSameDayPair => 'Most common same-day pair';
+
+  @override
+  String annualPairValue(String first, String second) {
+    return '$first & $second';
+  }
+
+  @override
+  String get annualComparison => 'Versus last year';
+
+  @override
+  String get annualLastYear => 'Last year';
+
+  @override
+  String annualHourMinute(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String annualMinuteSecond(int minutes, int seconds) {
+    return '$minutes min $seconds s';
+  }
+
+  @override
+  String annualSecondOnly(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String annualHourOnly(int hours) {
+    return '$hours h';
+  }
 
   @override
   String get shareCardSettings => 'Share card';

@@ -9,6 +9,7 @@ import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/home_layout.dart';
+import 'package:lain/base/data/home_snapshot_store.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/base/data/random_songs.dart';
@@ -42,6 +43,16 @@ part '../portrait_view/pages/home_page.dart';
 
 final GlobalKey<NavigatorState> homeKey = GlobalKey();
 final homeVisibleNotifier = ValueNotifier(true);
+
+/// The songs a shelf draws: the rows restored from the previous session while
+/// the library is still being read from disk, and the live list once that read
+/// is done. The snapshot is trusted only while a load is in flight, so a row
+/// that is genuinely empty after loading still disappears instead of going
+/// stale.
+List<MyAudioMetadata> homeSongsOrSnapshot(
+  List<MyAudioMetadata> Function() live,
+  List<MyAudioMetadata> snapshot,
+) => homeSnapshot.overlayActive ? snapshot : live();
 
 class HomeLayer extends StatefulWidget {
   const HomeLayer({super.key});
@@ -166,6 +177,7 @@ class HomeLayerState extends State<HomeLayer> {
         homeShelfHidden,
         displayLyricsPageNotifier,
         layersManager.backgroundChangeNotifier,
+        homeSnapshot.changeNotifier,
       ]),
       builder: (context, child) {
         return ListView(
@@ -314,9 +326,12 @@ class HomeLayerState extends State<HomeLayer> {
                 ]),
                 builder: (context, child) {
                   final lowerValue = searchValue.toLowerCase();
+                  final sourceAlbums = homeSnapshot.overlayActive
+                      ? homeSnapshot.overlayAlbums
+                      : artistAlbumManager.albumList;
                   final albumList = searchValue.isEmpty
-                      ? artistAlbumManager.albumList
-                      : artistAlbumManager.albumList
+                      ? sourceAlbums
+                      : sourceAlbums
                             .where(
                               (album) =>
                                   album.name.toLowerCase().contains(lowerValue),
@@ -339,7 +354,19 @@ class HomeLayerState extends State<HomeLayer> {
                         children: [
                           GestureDetector(
                             onTap: () {
-                              layersManager.pushDetail('home', album);
+                              // While the cold-start snapshot is on screen the
+                              // album cards are built from the cache, so they
+                              // only carry one representative song. If the real
+                              // album is already classified, open that one.
+                              final liveAlbum = album.songList.isEmpty
+                                  ? null
+                                  : artistAlbumManager.albumOf(
+                                      album.songList.first,
+                                    );
+                              layersManager.pushDetail(
+                                'home',
+                                liveAlbum ?? album,
+                              );
                             },
                             child: MouseRegion(
                               cursor: SystemMouseCursors.click,
@@ -412,7 +439,13 @@ class HomeLayerState extends State<HomeLayer> {
               ]),
               builder: (context, child) {
                 return songListView(
-                  filterSongList(history.frequentlySongList, searchValue),
+                  filterSongList(
+                    homeSongsOrSnapshot(
+                      () => history.frequentlySongList,
+                      homeSnapshot.overlayFrequentlyPlayed,
+                    ),
+                    searchValue,
+                  ),
                   frequentlySC,
                 );
               },
@@ -460,7 +493,13 @@ class HomeLayerState extends State<HomeLayer> {
               ]),
               builder: (context, child) {
                 return songListView(
-                  filterSongList(library.recentlyAddedSongList, searchValue),
+                  filterSongList(
+                    homeSongsOrSnapshot(
+                      () => library.recentlyAddedSongList,
+                      homeSnapshot.overlayRecentlyAdded,
+                    ),
+                    searchValue,
+                  ),
                   recentlyAddedSC,
                 );
               },
@@ -512,7 +551,10 @@ class HomeLayerState extends State<HomeLayer> {
               ]),
               builder: (context, child) {
                 final list = filterSongList(
-                  history.rediscoverySongList,
+                  homeSongsOrSnapshot(
+                    () => history.rediscoverySongList,
+                    homeSnapshot.overlayRediscovery,
+                  ),
                   searchValue,
                 );
                 if (list.isEmpty) {
@@ -568,7 +610,13 @@ class HomeLayerState extends State<HomeLayer> {
               ]),
               builder: (context, child) {
                 return songListView(
-                  filterSongList(history.recentlySongList, searchValue),
+                  filterSongList(
+                    homeSongsOrSnapshot(
+                      () => history.recentlySongList,
+                      homeSnapshot.overlayRecentlyPlayed,
+                    ),
+                    searchValue,
+                  ),
                   recentlySC,
                 );
               },
@@ -621,7 +669,13 @@ class HomeLayerState extends State<HomeLayer> {
               ]),
               builder: (context, child) {
                 return songListView(
-                  filterSongList(randomSongsNotifier.value, searchValue),
+                  filterSongList(
+                    homeSongsOrSnapshot(
+                      () => randomSongsNotifier.value,
+                      homeSnapshot.overlayRandomSongs,
+                    ),
+                    searchValue,
+                  ),
                   randomSC,
                 );
               },
@@ -671,9 +725,12 @@ class HomeLayerState extends State<HomeLayer> {
                 ]),
                 builder: (context, child) {
                   final lowerValue = searchValue.toLowerCase();
+                  final sourcePlaylists = homeSnapshot.overlayActive
+                      ? homeSnapshot.overlayPlaylists
+                      : playlistManager.playlists;
                   final playlists = searchValue.isEmpty
-                      ? playlistManager.playlists
-                      : playlistManager.playlists
+                      ? sourcePlaylists
+                      : sourcePlaylists
                             .where(
                               (playlist) =>
                                   (playlist.isFavorite
@@ -703,7 +760,15 @@ class HomeLayerState extends State<HomeLayer> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  layersManager.pushDetail('home', playlist);
+                                  // Snapshot playlists only carry their first
+                                  // few songs; prefer the live object once it
+                                  // has been loaded.
+                                  layersManager.pushDetail(
+                                    'home',
+                                    playlistManager.playlistMap[playlist
+                                            .name] ??
+                                        playlist,
+                                  );
                                 },
                                 child: MouseRegion(
                                   cursor: SystemMouseCursors.click,
@@ -940,6 +1005,9 @@ class HomeLayerState extends State<HomeLayer> {
   Widget _statsShelf(BuildContext context, StreamClient client) {
     return FutureBuilder<ServerLibraryStats?>(
       future: client.libraryStats(),
+      // The stored numbers draw the card on the first frame; the server's
+      // answer replaces them when it arrives.
+      initialData: homeSnapshot.stats,
       builder: (context, snapshot) {
         final stats = snapshot.data;
         return _statsCard(
@@ -1397,19 +1465,20 @@ Widget homeNavButton(String label, IconData icon, String layer) {
 /// [label] under [icon], doing [onTap] - a button of the home hub row, whether
 /// it switches to a layer or opens a page.
 Widget homeNavAction(String label, IconData icon, void Function() onTap) {
-  // The colour depends on whether the playing page is up, on the theme and on
-  // the view mode, and the home page is not rebuilt when such a page is merely
-  // dismissed - so the button watches the palette itself rather than painting a
-  // colour captured while the playing page was still on screen.
+  // The row belongs to the home page, so it keeps the home palette even when
+  // the player route is on top of it. Following the palette of the top-most
+  // route painted the player's light lyrics foreground onto the row while the
+  // player was dragged up and for the length of its closing animation.
   return ListenableBuilder(
     listenable: Listenable.merge([
-      displayLyricsPageNotifier,
       textColor.valueNotifier,
-      lyricsPageForegroundColor.valueNotifier,
+      miniViewForegroundColor.valueNotifier,
       viewModeNotifier,
     ]),
     builder: (context, child) {
-      final textColor = colorManager.getSpecificTextColor();
+      final foreground = viewModeNotifier.value == .mini
+          ? miniViewForegroundColor.value
+          : textColor.value;
       // Sized to its own content (no fixed slot), so the row still starts at the
       // page margin while the icon stays centred over its label.
       return MouseRegion(
@@ -1419,13 +1488,13 @@ Widget homeNavAction(String label, IconData icon, void Function() onTap) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 26, color: textColor),
+              Icon(icon, size: 26, color: foreground),
               const SizedBox(height: 6),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: textColor),
+                style: TextStyle(fontSize: 12, color: foreground),
               ),
             ],
           ),

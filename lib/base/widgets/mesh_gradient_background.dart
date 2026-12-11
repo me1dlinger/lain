@@ -5,6 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/services/cover_palette.dart';
 
+/// Set while the player is being dragged or its route is sliding: the whole
+/// player layer is moving, so repainting the mesh on top of that compositing
+/// work is pure overhead - freezing it is what keeps the drag at screen rate.
+final meshGradientPausedNotifier = ValueNotifier<bool>(false);
+
 /// A slowly drifting fluid backdrop painted from the cover's own colours.
 ///
 /// The previous version derived every hue from one average cover colour plus
@@ -35,27 +40,31 @@ class MeshGradientBackground extends StatefulWidget {
 class _MeshGradientBackgroundState extends State<MeshGradientBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _running = true;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: widget.period)
       ..repeat();
+    meshGradientPausedNotifier.addListener(_applyRunning);
+  }
+
+  bool get _paused => meshGradientPausedNotifier.value;
+
+  void _applyRunning() {
+    if (_paused || MediaQuery.maybeOf(context)?.disableAnimations == true) {
+      if (_controller.isAnimating) {
+        _controller.stop();
+      }
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduceMotion && _running) {
-      _running = false;
-      _controller.stop();
-    } else if (!reduceMotion && !_running) {
-      _running = true;
-      _controller.repeat();
-    }
+    _applyRunning();
   }
 
   @override
@@ -70,6 +79,7 @@ class _MeshGradientBackgroundState extends State<MeshGradientBackground>
 
   @override
   void dispose() {
+    meshGradientPausedNotifier.removeListener(_applyRunning);
     _controller.dispose();
     super.dispose();
   }

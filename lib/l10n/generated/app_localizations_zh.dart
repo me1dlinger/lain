@@ -1239,7 +1239,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coverBroadcast => '封面广播方式';
 
   @override
-  String get songQualityBadge => '歌曲品质';
+  String get songQualityBadge => '歌曲品质徽标';
 
   @override
   String get coverBroadcastBitmap => '仅位图';
@@ -2435,6 +2435,104 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get annualNoData => '这一年还没有足够的听歌数据';
+
+  @override
+  String get annualHabits => '收听习惯';
+
+  @override
+  String get annualPersonaNightOwl => '夜猫子';
+
+  @override
+  String get annualPersonaEarlyBird => '早起型';
+
+  @override
+  String get annualPersonaDaytime => '日间型';
+
+  @override
+  String get annualPersonaEvening => '晚间型';
+
+  @override
+  String annualHourlyNote(int count) {
+    return '统计自最近 $count 次播放';
+  }
+
+  @override
+  String get annualLongestDay => '单日最长';
+
+  @override
+  String get annualFocusedDay => '最专注的一天';
+
+  @override
+  String get annualAverageListen => '平均每次';
+
+  @override
+  String get annualLoop => '循环与专注';
+
+  @override
+  String get annualMostRepeated => '单日循环最多';
+
+  @override
+  String get annualAlbumLoop => '最上头的专辑';
+
+  @override
+  String get annualTopSongShare => '年度单曲占比';
+
+  @override
+  String annualPlaysPerSongValue(String value) {
+    return '$value 次/首';
+  }
+
+  @override
+  String get annualDiscovery => '新发现';
+
+  @override
+  String get annualNewArtistShare => '新艺术家占比';
+
+  @override
+  String get annualNewArtists => '新艺术家';
+
+  @override
+  String get annualNewSongs => '新歌';
+
+  @override
+  String get annualReturningArtists => '再次听到';
+
+  @override
+  String get annualTopNewArtist => '最常听的新艺术家';
+
+  @override
+  String get annualSameDayPair => '同一天最常出现';
+
+  @override
+  String annualPairValue(String first, String second) {
+    return '$first 与 $second';
+  }
+
+  @override
+  String get annualComparison => '与去年相比';
+
+  @override
+  String get annualLastYear => '去年';
+
+  @override
+  String annualHourMinute(int hours, int minutes) {
+    return '$hours 小时 $minutes 分';
+  }
+
+  @override
+  String annualMinuteSecond(int minutes, int seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String annualSecondOnly(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String annualHourOnly(int hours) {
+    return '$hours 小时';
+  }
 
   @override
   String get shareCardSettings => '分享卡片';

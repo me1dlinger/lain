@@ -61,6 +61,8 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
 
   Timer? concealRouteTimer;
 
+  Animation<double>? _routeAnimation;
+
   final enableAllNotifier = ValueNotifier(Platform.isAndroid ? false : true);
 
   /// PageView position, 0 on the controls and 1 on the full lyrics. The cover
@@ -77,10 +79,37 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
 
   @override
   void dispose() {
+    concealRouteTimer?.cancel();
+    _routeAnimation?.removeListener(_syncMeshPause);
+    meshGradientPausedNotifier.value = false;
     pageController.removeListener(_onPageOffset);
     pageController.dispose();
     pageOffsetNotifier.dispose();
+    draggingNotifier.dispose();
+    dragOffsetNotifier.dispose();
+    canDragNotifier.dispose();
+    enableAllNotifier.dispose();
     super.dispose();
+  }
+
+  /// The mesh keeps repainting every frame while the whole player layer is
+  /// moving (drag or route transition). Freezing it for that window is what
+  /// lets the motion stay at screen rate instead of a repaint-bound 30 fps.
+  void _syncMeshPause() {
+    meshGradientPausedNotifier.value =
+        draggingNotifier.value || (_routeAnimation?.isAnimating ?? false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation != _routeAnimation) {
+      _routeAnimation?.removeListener(_syncMeshPause);
+      _routeAnimation = animation;
+      _routeAnimation?.addListener(_syncMeshPause);
+      _syncMeshPause();
+    }
   }
 
   @override
@@ -117,6 +146,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
             onVerticalDragStart: value
                 ? (_) {
                     draggingNotifier.value = true;
+                    _syncMeshPause();
                     concealRouteTimer?.cancel();
                     final route = ModalRoute.of(context);
                     if (route is DynamicLyricsPageRoute) {
@@ -149,6 +179,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                         Duration(milliseconds: 250),
                         () {
                           draggingNotifier.value = false;
+                          _syncMeshPause();
                           final route = ModalRoute.of(context);
                           if (route is DynamicLyricsPageRoute) {
                             route.concealRoutesBelow();
@@ -164,6 +195,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                     dragOffsetNotifier.value = 0.0;
                     concealRouteTimer = Timer(Duration(milliseconds: 250), () {
                       draggingNotifier.value = false;
+                      _syncMeshPause();
                       final route = ModalRoute.of(context);
                       if (route is DynamicLyricsPageRoute) {
                         route.concealRoutesBelow();
@@ -184,7 +216,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
               child: child,
             );
           },
-          child: content(isShort),
+          child: RepaintBoundary(child: content(isShort)),
         ),
       ),
     );
@@ -786,6 +818,17 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                           ),
                         ),
                       ActionMenuTile(
+                        icon: Icons.gradient_rounded,
+                        label: l10n.meshGradient,
+                        trailing: SizedBox(
+                          width: 50,
+                          child: MySwitch(
+                            valueNotifier: lyricsMeshGradientNotifier,
+                            onToggleCallBack: () => setting.save(),
+                          ),
+                        ),
+                      ),
+                      ActionMenuTile(
                         icon: Icons.directions_car_rounded,
                         label: l10n.drivingMode,
                         onTap: () {
@@ -1198,8 +1241,6 @@ class FavoriteButton extends StatelessWidget {
                   size: 25,
                   activeColor: Colors.red,
                   inactiveColor: lyricsPageForegroundColor.value,
-                  activeIcon: Icons.star_rounded,
-                  inactiveIcon: Icons.star_outline_rounded,
                 ),
               ),
             );

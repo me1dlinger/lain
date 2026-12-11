@@ -5,7 +5,9 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
+import 'package:lain/base/data/annual_report_stats.dart';
 import 'package:lain/base/data/library.dart';
+import 'package:lain/base/data/playback_journal.dart';
 import 'package:lain/base/data/stats.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/cover_palette.dart';
@@ -31,8 +33,6 @@ class AnnualReportPage extends StatefulWidget {
 }
 
 class _AnnualReportPageState extends State<AnnualReportPage> {
-  static const _pageCount = 4;
-
   final _pages = PageController();
   int _page = 0;
 
@@ -65,6 +65,17 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
   /// Distinct songs by the top artist this year, counted from the same song
   /// table as the plays so the card cannot drift from the totals.
   late final int _topArtistSongs;
+
+  /// The computed report: day records, loop records, exploration and the
+  /// comparison with last year. Rebuilt once the playback journal is loaded
+  /// because only the journal carries the hour of each listen.
+  late AnnualReportStats _annual;
+
+  /// The journal keeps the most recent sessions only, so the habit page is
+  /// optional rather than filled with a partial histogram.
+  int get _hasDiscovery => _annual.hasEarlierYears ? 1 : 0;
+  int get _hasComparison => _annual.comparison != null ? 1 : 0;
+  int get _pageCount => 6 + _hasDiscovery + _hasComparison;
 
   bool get _hasData => _data.plays > 0;
 
@@ -108,13 +119,55 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
               )
               .length;
 
+    _annual = AnnualReportStats.build(year: widget.year, years: stats.years);
+
     if (_hasData) {
       _loadPalette('overview', _overviewPicture);
       _loadPalette('artist', _artistHeroPicture ?? _overviewPicture);
       _loadPalette('song', _songHeroPicture ?? _overviewPicture);
       _loadPalette('album', _albumHeroPicture ?? _overviewPicture);
       _loadPalette('month', _monthPicture ?? _overviewPicture);
+      _loadPalette('habits', _overviewPicture);
+      _loadPalette(
+        'loop',
+        _albumHeroPicture ?? _songHeroPicture ?? _overviewPicture,
+      );
+      _loadPalette(
+        'discovery',
+        _annual.topNewArtist == null
+            ? _overviewPicture
+            : _artistPicture(_annual.topNewArtist!.key) ?? _overviewPicture,
+      );
+      _loadPalette('comparison', _overviewPicture);
     }
+
+    _loadJournal();
+  }
+
+  /// The stats file has no clock time; the journal does, but keeps only the
+  /// latest sessions. Loading it after the first frame keeps opening the page
+  /// immediate, and the habit page then swaps in a real sample.
+  Future<void> _loadJournal() async {
+    try {
+      await playbackJournal.ensureLoaded();
+    } catch (_) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final events = <JournalEvent>[
+      for (final session in playbackJournal.sessions) ...session.events,
+    ];
+    final annual = AnnualReportStats.build(
+      year: widget.year,
+      years: stats.years,
+      journalEvents: events,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _annual = annual);
   }
 
   @override
@@ -250,6 +303,58 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
     return rounded >= 1000 ? _format(rounded) : '$rounded';
   }
 
+  /// A listen length as hours/minutes/seconds, localized and never padded with
+  /// empty leading units.
+  String _durationLabel(AppLocalizations l10n, int millis) {
+    final hours = millis ~/ 3600000;
+    final minutes = (millis % 3600000) ~/ 60000;
+    final seconds = (millis % 60000) ~/ 1000;
+    if (hours > 0) {
+      return minutes > 0
+          ? l10n.annualHourMinute(hours, minutes)
+          : l10n.annualHourOnly(hours);
+    }
+    if (minutes > 0) {
+      return l10n.annualMinuteSecond(minutes, seconds);
+    }
+    return l10n.annualSecondOnly(seconds);
+  }
+
+  String _dayLabel(AppLocalizations l10n, DateTime date) {
+    if (l10n.localeName.startsWith('zh')) {
+      return '${date.month}月${date.day}日';
+    }
+    return '${_monthName(l10n, date.month).substring(0, 3)} ${date.day}';
+  }
+
+  /// Whole-hour window label for the peak listening hours.
+  String _clockRange(int start) {
+    String clock(int hour) {
+      final padded = '${hour % 24}'.padLeft(2, '0');
+      return '$padded:00';
+    }
+
+    return '${clock(start)}–${clock(start + 3)}';
+  }
+
+  /// Relative change in whole percent; `null` when last year has no value.
+  String? _change(int current, int previous) {
+    if (previous <= 0) {
+      return null;
+    }
+    final percent = ((current - previous) * 100 / previous).round();
+    return percent > 0 ? '+$percent%' : '$percent%';
+  }
+
+  /// Whole-percent label that never rounds a nonzero share down to 0%.
+  String _percent(double share) {
+    final percent = share * 100;
+    if (percent > 0 && percent < 0.5) {
+      return '<1%';
+    }
+    return '${percent.round()}%';
+  }
+
   String _rank(int index) => '${index + 1}'.padLeft(2, '0');
 
   TextStyle _eyebrowStyle() => TextStyle(
@@ -330,6 +435,7 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
               },
               children: [
                 _pageOverview(l10n, palette('overview'), contentWidth),
+                _pageHabits(l10n, palette('habits'), contentWidth),
                 _pageArtist(l10n, palette('artist'), contentWidth),
                 _pageSongs(
                   l10n,
@@ -337,6 +443,11 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
                   palette('album'),
                   contentWidth,
                 ),
+                _pageLoop(l10n, palette('loop'), contentWidth),
+                if (_hasDiscovery == 1)
+                  _pageDiscovery(l10n, palette('discovery'), contentWidth),
+                if (_hasComparison == 1)
+                  _pageComparison(l10n, palette('comparison'), contentWidth),
                 _pageMonths(l10n, palette('month'), contentWidth),
               ],
             ),
@@ -660,6 +771,23 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
           _statCell(l10n.songsTotal, _format(_data.songs.length)),
         ],
       ),
+    );
+  }
+
+  /// The same strip as the overview, reusable for the new pages.
+  Widget _statRow(List<Widget> cells) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white.withAlpha(16), Colors.white.withAlpha(7)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withAlpha(18)),
+      ),
+      child: Row(children: cells),
     );
   }
 
@@ -1439,6 +1567,846 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
                 height: 1.3,
                 fontWeight: FontWeight.w600,
                 color: Colors.white.withAlpha(235),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- page 2: listening habits --------------------------------------------
+
+  Widget _pageHabits(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    double contentWidth,
+  ) {
+    final annual = _annual;
+    final rows = <Widget>[];
+    if (annual.longestDay != null && annual.longestDay!.millis > 0) {
+      rows.add(
+        _metricRow(
+          palette,
+          icon: Icons.schedule_rounded,
+          label: l10n.annualLongestDay,
+          value: _durationLabel(l10n, annual.longestDay!.millis),
+          note: _dayLabel(l10n, annual.longestDay!.date),
+        ),
+      );
+    }
+    if (annual.focusedDay != null) {
+      rows.add(
+        _metricRow(
+          palette,
+          icon: Icons.headphones_rounded,
+          label: l10n.annualFocusedDay,
+          value: l10n.songCount(annual.focusedDay!.distinctSongs),
+          note: _dayLabel(l10n, annual.focusedDay!.date),
+        ),
+      );
+    }
+    if (annual.averagePlayMillis > 0) {
+      rows.add(
+        _metricRow(
+          palette,
+          icon: Icons.timelapse_rounded,
+          label: l10n.annualAverageListen,
+          value: _durationLabel(l10n, annual.averagePlayMillis),
+        ),
+      );
+    }
+
+    return _shell(
+      palette: palette,
+      contentWidth: contentWidth,
+      children: [
+        _eyebrow(l10n.annualHabits),
+        if (!_hasData) ...[
+          const SizedBox(height: 24),
+          _empty(l10n),
+        ] else ...[
+          if (annual.hasHourly) ...[
+            const SizedBox(height: 18),
+            _hourCard(l10n, palette, annual),
+            const SizedBox(height: 22),
+          ] else
+            const SizedBox(height: 24),
+          if (rows.isNotEmpty) _metricCard(palette, rows),
+        ],
+      ],
+    );
+  }
+
+  Widget _hourCard(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    AnnualReportStats annual,
+  ) {
+    final share = (annual.peakWindowShare * 100).round();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+      decoration: _cardDecoration(palette),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _personaLabel(l10n, annual.persona),
+                  style: _numberStyle(28, letterSpacing: -0.8),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withAlpha(20),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${_clockRange(annual.peakHourStart)} · $share%',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                    color: Colors.white.withAlpha(190),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _hourChart(palette, annual),
+          const SizedBox(height: 8),
+          _hourAxis(),
+          const SizedBox(height: 12),
+          Text(
+            l10n.annualHourlyNote(annual.hourlySample),
+            style: TextStyle(
+              fontSize: 10.5,
+              color: Colors.white.withAlpha(110),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _personaLabel(AppLocalizations l10n, ListeningPersona? persona) {
+    switch (persona) {
+      case ListeningPersona.nightOwl:
+        return l10n.annualPersonaNightOwl;
+      case ListeningPersona.earlyBird:
+        return l10n.annualPersonaEarlyBird;
+      case ListeningPersona.daytime:
+        return l10n.annualPersonaDaytime;
+      case ListeningPersona.evening:
+        return l10n.annualPersonaEvening;
+      case null:
+        return '';
+    }
+  }
+
+  Widget _hourChart(CoverPalette palette, AnnualReportStats annual) {
+    final max = annual.hourlyPlays.reduce(math.max);
+    final peak = annual.peakHourStart;
+    bool inPeak(int hour) => (hour - peak + 24) % 24 < 3;
+    final accent = Color.lerp(palette.colors.first, Colors.white, 0.35)!;
+    return SizedBox(
+      height: 96,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var hour = 0; hour < 24; hour++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                child: Container(
+                  height: annual.hourlyPlays[hour] <= 0
+                      ? 2
+                      : 88 * annual.hourlyPlays[hour] / max + 3,
+                  decoration: BoxDecoration(
+                    color: inPeak(hour) ? accent : Colors.white.withAlpha(34),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hourAxis() {
+    const labels = ['00', '06', '12', '18'];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return SizedBox(
+          height: 13,
+          child: Stack(
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Positioned(
+                  left: width * (i * 6) / 24,
+                  child: FractionalTranslation(
+                    translation: Offset(i == 0 ? 0 : -0.35, 0),
+                    child: Text(
+                      labels[i],
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: Colors.white.withAlpha(100),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _metricCard(CoverPalette palette, List<Widget> rows) {
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        children.add(Container(height: 1, color: Colors.white.withAlpha(16)));
+      }
+      children.add(rows[i]);
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: _cardDecoration(palette, radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _metricRow(
+    CoverPalette palette, {
+    required IconData icon,
+    required String label,
+    required String value,
+    String? note,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: palette.colors.first.withAlpha(40),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: Color.lerp(palette.colors.first, Colors.white, 0.55),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white.withAlpha(150),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(value, style: _numberStyle(21, letterSpacing: -0.4)),
+              ],
+            ),
+          ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                note,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withAlpha(120),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ---- page 5: on repeat ---------------------------------------------------
+
+  Widget _pageLoop(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    double contentWidth,
+  ) {
+    final annual = _annual;
+    final loopSong = annual.loopSong;
+    final loopAlbum = annual.loopAlbum;
+    return _shell(
+      palette: palette,
+      contentWidth: contentWidth,
+      children: [
+        _eyebrow(l10n.annualLoop),
+        if (!_hasData || (loopSong == null && loopAlbum == null)) ...[
+          const SizedBox(height: 24),
+          _empty(l10n),
+        ] else ...[
+          if (loopSong != null) ...[
+            const SizedBox(height: 18),
+            _eyebrow(l10n.annualMostRepeated),
+            const SizedBox(height: 10),
+            _loopSongCard(l10n, palette, loopSong),
+          ],
+          if (loopAlbum != null) ...[
+            const SizedBox(height: 26),
+            _eyebrow(l10n.annualAlbumLoop),
+            const SizedBox(height: 10),
+            _loopAlbumCard(l10n, palette, loopAlbum),
+          ],
+          const SizedBox(height: 26),
+          _topSongShareCard(l10n, palette, annual),
+        ],
+      ],
+    );
+  }
+
+  Widget _loopSongCard(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    LoopRecord loop,
+  ) {
+    final picture = _pictures[_songKey(loop.title, loop.artist)];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(palette, radius: 22),
+      child: Row(
+        children: [
+          CoverArtWidget(
+            size: 64,
+            borderRadius: 14,
+            picture: picture,
+            useResize: false,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loop.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  loop.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white.withAlpha(160),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  _dayLabel(l10n, loop.date),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Colors.white.withAlpha(110),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _format(loop.plays),
+                style: _numberStyle(28, letterSpacing: -1),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                l10n.timesUnit,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withAlpha(150),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _loopAlbumCard(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    AlbumLoopRecord loop,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(palette, radius: 22),
+      child: Row(
+        children: [
+          CoverArtWidget(
+            size: 64,
+            borderRadius: 14,
+            picture: _albumPicture(loop.album),
+            useResize: false,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loop.album,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  _dayLabel(l10n, loop.date),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: Colors.white.withAlpha(110),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _format(loop.plays),
+                style: _numberStyle(28, letterSpacing: -1),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                l10n.timesUnit,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.white.withAlpha(150),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _topSongShareCard(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    AnnualReportStats annual,
+  ) {
+    final topSong = annual.topSong;
+    if (topSong == null) {
+      return const SizedBox.shrink();
+    }
+    final share = annual.topSongShare;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: _cardDecoration(palette, radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.annualTopSongShare,
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Colors.white.withAlpha(150),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(_percent(share), style: _numberStyle(40, letterSpacing: -2)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text(
+                    '${topSong.title} · ${topSong.artist}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.25,
+                      color: Colors.white.withAlpha(180),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: share.clamp(0.0, 1.0),
+              minHeight: 5,
+              backgroundColor: Colors.white.withAlpha(18),
+              valueColor: AlwaysStoppedAnimation(
+                Color.lerp(palette.colors.first, Colors.white, 0.3)!,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.annualPlaysPerSongValue(
+              annual.playsPerSong.toStringAsFixed(1),
+            ),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Colors.white.withAlpha(130),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- page 6: discovery ---------------------------------------------------
+
+  Widget _pageDiscovery(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    double contentWidth,
+  ) {
+    final annual = _annual;
+    final topNew = annual.topNewArtist;
+    final pair = annual.sameDayPair;
+    final share = _percent(annual.newArtistShare);
+    return _shell(
+      palette: palette,
+      contentWidth: contentWidth,
+      children: [
+        _eyebrow(l10n.annualDiscovery),
+        const SizedBox(height: 22),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              share,
+              style: _numberStyle(
+                contentWidth >= 520 ? 68 : 56,
+                letterSpacing: -3,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 10, bottom: 10),
+              child: Text(
+                l10n.annualNewArtistShare,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white.withAlpha(160),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        _statRow([
+          _statCell(l10n.annualNewArtists, _format(annual.newArtistCount)),
+          _statDivider(),
+          _statCell(l10n.annualNewSongs, _format(annual.newSongCount)),
+          _statDivider(),
+          _statCell(
+            l10n.annualReturningArtists,
+            _format(annual.returningArtistCount),
+          ),
+        ]),
+        if (topNew != null) ...[
+          const SizedBox(height: 30),
+          _eyebrow(l10n.annualTopNewArtist),
+          const SizedBox(height: 12),
+          _newArtistRow(l10n, palette, topNew),
+        ],
+        if (pair != null) ...[
+          const SizedBox(height: 26),
+          _eyebrow(l10n.annualSameDayPair),
+          const SizedBox(height: 10),
+          _pairCard(l10n, palette, pair),
+        ],
+      ],
+    );
+  }
+
+  Widget _newArtistRow(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    MapEntry<String, int> artist,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(palette, radius: 22),
+      child: Row(
+        children: [
+          CoverArtWidget(
+            size: 54,
+            borderRadius: 12,
+            picture: _artistPicture(artist.key),
+            useResize: false,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              artist.key,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '${_format(artist.value)} ${l10n.timesUnit}',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Colors.white.withAlpha(150),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pairCard(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    ArtistPair pair,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(10),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withAlpha(18)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: palette.colors.first.withAlpha(40),
+            ),
+            child: Icon(
+              Icons.people_alt_rounded,
+              size: 19,
+              color: Color.lerp(palette.colors.first, Colors.white, 0.55),
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.annualPairValue(pair.first, pair.second),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_format(pair.days)} ${l10n.daysUnit}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white.withAlpha(140),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---- page 7: versus last year --------------------------------------------
+
+  Widget _pageComparison(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    double contentWidth,
+  ) {
+    final annual = _annual;
+    final comparison = annual.comparison;
+    if (comparison == null) {
+      return _shell(
+        palette: palette,
+        contentWidth: contentWidth,
+        children: [
+          _eyebrow(l10n.annualComparison),
+          const SizedBox(height: 24),
+          _empty(l10n),
+        ],
+      );
+    }
+    final rows = <Widget>[
+      _comparisonRow(
+        l10n,
+        palette,
+        l10n.playTimes,
+        _format(annual.totalPlays),
+        _format(comparison.previousPlays),
+        _change(annual.totalPlays, comparison.previousPlays),
+      ),
+      _comparisonRow(
+        l10n,
+        palette,
+        l10n.listeningTime,
+        '${_hours(annual.totalMillis)} ${l10n.hoursUnit}',
+        '${_hours(comparison.previousMillis)} ${l10n.hoursUnit}',
+        _change(annual.totalMillis, comparison.previousMillis),
+      ),
+      _comparisonRow(
+        l10n,
+        palette,
+        l10n.annualDaysMusic,
+        _format(annual.activeDays),
+        _format(comparison.previousActiveDays),
+        _change(annual.activeDays, comparison.previousActiveDays),
+      ),
+      _comparisonRow(
+        l10n,
+        palette,
+        l10n.artists,
+        _format(annual.distinctArtists),
+        _format(comparison.previousDistinctArtists),
+        _change(annual.distinctArtists, comparison.previousDistinctArtists),
+      ),
+    ];
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        children.add(Container(height: 1, color: Colors.white.withAlpha(14)));
+      }
+      children.add(rows[i]);
+    }
+    return _shell(
+      palette: palette,
+      contentWidth: contentWidth,
+      children: [
+        _eyebrow(l10n.annualComparison),
+        const SizedBox(height: 18),
+        Text(
+          '${comparison.previousYear} → ${widget.year}',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.2,
+            color: Colors.white.withAlpha(150),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white.withAlpha(9),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.white.withAlpha(16)),
+          ),
+          child: Column(children: children),
+        ),
+      ],
+    );
+  }
+
+  Widget _comparisonRow(
+    AppLocalizations l10n,
+    CoverPalette palette,
+    String label,
+    String current,
+    String previous,
+    String? change,
+  ) {
+    final changeColor = change != null && !change.startsWith('-')
+        ? Color.lerp(palette.colors.first, Colors.white, 0.45)
+        : Colors.white.withAlpha(110);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withAlpha(160),
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(current, style: _numberStyle(20, letterSpacing: -0.4)),
+              const SizedBox(height: 3),
+              Text(
+                '${l10n.annualLastYear} $previous',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: Colors.white.withAlpha(105),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            width: 52,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                change ?? '—',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: changeColor,
+                ),
               ),
             ),
           ),

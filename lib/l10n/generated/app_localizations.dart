@@ -2513,7 +2513,7 @@ abstract class AppLocalizations {
   /// No description provided for @songQualityBadge.
   ///
   /// In en, this message translates to:
-  /// **'Song quality'**
+  /// **'Song quality badge'**
   String get songQualityBadge;
 
   /// No description provided for @coverBroadcastBitmap.
@@ -4765,6 +4765,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough listening data for this year yet'**
   String get annualNoData;
+
+  /// No description provided for @annualHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening habits'**
+  String get annualHabits;
+
+  /// No description provided for @annualPersonaNightOwl.
+  ///
+  /// In en, this message translates to:
+  /// **'Night owl'**
+  String get annualPersonaNightOwl;
+
+  /// No description provided for @annualPersonaEarlyBird.
+  ///
+  /// In en, this message translates to:
+  /// **'Early bird'**
+  String get annualPersonaEarlyBird;
+
+  /// No description provided for @annualPersonaDaytime.
+  ///
+  /// In en, this message translates to:
+  /// **'Daytime listener'**
+  String get annualPersonaDaytime;
+
+  /// No description provided for @annualPersonaEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening listener'**
+  String get annualPersonaEvening;
+
+  /// No description provided for @annualHourlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From the latest {count} plays'**
+  String annualHourlyNote(int count);
+
+  /// No description provided for @annualLongestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest day'**
+  String get annualLongestDay;
+
+  /// No description provided for @annualFocusedDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Most focused day'**
+  String get annualFocusedDay;
+
+  /// No description provided for @annualAverageListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per play'**
+  String get annualAverageListen;
+
+  /// No description provided for @annualLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'On repeat'**
+  String get annualLoop;
+
+  /// No description provided for @annualMostRepeated.
+  ///
+  /// In en, this message translates to:
+  /// **'Most repeated in a day'**
+  String get annualMostRepeated;
+
+  /// No description provided for @annualAlbumLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Album on repeat'**
+  String get annualAlbumLoop;
+
+  /// No description provided for @annualTopSongShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Song of the year share'**
+  String get annualTopSongShare;
+
+  /// No description provided for @annualPlaysPerSongValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} plays per song'**
+  String annualPlaysPerSongValue(String value);
+
+  /// No description provided for @annualDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'New discoveries'**
+  String get annualDiscovery;
+
+  /// No description provided for @annualNewArtistShare.
+  ///
+  /// In en, this message translates to:
+  /// **'New artist share'**
+  String get annualNewArtistShare;
+
+  /// No description provided for @annualNewArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'New artists'**
+  String get annualNewArtists;
+
+  /// No description provided for @annualNewSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'New songs'**
+  String get annualNewSongs;
+
+  /// No description provided for @annualReturningArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Returning artists'**
+  String get annualReturningArtists;
+
+  /// No description provided for @annualTopNewArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played new artist'**
+  String get annualTopNewArtist;
+
+  /// No description provided for @annualSameDayPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Most common same-day pair'**
+  String get annualSameDayPair;
+
+  /// No description provided for @annualPairValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} & {second}'**
+  String annualPairValue(String first, String second);
+
+  /// No description provided for @annualComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Versus last year'**
+  String get annualComparison;
+
+  /// No description provided for @annualLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get annualLastYear;
+
+  /// No description provided for @annualHourMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String annualHourMinute(int hours, int minutes);
+
+  /// No description provided for @annualMinuteSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min {seconds} s'**
+  String annualMinuteSecond(int minutes, int seconds);
+
+  /// No description provided for @annualSecondOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s'**
+  String annualSecondOnly(int seconds);
+
+  /// No description provided for @annualHourOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String annualHourOnly(int hours);
 
   /// No description provided for @shareCardSettings.
   ///
