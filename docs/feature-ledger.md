@@ -5,6 +5,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F66 | 相似艺人改为横向头像行 | `d6eaa61` | `lib/base/widgets/song_list.dart` | 原来的 `Wrap` + `ActionChip` 文字胶囊换成固定宽 78 的横向 `ListView`：64 圆形封面（无艺术家图时回退到专辑封面）+ 下方 12px 单行歌名，可横向滑动，点击打开艺术家页；高度按系统字号计算，不再硬编码。解决原组件每行宽度不齐、行间距空洞、占位偏宽的问题。回滚恢复 `artistSimilarSection` 里的 Wrap/ActionChip 与删除 `_similarArtistTile` |
 | F65 | 歌词时间标签带卡拉 OK 范围后缀时不再解析失败 | `975b531` | `lib/base/utils/lrc_time.dart`（新）、`lib/base/services/lyric.dart`、`lib/base/data/lrc_document.dart`、`test/lyric_parsing_test.dart`、`test/lyrics_format_test.dart`、`test/lrc_document_test.dart` | 播放解析与时间轴编辑器共用一套时间标签模式：除 `[mm:ss.xx]` 外也接受 `[mm:ss]`（无小数）、`[mm:ss:xx]`、`<mm:ss.xx>`、超过 99 的分钟数，以及 `[00:12.30-1]` / `[00:12.30-00:15.20]` 这类「时间-范围后缀」写法（后缀只用于标记分句/结束，不作为第二个开始时间）。此前 `-1` 写在括号里导致整行匹配不到时间标签，全部行被跳过 → 界面显示「歌词解析失败」。回滚恢复各文件原有的两处私有正则 |
 | F61 | 艺术家「相似艺人」与专辑「更多来自这位艺术家」移到底部 | `526699c` | `lib/portrait_view/pages/song_list_page.dart` | 详情页 sliver 顺序改为：页头 → 歌曲/专辑分组 → 专辑参与艺术家 → 更多来自这位艺术家 / 相似艺人 → 底部留白；四个源共用同一页面，因此同时生效。回滚把这 2 个 `SliverToBoxAdapter` 放回页头之后与 `artistTopSongs` 之后 |
 | F62 | 播放条底部留白统一为自适应（无歌曲时不留空白） | `526699c` | `lib/base/widgets/player_inset.dart`、`lib/main.dart`、约 45 个滚动页面 | 新增 `PlayerInsetScope`（挂在 `MaterialApp.builder`，包住 Navigator，下发 `songLoaded` 与窗口 `viewPadding.bottom`）与 `contentBottomInset(context,{base})`：窄屏普通视图且当前有歌曲时返回 `base + (90 - 已被 SafeArea 消耗的底部 inset)`，否则只返回 `base`；`playBarBottomInset` 保留为兼容别名。把各页面硬编码的 130/120/110/106/100/90/80 拆成「自然间距 + 90」，删掉主页无理由的额外 60。回滚需恢复各页面字面量并移除 scope 包裹 |
