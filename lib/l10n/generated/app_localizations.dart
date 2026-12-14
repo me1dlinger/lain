@@ -488,12 +488,6 @@ abstract class AppLocalizations {
   /// **'Open Source License'**
   String get openSourceLicense;
 
-  /// No description provided for @privacyPolicy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy Policy'**
-  String get privacyPolicy;
-
   /// No description provided for @sleepTimer.
   ///
   /// In en, this message translates to:

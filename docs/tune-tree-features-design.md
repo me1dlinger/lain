@@ -1,6 +1,6 @@
 # 从 Tune Tree 引入四项本地音乐功能的详细设计
 
-- 目标工程：`E:\Fun\code\sylvakru`（Flutter，应用名 Lain）
+- 目标工程：本仓库（Flutter，应用名 Lain）
 - 参考工程：`E:\Fun\code\tune-tree`（Flask + 原生 Web 前端）
 - 本文范围：仅设计，不包含实现代码、不修改源码、不提交。
 - 共同约束：四项功能只对本地音乐源开放；当前音源为 Navidrome / Emby / 飞牛 / WebDAV 时，入口、按钮、页面一律不存在，而不是置灰或显示为不可用。

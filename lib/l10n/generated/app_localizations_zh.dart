@@ -206,9 +206,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openSourceLicense => '开源许可证';
 
   @override
-  String get privacyPolicy => '隐私政策';
-
-  @override
   String get sleepTimer => '定时关闭';
 
   @override

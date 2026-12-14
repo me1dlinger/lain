@@ -729,7 +729,7 @@ class MyAudioHandler extends BaseAudioHandler {
         'lyric index $current/${lines.length} broadcast=$wantsLyrics '
         'line=${lineText == null ? '-' : '"$lineText"'}',
       );
-      if (_useLocalSylvakruBroadcast) {
+      if (_useLocalBroadcast) {
         // A new line is published at once, exactly like the streamed path: the
         // lyric stays real-time. The cover does not flicker because the bitmap
         // is prepared before the first item and is the same file on every line,
@@ -849,7 +849,7 @@ class MyAudioHandler extends BaseAudioHandler {
   /// current one are sent. The track number/count extras still describe the
   /// full queue, so the unit reports the real position rather than the window.
   void _publishQueueWindow() {
-    if (_useLocalSylvakruBroadcast) {
+    if (_useLocalBroadcast) {
       if (_queueWindowSignature != null) {
         _queueWindowSignature = null;
         _serviceQueueIndex = null;
@@ -2458,7 +2458,7 @@ class MyAudioHandler extends BaseAudioHandler {
         // track is announced in a single item *with* its artwork. For a
         // prefetched neighbour this returns instantly; a cover that has to be
         // fetched does not hold the switch longer than this.
-        if (_useLocalSylvakruBroadcast) {
+        if (_useLocalBroadcast) {
           // A local cover may still need extracting from the file's tags. A
           // classic-Bluetooth unit reads the artwork from the first item it
           // sees for a track, so the bitmap must be in that item - a cover that
@@ -3136,10 +3136,10 @@ class MyAudioHandler extends BaseAudioHandler {
     bool force = false,
     MediaUpdateKind kind = MediaUpdateKind.artwork,
   }) {
-    if (_useLocalSylvakruBroadcast) {
+    if (_useLocalBroadcast) {
       final local = currentSongNotifier.value;
       if (local != null) {
-        _publishLocalSylvakruItem(local, kind: kind, force: force);
+        _publishLocalItem(local, kind: kind, force: force);
         if (force) {
           updatePlaybackState();
         }
@@ -3282,11 +3282,11 @@ class MyAudioHandler extends BaseAudioHandler {
   /// Decides which URI (if any) the head unit may fetch itself, according to
   /// [coverBroadcastModeNotifier]. The bitmap is always published as well.
   void _announceCover(MyAudioMetadata song, bool onDisk) {
-    if (_useLocalSylvakruBroadcast) {
+    if (_useLocalBroadcast) {
       // The cover is already in the item's artUri; publishing an extra
       // artwork item is what the local path deliberately does not do.
       if (currentSongNotifier.value?.id == song.id) {
-        _publishLocalSylvakruItem(song);
+        _publishLocalItem(song);
       }
       return;
     }
@@ -3338,7 +3338,7 @@ class MyAudioHandler extends BaseAudioHandler {
     bool onDisk, {
     bool original = false,
   }) {
-    if (_useLocalSylvakruBroadcast) {
+    if (_useLocalBroadcast) {
       return;
     }
     final small = _pubSmallArtPath;
@@ -3416,14 +3416,14 @@ class MyAudioHandler extends BaseAudioHandler {
         (classicCoverModeNotifier.value == ClassicCoverMode.bitmapUri ||
             classicCoverModeNotifier.value == ClassicCoverMode.full);
     final localWantsContent =
-        _useLocalSylvakruBroadcast &&
+        _useLocalBroadcast &&
         localCoverWantsContentUri(localCoverModeNotifier.value);
     final wantsContent =
         localWantsContent ||
         coverBroadcastModeNotifier.value == CoverBroadcastMode.content ||
         classicContent;
     if (wantsContent && currentSongNotifier.value?.id == song.id) {
-      if (!_useLocalSylvakruBroadcast) {
+      if (!_useLocalBroadcast) {
         _pubFileArtUri = uri;
       }
       refreshServiceMediaItem();
@@ -3628,8 +3628,8 @@ class MyAudioHandler extends BaseAudioHandler {
   /// the broadcast gate (dedup and spacing) and a cover bitmap that is prepared
   /// before the first item, because a classic-Bluetooth car reads the artwork
   /// from the first metadata it sees for a track. See
-  /// [_publishLocalSylvakruItem] and [_prepareLocalCoverBeforePublish].
-  bool get _useLocalSylvakruBroadcast => sourceType == .local;
+  /// [_publishLocalItem] and [_prepareLocalCoverBeforePublish].
+  bool get _useLocalBroadcast => sourceType == .local;
 
   /// The artwork fields a local track carries, per [localCoverModeNotifier].
   ///
@@ -3767,7 +3767,7 @@ class MyAudioHandler extends BaseAudioHandler {
           mediaArt.smallFor(cover, maxSide: side).whenComplete(() {
             _localCoverLoading.remove('small:${song.id}:$side');
             if (currentSongNotifier.value?.id == song.id) {
-              _publishLocalSylvakruItem(song, kind: MediaUpdateKind.artwork);
+              _publishLocalItem(song, kind: MediaUpdateKind.artwork);
             }
           }),
         );
@@ -3800,12 +3800,12 @@ class MyAudioHandler extends BaseAudioHandler {
           unawaited(
             mediaArt.smallFor(loaded, maxSide: side).whenComplete(() {
               if (currentSongNotifier.value?.id == song.id) {
-                _publishLocalSylvakruItem(song, kind: MediaUpdateKind.artwork);
+                _publishLocalItem(song, kind: MediaUpdateKind.artwork);
               }
             }),
           );
         } else {
-          _publishLocalSylvakruItem(song, kind: MediaUpdateKind.artwork);
+          _publishLocalItem(song, kind: MediaUpdateKind.artwork);
         }
       }),
     );
@@ -3848,7 +3848,7 @@ class MyAudioHandler extends BaseAudioHandler {
   ///   keeps one image handle and the cover does not flicker;
   /// * the item carries the queue position, like the streamed path, so AVRCP
   ///   track detection matches the queue.
-  void _publishLocalSylvakruItem(
+  void _publishLocalItem(
     MyAudioMetadata song, {
     MediaUpdateKind kind = MediaUpdateKind.artwork,
     bool force = false,
@@ -3959,8 +3959,8 @@ class MyAudioHandler extends BaseAudioHandler {
     MediaUpdateKind kind = MediaUpdateKind.artwork,
     bool force = false,
   }) {
-    if (_useLocalSylvakruBroadcast) {
-      _publishLocalSylvakruItem(currentSong, kind: kind, force: force);
+    if (_useLocalBroadcast) {
+      _publishLocalItem(currentSong, kind: kind, force: force);
       return;
     }
     final art = _artworkFor(currentSong);

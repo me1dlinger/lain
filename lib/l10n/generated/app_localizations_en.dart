@@ -210,9 +210,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openSourceLicense => 'Open Source License';
 
   @override
-  String get privacyPolicy => 'Privacy Policy';
-
-  @override
   String get sleepTimer => 'Sleep Timer';
 
   @override

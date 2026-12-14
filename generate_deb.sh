@@ -4,7 +4,7 @@
 BINARY_NAME="lain"
 APP_NAME="Lain"
 APP_VERSION="4.5.1"
-MAINTAINER="AfalpHy"
+MAINTAINER="Meidlinger"
 
 BUNDLE_DIR="build/linux/x64/release/bundle"
 

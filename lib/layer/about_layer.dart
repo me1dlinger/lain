@@ -52,10 +52,6 @@ class _AboutLayerState extends State<AboutLayer> {
     layersManager.pushDetail('settings', 'license');
   }
 
-  void openPrivacy() {
-    launchUrl(Uri.parse("https://www.sylvakru.com/privacy_en.html"));
-  }
-
   void openGitHub() {
     launchUrl(Uri.parse("https://github.com/me1dlinger/lain"));
   }
@@ -120,12 +116,6 @@ class _AboutLayerState extends State<AboutLayer> {
             onTap: pushLicense,
           ),
 
-          buildTile(
-            icon: Icons.privacy_tip_outlined,
-            title: l10n.privacyPolicy,
-            onTap: openPrivacy,
-          ),
-
           buildTile(icon: Icons.code, title: 'GitHub', onTap: openGitHub),
 
           Center(
@@ -135,7 +125,7 @@ class _AboutLayerState extends State<AboutLayer> {
             ),
           ),
 
-          if (Platform.isIOS && l10n.lain == '森露')
+          if (Platform.isIOS && l10n.lain == '临音')
             Center(
               child: TextButton(
                 onPressed: () {

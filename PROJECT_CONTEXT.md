@@ -1,7 +1,7 @@
 # Lain（临音）工程背景 — 给下一个对话
 
 > 整理时间：2026-11-12
-> 工作目录：`/vol1/1000/Data/codes/sylvakru/sylvakru`
+> 工作目录：`/vol1/1000/Data/codes/lain`
 > 当前分支：`rebrand/lain`，HEAD = `5fc9aeb`
 
 ---
@@ -10,7 +10,7 @@
 
 一个 Flutter 跨平台音乐播放器（Android / iOS / Windows / Linux / macOS），支持本地、WebDAV、Navidrome、Emby、飞牛音乐。
 
-- **原名** Sylvakru（森露），上游 [AfalpHy/sylvakru](https://github.com/AfalpHy/sylvakru)，Apache-2.0
+- **来源** 由 Apache-2.0 许可的上游工程演进而来，本仓库为独立工程
 - **现名** **Lain（临音）**，由用户 Meidlinger 独立维护，不再作为 fork
 - 用户几乎只在 **Android** 上开发和验证；iOS / macOS / Windows / Linux 同源但未实测
 
@@ -69,7 +69,7 @@ flutter build apk --release \
 | macOS PRODUCT_NAME / Linux BINARY / Windows BINARY | Lain / lain / Lain |
 | 数据文件 | `lain_playlists.json`、`lain.lock`、`lain.port`、`lain.keep` |
 
-> 2026-11-12 起包名已从 `com.meidlinger.sylvakru` 统一为 `com.meidlinger.lain`，以上各处（build.gradle.kts、Kotlin 目录、iOS/macOS pbxproj、AppInfo.xcconfig、linux CMakeLists、entitlements、main.dart 的 setAppGroupId、各 MethodChannel）均已同步。
+> 2026-11-12 起包名已统一为 `com.meidlinger.lain`，以上各处（build.gradle.kts、Kotlin 目录、iOS/macOS pbxproj、AppInfo.xcconfig、linux CMakeLists、entitlements、main.dart 的 setAppGroupId、各 MethodChannel）均已同步。
 
 ---
 
@@ -117,7 +117,7 @@ audio_service 包内部 `_observeMediaItem()` 的 `file://` 分支是唯一没�
    做完就**提交代码**，用户会去另一台电脑 `git pull` 自己打包。提交可以主动。
 2. **不要自己拉上游仓库** —— 用户说"我跟上游已经几乎没关系了"。
    现在工程已独立成 `git@github.com:me1dlinger/lain.git`（远端名 `lain`，主分支 `main`），
-   本地工作分支仍是 `rebrand/lain`，跟踪 `lain/main`。原来的 `origin`（me1dlinger/sylvakru）已移除。
+   本地工作分支仍是 `rebrand/lain`，跟踪 `lain/main`。原来的 `origin` 已移除。
 3. **不要自作主张改包名/品牌** —— 命名已定，改动前必须问。
 4. 用户会中途喊"你一直停" —— 意思是 agent 卡住了，**直接继续干活**，不要解释。
 
