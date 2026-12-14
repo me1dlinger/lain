@@ -521,4 +521,40 @@ void main() {
       expect(result.lines, hasLength(3));
     });
   });
+
+  group('timestamp variants', () {
+    test('accepts a karaoke range suffix between time and bracket', () {
+      final result = parse([
+        '[00:00.00-1] 作词 : Beni Single',
+        '[00:00.00-1] 作曲 : Beni Single',
+        '[00:12.30-00:15.20] 正文',
+        '[100:00.00-1]  D 尾句',
+      ], songDuration: const Duration(minutes: 3));
+
+      expect(result.lines, isNotEmpty);
+      expect(result.lines.first.text, ' 作词 : Beni Single');
+      expect(result.lines.first.start, Duration.zero);
+      expect(result.lines.first.translates, [' 作曲 : Beni Single']);
+      expect(result.lines[1].text, ' 正文');
+      expect(result.lines[1].start, const Duration(milliseconds: 12300));
+      expect(result.lines[2].start, const Duration(minutes: 100));
+    });
+
+    test('accepts timestamps without a fraction', () {
+      final result = parse(['[00:01]one', '[00:02]two']);
+
+      expect(result.lines, hasLength(2));
+      expect(result.lines[0].start, const Duration(seconds: 1));
+      expect(result.lines[1].start, const Duration(seconds: 2));
+    });
+
+    test('accepts a suffixed word timestamp inside angle brackets', () {
+      final result = parse(['[00:01.00]<00:01.00-1>你<00:02.00-1>好']);
+
+      expect(result.isKaraoke, isTrue);
+      expect(result.lines.single.text, '你好');
+      expect(result.lines.single.tokens, hasLength(2));
+      expect(result.lines.single.tokens.first.end, const Duration(seconds: 2));
+    });
+  });
 }

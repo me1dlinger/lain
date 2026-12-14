@@ -37,4 +37,17 @@ void main() {
       LyricsFormat.ttml,
     );
   });
+
+  test('a range suffix on the timestamp still reads as LRC', () {
+    expect(
+      detectLyricsFormat(
+        '[00:00.00-1] 作词 : Beni Single\n[00:00.00-1] 作曲 : Beni Single',
+      ),
+      LyricsFormat.lrc,
+    );
+    expect(
+      detectLyricsFormat('[00:01.00-1]Hel<00:01.50-1>lo'),
+      LyricsFormat.enhancedLrc,
+    );
+  });
 }

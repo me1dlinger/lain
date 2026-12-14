@@ -6,6 +6,8 @@
 /// can offer to strip them instead of silently dropping them on save.
 library;
 
+import 'package:lain/base/utils/lrc_time.dart';
+
 class LrcLineGroup {
   /// Stable identity for the list, so editing a line does not rebuild the
   /// widget with another row's state.
@@ -37,13 +39,9 @@ class LrcDocument {
 
   bool get isEmpty => groups.isEmpty;
 
-  static final RegExp _timeLine = RegExp(
-    r'^\s*[\[<](\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?[\]>](.*)$',
-  );
+  static final RegExp _timeLine = RegExp('^\\s*$lrcTimestampPattern(.*)\$');
   static final RegExp _tagLine = RegExp(r'^\s*\[([A-Za-z]+):(.*)\]\s*$');
-  static final RegExp _wordTimestamp = RegExp(
-    r'[\[<]\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?[\]>]',
-  );
+  static final RegExp _wordTimestamp = lrcTimestampTag;
 
   static Duration _duration(String minutes, String seconds, String? fraction) {
     final millis = fraction == null

@@ -9,6 +9,7 @@ import 'package:lain/base/services/webdav_client.dart';
 import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/utils/common_utils.dart';
+import 'package:lain/base/utils/lrc_time.dart';
 
 class LyricToken {
   final Duration start;
@@ -83,12 +84,7 @@ class ParsedLyrics {
   List<LyricLine> lines = [];
 }
 
-Duration parseTime(RegExpMatch m) {
-  final min = int.parse(m.group(1)!);
-  final sec = int.parse(m.group(2)!);
-  final ms = int.parse(m.group(3)!.padRight(3, '0'));
-  return Duration(minutes: min, seconds: sec, milliseconds: ms);
-}
+Duration parseTime(RegExpMatch m) => parseLrcTimestamp(m);
 
 /// Whether [text] starts like a TTML document (`<tt>` or prefixed `<tt:tt>`),
 /// skipping an optional XML declaration and byte-order mark.
@@ -521,11 +517,8 @@ LyricsFormat detectLyricsFormat(String text) {
   if (looksLikeTtml(trimmed)) {
     return LyricsFormat.ttml;
   }
-  final stamp = RegExp(r'[\[<]\d{1,3}:\d{2}(?:[.:]\d{1,3})?[\]>]');
-  final lineStart = RegExp(
-    r'^\s*[\[<]\d{1,3}:\d{2}(?:[.:]\d{1,3})?[\]>]',
-    multiLine: true,
-  );
+  final stamp = lrcTimestampTag;
+  final lineStart = lrcAnyLineTimestamp;
   if (!lineStart.hasMatch(trimmed)) {
     return LyricsFormat.plain;
   }
@@ -585,8 +578,8 @@ void applyLrcParsing(
     return;
   }
 
-  final lineTimeRegex = RegExp(r'^[\[<](\d{2}):(\d{2})[.:](\d{1,3})[\]>]');
-  final wordRegex = RegExp(r'[\[<](\d{2}):(\d{2})[.:](\d{1,3})[\]>]([^\[<]*)');
+  final lineTimeRegex = lrcLineTimestamp;
+  final wordRegex = RegExp('$lrcTimestampPattern([^\\[<]*)');
 
   // Dart's sort is unstable, so ties are broken deterministically: lines
   // carrying per-word timestamps are the originals and come first, plain

@@ -134,5 +134,20 @@ void main() {
       document.stripWordTimestamps();
       expect(document.groups.first.primary, 'Hello');
     });
+
+    test('reads timestamps carrying a karaoke range suffix', () {
+      final document = LrcDocument.parse(
+        '[ti:Title]\n'
+        '[00:00.00-1] 作词 : Beni Single\n'
+        '[00:12.30-00:15.20] first\n'
+        '[00:20.00] second',
+      );
+
+      expect(document.headerLines, ['[ti:Title]']);
+      expect(document.groups.length, 3);
+      expect(document.groups[0].start, Duration.zero);
+      expect(document.groups[1].start, const Duration(milliseconds: 12300));
+      expect(document.groups[2].primary, ' second');
+    });
   });
 }
