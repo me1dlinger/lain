@@ -457,13 +457,31 @@ class _SongListState extends State<SongList> {
     );
   }
 
-  /// Similar artists from the server, as chips that open their own page.
+  /// Similar artists from the server, as a row of portraits that opens their
+  /// page.
+  ///
+  /// A wrapping chip cloud was tried first: every name had its own width, so
+  /// rows ended raggedly, the run spacing read as uneven holes, and the block
+  /// pushed the songs below it further down the more names the server sent.
+  /// Fixed-width tiles on one horizontal line keep a single rhythm and a
+  /// stable height, and a portrait identifies the artist faster than a name
+  /// inside a border.
   Widget artistSimilarSection(BuildContext context) {
-    if (similarArtistNames.isEmpty) {
+    final artists = <Artist>[];
+    for (final name in similarArtistNames) {
+      final artist = artistAlbumManager.artistMap[name];
+      if (artist != null) {
+        artists.add(artist);
+      }
+    }
+    if (artists.isEmpty) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
+    // The name line can grow with the system text size, and a horizontal list
+    // needs a bounded height, so the tile is measured instead of hard-coded.
+    final nameHeight = MediaQuery.textScalerOf(context).scale(12) * 1.4;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -474,32 +492,56 @@ class _SongListState extends State<SongList> {
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final name in similarArtistNames)
-                ActionChip(
-                  label: Text(
-                    name,
-                    style: TextStyle(fontSize: 12, color: textColor),
-                  ),
-                  backgroundColor: textColor.withAlpha(16),
-                  side: BorderSide(color: textColor.withAlpha(50)),
-                  onPressed: () {
-                    final similar = artistAlbumManager.artistMap[name];
-                    if (similar != null) {
-                      pushArtistDetail(similar);
-                    }
-                  },
-                ),
-            ],
+        SizedBox(
+          height: 64 + 8 + nameHeight + 10,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+            physics: const BouncingScrollPhysics(),
+            itemCount: artists.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) =>
+                _similarArtistTile(context, artists[index], textColor),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
       ],
+    );
+  }
+
+  /// One portrait tile of [artistSimilarSection]: a round cover that falls
+  /// back to an album cover, with the artist's name underneath.
+  Widget _similarArtistTile(
+    BuildContext context,
+    Artist artist,
+    Color textColor,
+  ) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => pushArtistDetail(artist),
+      child: SizedBox(
+        width: 78,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            CoverArtWidget(
+              size: 64,
+              borderRadius: 32,
+              picture: artist.picture,
+              fallbackPicture: artist.albumCoverPicture,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              artist.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: textColor),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
