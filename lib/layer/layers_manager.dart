@@ -10,6 +10,7 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/dynamic_detail_route.dart';
 import 'package:lain/base/utils/media_query.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/setting.dart';
@@ -47,8 +48,14 @@ final layersManager = LayersManager();
 class LayerInfo {
   MyPicture? backgroundPicture;
   Color backgroundCoverArtColor;
+
+  /// The page's cover tint, in the form dialogs and sheets opened from it need.
+  final tint = ValueNotifier<Color?>(null);
+
   final changeNotifier = ValueNotifier(0);
-  LayerInfo(this.backgroundPicture, this.backgroundCoverArtColor);
+  LayerInfo(this.backgroundPicture, this.backgroundCoverArtColor) {
+    tint.value = backgroundCoverArtColor;
+  }
 }
 
 class LayersManager {
@@ -80,57 +87,60 @@ class LayersManager {
       layer,
       () => LayerInfo(null, Colors.grey),
     );
-    return Stack(
-      key: GlobalKey(),
-      fit: .expand,
-      children: [
-        ValueListenableBuilder(
-          valueListenable: mainPageThemeNotifier,
-          builder: (context, value, child) {
-            if (value != .vivid) {
-              return SizedBox.shrink();
-            }
-            return ValueListenableBuilder(
-              valueListenable: layerInfo.changeNotifier,
-              builder: (context, value, child) {
-                return CoverArtWidget(
-                  picture: layerInfo.backgroundPicture,
-                  color: layerInfo.backgroundCoverArtColor,
-                );
-              },
-            );
-          },
-        ),
-        ValueListenableBuilder(
-          valueListenable: mainPageThemeNotifier,
-          builder: (context, value, child) {
-            if (value != .vivid) {
-              return SizedBox.shrink();
-            }
+    return BackdropTintScope(
+      tint: layerInfo.tint,
+      child: Stack(
+        key: GlobalKey(),
+        fit: .expand,
+        children: [
+          ValueListenableBuilder(
+            valueListenable: mainPageThemeNotifier,
+            builder: (context, value, child) {
+              if (value != .vivid) {
+                return SizedBox.shrink();
+              }
+              return ValueListenableBuilder(
+                valueListenable: layerInfo.changeNotifier,
+                builder: (context, value, child) {
+                  return CoverArtWidget(
+                    picture: layerInfo.backgroundPicture,
+                    color: layerInfo.backgroundCoverArtColor,
+                  );
+                },
+              );
+            },
+          ),
+          ValueListenableBuilder(
+            valueListenable: mainPageThemeNotifier,
+            builder: (context, value, child) {
+              if (value != .vivid) {
+                return SizedBox.shrink();
+              }
 
-            // ClipRect is important
-            return ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                child: ValueListenableBuilder(
-                  valueListenable: layerInfo.changeNotifier,
-                  builder: (context, value, child) {
-                    return Container(
-                      color: layerInfo.backgroundCoverArtColor.withAlpha(180),
-                    );
-                  },
+              // ClipRect is important
+              return ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                  child: ValueListenableBuilder(
+                    valueListenable: layerInfo.changeNotifier,
+                    builder: (context, value, child) {
+                      return Container(
+                        color: layerInfo.backgroundCoverArtColor.withAlpha(180),
+                      );
+                    },
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
-        ValueListenableBuilder(
-          valueListenable: pageBackgroundColor.valueNotifier,
-          builder: (context, value, child) {
-            return Material(color: value, child: layer);
-          },
-        ),
-      ],
+              );
+            },
+          ),
+          ValueListenableBuilder(
+            valueListenable: pageBackgroundColor.valueNotifier,
+            builder: (context, value, child) {
+              return Material(color: value, child: layer);
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -576,6 +586,7 @@ class LayersManager {
         layerInfo.backgroundCoverArtColor != bgCoverArtColor) {
       layerInfo.backgroundPicture = bgPicture;
       layerInfo.backgroundCoverArtColor = bgCoverArtColor;
+      layerInfo.tint.value = bgCoverArtColor;
       layerInfo.changeNotifier.value++;
     }
   }

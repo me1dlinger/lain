@@ -35,6 +35,11 @@ MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
 Color currentCoverArtColor = Colors.grey;
 
+/// The playing cover's colour as a listenable, for surfaces opened over the
+/// player (sheets and dialogs): they have no page context of their own to read
+/// a [BackdropTintScope] from.
+final playerBackdropTint = ValueNotifier<Color?>(null);
+
 bool useCurrentSongForBg = true;
 
 ContrastColorTextTheme contrastColorTheme = ContrastColorGenerator.generate(

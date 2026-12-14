@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lain/base/app.dart';
@@ -28,6 +29,7 @@ import 'package:lain/base/widgets/edit_metadata.dart';
 import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/action_menu.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/playlist_widgets.dart';
 import 'package:lain/base/widgets/selectable_song_list_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
@@ -339,7 +341,13 @@ Future<T?> showAnimationDialog<T>({
   required BuildContext context,
   bool barrierDismissible = true,
   required Widget child,
+  ValueListenable<Color?>? backdropTint,
 }) async {
+  // The page's own cover tint: a dialog opened from an artist page must not
+  // borrow the darker playlist colour the app painted last. Callers that only
+  // have a navigator context to hand over can capture it themselves.
+  final tint = backdropTint ?? surfaceTintOf(context);
+
   Offset offset = Offset.zero;
 
   final GlobalKey childKey = GlobalKey();
@@ -456,6 +464,8 @@ Future<T?> showAnimationDialog<T>({
                             currentSongNotifier,
                             pageBackgroundColor.valueNotifier,
                             panelColor.valueNotifier,
+                            mainPageThemeNotifier,
+                            ?tint,
                           ]),
                           builder: (context, _) {
                             return Material(
@@ -468,7 +478,7 @@ Future<T?> showAnimationDialog<T>({
                                   ? null
                                   : Color.alphaBlend(
                                       colorManager.getSpecificBgColor(),
-                                      colorManager.getSpecificBgBaseColor(),
+                                      _dialogBaseColor(tint),
                                     ),
                               clipBehavior: Clip.antiAliasWithSaveLayer,
                               child: MediaQuery.removePadding(
@@ -1100,12 +1110,14 @@ void showSongCopySheet(BuildContext context, MyAudioMetadata song) {
 /// a streamed one that has no file to write.
 Future<void> showSongInformation(
   BuildContext context,
-  MyAudioMetadata song,
-) async {
+  MyAudioMetadata song, {
+  ValueListenable<Color?>? backdropTint,
+}) async {
   enterMainPagePalette();
   try {
     await showAnimationDialog(
       context: context,
+      backdropTint: backdropTint,
       child: EditMetadata(song: song, readOnly: !isLocalLibrary),
     );
   } finally {
@@ -1128,6 +1140,8 @@ void showSongOptions({
   bool useDialog = false,
 }) {
   final l10n = AppLocalizations.of(context);
+  // Captured here: the sheet's own context cannot see the page it belongs to.
+  final backdropTint = surfaceTintOf(context);
 
   final options = Builder(
     builder: (context) {
@@ -1147,223 +1161,226 @@ void showSongOptions({
         ),
         actions: [
           if (moveToTop != null)
-                  _optionItem(
-                    leading: Icon(Icons.vertical_align_top_rounded),
-                    text: l10n.move2Top,
-                    onTap: () {
-                      Navigator.pop(context);
-                      moveToTop.call();
-                    },
+            _optionItem(
+              leading: Icon(Icons.vertical_align_top_rounded),
+              text: l10n.move2Top,
+              onTap: () {
+                Navigator.pop(context);
+                moveToTop.call();
+              },
+            ),
+
+          _optionItem(
+            leading: Icon(Icons.play_arrow_rounded),
+            text: l10n.playNow,
+            onTap: () {
+              Navigator.pop(context);
+              audioHandler.singlePlay(song);
+              audioHandler.saveAllStates();
+            },
+          ),
+
+          _optionItem(
+            leading: Icon(Icons.navigate_next_rounded),
+            text: l10n.playNext,
+            onTap: () {
+              // Read the wording before the sheet goes away, then report
+              // the result on the page underneath.
+              final message = AppLocalizations.of(context).added2Next;
+              Navigator.pop(context);
+              playSongNext(song, message);
+            },
+          ),
+
+          _optionItem(
+            leading: Icon(Icons.playlist_add_rounded),
+            text: l10n.add2Queue,
+            onTap: () {
+              Navigator.pop(context);
+              if (playQueue.isEmpty) {
+                audioHandler.singlePlay(song);
+              } else {
+                audioHandler.add2Last(song);
+              }
+              audioHandler.saveAllStates();
+            },
+          ),
+
+          if (isStreamSource || sourceType == .webdav)
+            _optionItem(
+              leading: Icon(Icons.download_rounded),
+              text: l10n.download,
+              onTap: () {
+                Navigator.pop(context);
+                downloadManager.startDownload(song);
+              },
+            ),
+
+          _optionItem(
+            leading: Icon(Icons.add_rounded),
+            text: l10n.add2Playlist,
+            onTap: () {
+              Navigator.pop(context);
+              if (context.mounted) {
+                showAddPlaylistDialog(context, [song]);
+              }
+            },
+          ),
+
+          if (includeGoToArtist)
+            _optionItem(
+              leading: Icon(Icons.people),
+              text: l10n.go2Artist,
+              onTap: () {
+                Navigator.pop(context);
+                goToArtist(song, context, excludedArtist: excludedArtist);
+              },
+            ),
+
+          if (includeGoToAlbum)
+            _optionItem(
+              leading: Icon(Icons.album_rounded),
+              text: l10n.go2Album,
+              onTap: () {
+                Navigator.pop(context);
+                goToAlbum(song, context: context);
+              },
+            ),
+
+          // Same visibility rule as the comment button on the lyrics
+          // page: the feature is on and a server can be asked.
+          if (commentSwitchNotifier.value && activeCommentServer != null)
+            _optionItem(
+              leading: Icon(Icons.forum_outlined),
+              text: l10n.viewComments,
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(context, CommentPageView.route(song));
+              },
+            ),
+
+          if (includeCacheInfo && (isStreamSource || sourceType == .webdav))
+            _optionItem(
+              leading: Icon(Icons.offline_pin_outlined),
+              text: l10n.viewCache,
+              onTap: () {
+                Navigator.pop(context);
+                showSongCacheDialog(context, song);
+              },
+            ),
+
+          _optionItem(
+            leading: Icon(Icons.info_outline_rounded),
+            text: l10n.songInfo,
+            onTap: () {
+              final pageContext = Navigator.of(
+                context,
+                rootNavigator: true,
+              ).context;
+              Navigator.pop(context);
+              showSongInformation(
+                pageContext,
+                song,
+                backdropTint: backdropTint,
+              );
+            },
+          ),
+
+          if (isLocalLibrary) ...[
+            _optionItem(
+              leading: Icon(Icons.drive_file_move_rounded),
+              text: l10n.organizeFile,
+              onTap: () {
+                final pageContext = Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).context;
+                Navigator.pop(context);
+                Navigator.of(pageContext).push(
+                  settingsPageRoute<void>(
+                    () => LibraryOrganizePage(songs: [song]),
                   ),
+                );
+              },
+            ),
+            _optionItem(
+              leading: Icon(Icons.folder_open_rounded),
+              text: l10n.showInFolder,
+              onTap: () async {
+                final pageContext = Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).context;
+                Navigator.pop(context);
+                final opened = await localSongActions.showInFolder(song);
+                if (!opened && pageContext.mounted) {
+                  showCenterMessage(l10n.showInFolderFailed);
+                }
+              },
+            ),
+            _optionItem(
+              leading: Icon(Icons.playlist_remove_rounded),
+              text: l10n.removeFromLibrary,
+              onTap: () async {
+                final pageContext = Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).context;
+                Navigator.pop(context);
+                if (!pageContext.mounted) {
+                  return;
+                }
+                final confirmed = await showConfirmDialog(
+                  pageContext,
+                  l10n.removeFromLibraryConfirm,
+                );
+                if (!confirmed) {
+                  return;
+                }
+                await localSongActions.removeFromLibrary(song);
+                showCenterMessage(l10n.removedFromLibrary);
+              },
+            ),
+            _optionItem(
+              leading: Icon(Icons.delete_forever_rounded),
+              text: l10n.deleteFile,
+              onTap: () async {
+                final pageContext = Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).context;
+                Navigator.pop(context);
+                if (!pageContext.mounted) {
+                  return;
+                }
+                final confirmed = await showConfirmDialog(
+                  pageContext,
+                  l10n.deleteFileConfirm,
+                );
+                if (!confirmed) {
+                  return;
+                }
+                try {
+                  await localSongActions.deleteFile(song);
+                  showCenterMessage(l10n.fileDeleted);
+                } catch (e) {
+                  showCenterMessage('${l10n.operationFailed}: $e');
+                }
+              },
+            ),
+          ],
 
-                _optionItem(
-                  leading: Icon(Icons.play_arrow_rounded),
-                  text: l10n.playNow,
-                  onTap: () {
-                    Navigator.pop(context);
-                    audioHandler.singlePlay(song);
-                    audioHandler.saveAllStates();
-                  },
-                ),
-
-                _optionItem(
-                  leading: Icon(Icons.navigate_next_rounded),
-                  text: l10n.playNext,
-                  onTap: () {
-                    // Read the wording before the sheet goes away, then report
-                    // the result on the page underneath.
-                    final message = AppLocalizations.of(context).added2Next;
-                    Navigator.pop(context);
-                    playSongNext(song, message);
-                  },
-                ),
-
-                _optionItem(
-                  leading: Icon(Icons.playlist_add_rounded),
-                  text: l10n.add2Queue,
-                  onTap: () {
-                    Navigator.pop(context);
-                    if (playQueue.isEmpty) {
-                      audioHandler.singlePlay(song);
-                    } else {
-                      audioHandler.add2Last(song);
-                    }
-                    audioHandler.saveAllStates();
-                  },
-                ),
-
-                if (isStreamSource || sourceType == .webdav)
-                  _optionItem(
-                    leading: Icon(Icons.download_rounded),
-                    text: l10n.download,
-                    onTap: () {
-                      Navigator.pop(context);
-                      downloadManager.startDownload(song);
-                    },
-                  ),
-
-                _optionItem(
-                  leading: Icon(Icons.add_rounded),
-                  text: l10n.add2Playlist,
-                  onTap: () {
-                    Navigator.pop(context);
-                    if (context.mounted) {
-                      showAddPlaylistDialog(context, [song]);
-                    }
-                  },
-                ),
-
-                if (includeGoToArtist)
-                  _optionItem(
-                    leading: Icon(Icons.people),
-                    text: l10n.go2Artist,
-                    onTap: () {
-                      Navigator.pop(context);
-                      goToArtist(song, context, excludedArtist: excludedArtist);
-                    },
-                  ),
-
-                if (includeGoToAlbum)
-                  _optionItem(
-                    leading: Icon(Icons.album_rounded),
-                    text: l10n.go2Album,
-                    onTap: () {
-                      Navigator.pop(context);
-                      goToAlbum(song, context: context);
-                    },
-                  ),
-
-                // Same visibility rule as the comment button on the lyrics
-                // page: the feature is on and a server can be asked.
-                if (commentSwitchNotifier.value && activeCommentServer != null)
-                  _optionItem(
-                    leading: Icon(Icons.forum_outlined),
-                    text: l10n.viewComments,
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(context, CommentPageView.route(song));
-                    },
-                  ),
-
-                if (includeCacheInfo &&
-                    (isStreamSource || sourceType == .webdav))
-                  _optionItem(
-                    leading: Icon(Icons.offline_pin_outlined),
-                    text: l10n.viewCache,
-                    onTap: () {
-                      Navigator.pop(context);
-                      showSongCacheDialog(context, song);
-                    },
-                  ),
-
-                _optionItem(
-                  leading: Icon(Icons.info_outline_rounded),
-                  text: l10n.songInfo,
-                  onTap: () {
-                    final pageContext = Navigator.of(
-                      context,
-                      rootNavigator: true,
-                    ).context;
-                    Navigator.pop(context);
-                    showSongInformation(pageContext, song);
-                  },
-                ),
-
-                if (isLocalLibrary) ...[
-                  _optionItem(
-                    leading: Icon(Icons.drive_file_move_rounded),
-                    text: l10n.organizeFile,
-                    onTap: () {
-                      final pageContext = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).context;
-                      Navigator.pop(context);
-                      Navigator.of(pageContext).push(
-                        settingsPageRoute<void>(
-                          () => LibraryOrganizePage(songs: [song]),
-                        ),
-                      );
-                    },
-                  ),
-                  _optionItem(
-                    leading: Icon(Icons.folder_open_rounded),
-                    text: l10n.showInFolder,
-                    onTap: () async {
-                      final pageContext = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).context;
-                      Navigator.pop(context);
-                      final opened = await localSongActions.showInFolder(song);
-                      if (!opened && pageContext.mounted) {
-                        showCenterMessage(l10n.showInFolderFailed);
-                      }
-                    },
-                  ),
-                  _optionItem(
-                    leading: Icon(Icons.playlist_remove_rounded),
-                    text: l10n.removeFromLibrary,
-                    onTap: () async {
-                      final pageContext = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).context;
-                      Navigator.pop(context);
-                      if (!pageContext.mounted) {
-                        return;
-                      }
-                      final confirmed = await showConfirmDialog(
-                        pageContext,
-                        l10n.removeFromLibraryConfirm,
-                      );
-                      if (!confirmed) {
-                        return;
-                      }
-                      await localSongActions.removeFromLibrary(song);
-                      showCenterMessage(l10n.removedFromLibrary);
-                    },
-                  ),
-                  _optionItem(
-                    leading: Icon(Icons.delete_forever_rounded),
-                    text: l10n.deleteFile,
-                    onTap: () async {
-                      final pageContext = Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).context;
-                      Navigator.pop(context);
-                      if (!pageContext.mounted) {
-                        return;
-                      }
-                      final confirmed = await showConfirmDialog(
-                        pageContext,
-                        l10n.deleteFileConfirm,
-                      );
-                      if (!confirmed) {
-                        return;
-                      }
-                      try {
-                        await localSongActions.deleteFile(song);
-                        showCenterMessage(l10n.fileDeleted);
-                      } catch (e) {
-                        showCenterMessage('${l10n.operationFailed}: $e');
-                      }
-                    },
-                  ),
-                ],
-
-                if (playlist != null)
-                  _optionItem(
-                    leading: Icon(Icons.delete_rounded),
-                    text: l10n.delete,
-                    onTap: () async {
-                      Navigator.pop(context);
-                      if (await showConfirmDialog(context, l10n.delete)) {
-                        playlist.remove([song]);
-                      }
-                    },
-                  ),
+          if (playlist != null)
+            _optionItem(
+              leading: Icon(Icons.delete_rounded),
+              text: l10n.delete,
+              onTap: () async {
+                Navigator.pop(context);
+                if (await showConfirmDialog(context, l10n.delete)) {
+                  playlist.remove([song]);
+                }
+              },
+            ),
         ],
       );
     },
@@ -1392,6 +1409,7 @@ void showPlayQueueItemOptions(
   required void Function() removeCallback,
 }) {
   final l10n = AppLocalizations.of(context);
+  final backdropTint = surfaceTintOf(context);
   showAnimationDialog(
     context: context,
     child: SizedBox(
@@ -1458,7 +1476,11 @@ void showPlayQueueItemOptions(
                   Navigator.pop(context);
                   await Future.delayed(Duration(milliseconds: 250));
                   if (pageContext.mounted) {
-                    showSongInformation(pageContext, song);
+                    showSongInformation(
+                      pageContext,
+                      song,
+                      backdropTint: backdropTint,
+                    );
                   }
                 },
               ),
@@ -1709,4 +1731,14 @@ void goToAlbum(MyAudioMetadata song, {BuildContext? context}) async {
   showCenterLoading();
   removeCenterLoading();
   pushAlbumDetail(album);
+}
+
+/// The cover colour a dialog card paints itself from: the surface it was
+/// opened from on a vivid theme, the app-wide cover colour otherwise.
+Color _dialogBaseColor(ValueListenable<Color?>? tint) {
+  final coverTint = tint?.value;
+  if (mainPageThemeNotifier.value == .vivid && coverTint != null) {
+    return coverTint;
+  }
+  return colorManager.getSpecificBgBaseColor();
 }

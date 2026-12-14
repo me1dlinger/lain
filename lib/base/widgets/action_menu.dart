@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/quality_badge.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
@@ -66,10 +67,7 @@ class ActionMenuSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: actions,
-              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: actions),
             ),
           ),
         ),
@@ -114,11 +112,7 @@ class SongMenuInfo extends StatelessWidget {
       ),
       child: Row(
         children: [
-          CoverArtWidget(
-            size: 58,
-            borderRadius: 8,
-            picture: song.picture,
-          ),
+          CoverArtWidget(size: 58, borderRadius: 8, picture: song.picture),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -196,20 +190,13 @@ class ActionMenuTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 24,
-              color: colorManager.getSpecificIconColor(),
-            ),
+            Icon(icon, size: 24, color: colorManager.getSpecificIconColor()),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 16, color: textColor),
-                  ),
+                  Text(label, style: TextStyle(fontSize: 16, color: textColor)),
                   if (subtitle != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -265,16 +252,26 @@ Future<void> showActionMenuSheet(
   BuildContext context,
   Widget content, {
   double maxHeightFactor = 0.86,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useRootNavigator: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => MySheet(
-      content,
-      maxHeightFactor: maxHeightFactor,
-      wrapContent: true,
-    ),
-  );
+}) async {
+  // Captured before the sheet route exists: a sheet's own context sits above
+  // the page and cannot see which cover it belongs to.
+  final tint = surfaceTintOf(context);
+  final previousTint = activeSheetTint.value;
+  activeSheetTint.value = tint;
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => MySheet(
+        content,
+        maxHeightFactor: maxHeightFactor,
+        wrapContent: true,
+        tint: tint,
+      ),
+    );
+  } finally {
+    activeSheetTint.value = previousTint;
+  }
 }

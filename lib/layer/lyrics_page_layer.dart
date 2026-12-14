@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/utils/media_query.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/page_palette_scope.dart';
 import 'package:lain/landscape_view/pages/landscape_lyrics_page.dart';
 import 'package:lain/portrait_view/pages/portrait_lyrics_page.dart';
@@ -55,11 +56,14 @@ class _LyricsPageLayerState extends State<LyricsPageLayer> {
     // scope also wins over a main-page page that was opened underneath it and
     // is still mounted: reopening the player from an artist page must give the
     // lyrics page its own colours again.
-    return PagePaletteScope(
-      palette: PagePalette.lyrics,
-      child: isTooNarrow(context)
-          ? PortraitLyricsPage()
-          : LandscapeLyricsPage(),
+    return BackdropTintScope(
+      tint: playerBackdropTint,
+      child: PagePaletteScope(
+        palette: PagePalette.lyrics,
+        child: isTooNarrow(context)
+            ? PortraitLyricsPage()
+            : LandscapeLyricsPage(),
+      ),
     );
   }
 }

@@ -1408,6 +1408,7 @@ class MyAudioHandler extends BaseAudioHandler {
     currentIndex = -1;
     currentSongNotifier.value = null;
     currentCoverArtColor = Colors.grey;
+    playerBackdropTint.value = null;
     _queueWindowSignature = null;
     _serviceQueueIndex = null;
     queue.add(const <MediaItem>[]);
@@ -1466,6 +1467,7 @@ class MyAudioHandler extends BaseAudioHandler {
     currentIndex = -1;
     currentSongNotifier.value = null;
     currentCoverArtColor = Colors.grey;
+    playerBackdropTint.value = null;
     if (!_journalSuppressed) {
       _recordJournalTrack('stopped');
       unawaited(playbackJournal.end(reason: 'stopped'));
@@ -1527,6 +1529,7 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     currentCoverArtColor = color;
+    playerBackdropTint.value = color;
     // The player's fluid backdrop is painted from the cover's own hues, not
     // from this one average colour: three or four fields taken from the
     // artwork, so a different song never reuses another's backdrop. The
