@@ -823,12 +823,26 @@ extension _SongListPage on _SongListState {
   }
 
   Widget pageContent() {
+    return ValueListenableBuilder<int>(
+      valueListenable: sortTypeNotifier,
+      builder: (context, sortType, child) {
+        return AutoRevealScrollbar(
+          controller: scrollController,
+          enabled: wantsAutoRevealScrollbar(sortType),
+          child: child!,
+        );
+      },
+      // The scroll view stays the same instance across sort changes, so
+      // turning the scrollbar on or off never rebuilds the list.
+      child: songScrollView(),
+    );
+  }
+
+  Widget songScrollView() {
     return CustomScrollView(
       controller: scrollController,
       slivers: [
         SliverToBoxAdapter(child: pageHeader()),
-        if (album != null)
-          SliverToBoxAdapter(child: moreFromArtistSection(context)),
         ValueListenableBuilder(
           valueListenable: currentSongListNotifier,
           builder: (context, currentSongList, child) {
@@ -845,7 +859,6 @@ extension _SongListPage on _SongListState {
               return SliverList(
                 delegate: SliverChildListDelegate([
                   artistTopSongs(context, currentSongList),
-                  artistSimilarSection(context),
                   artistAlbumStrip(context, currentSongList),
                   for (final group in groups) ...[
                     artistGroupHeader(context, group.$1, group.$2),
@@ -878,7 +891,16 @@ extension _SongListPage on _SongListState {
         ),
         if (album != null)
           SliverToBoxAdapter(child: contributingArtistsSection(context)),
-        SliverToBoxAdapter(child: SizedBox(height: 90)),
+        // The cross-reference sections ("more from this artist", "similar
+        // artists") come after the songs: the list itself is what the page is
+        // opened for, and the discovery links used to push it a page down.
+        if (album != null)
+          SliverToBoxAdapter(child: moreFromArtistSection(context)),
+        if (artist != null)
+          SliverToBoxAdapter(child: artistSimilarSection(context)),
+        SliverToBoxAdapter(
+          child: SizedBox(height: contentBottomInset(context, base: 16)),
+        ),
       ],
     );
   }

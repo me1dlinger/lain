@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -52,7 +53,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         return Center(child: Text(l10n.noDownloads));
                       }
                       return ListView(
-                        padding: const EdgeInsets.only(bottom: 30),
+                        padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
                         children: [
                           _folderLine(l10n, textColor),
                           if (tasks.isNotEmpty) ...[

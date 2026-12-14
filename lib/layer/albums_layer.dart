@@ -36,6 +36,9 @@ class AlbumsLayer extends CollectionList {
 
 class _AlbumsLayerState extends CollectionListState {
   @override
+  bool get autoRevealScrollbar => true;
+
+  @override
   GlobalKey<NavigatorState> get globalKey => albumsKey;
 
   @override

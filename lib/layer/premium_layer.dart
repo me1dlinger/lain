@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
@@ -250,7 +251,7 @@ class _PremiumLayerState extends State<PremiumLayer> {
                   title: l10n.futurePremium,
                   description: l10n.futurePremiumDescription,
                 ),
-                const SizedBox(height: 90),
+                SizedBox(height: contentBottomInset(context)),
               ],
             );
           },

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/playback_journal.dart';
@@ -52,7 +53,7 @@ class _SessionDiaryPageState extends State<SessionDiaryPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 110),
+              padding: EdgeInsets.fromLTRB(18, 6, 18, contentBottomInset(context, base: 10)),
               children: [
                 if (memories.isNotEmpty) _memoryCard(context, l10n, memories),
                 if (_sessions.isEmpty)

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/annual_report_stats.dart';
 import 'package:lain/base/data/library.dart';
@@ -642,7 +643,7 @@ class _AnnualReportPageState extends State<AnnualReportPage> {
         ),
         SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(top: 70, bottom: 84),
+            padding: EdgeInsets.only(top: 70, bottom: contentBottomInset(context)),
             child: Center(
               child: SizedBox(
                 width: contentWidth,

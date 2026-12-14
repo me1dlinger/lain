@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -79,7 +80,7 @@ class _AboutLayerState extends State<AboutLayer> {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 500),
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 12)),
         children: [
           Center(
             child: Image.asset(

@@ -13,6 +13,7 @@ import 'package:lain/base/widgets/metadata_completion_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 
 /// The local library's tools: naming, organizing, tag completion and the album
 /// timeline. It only exists for the on-device source; a streamed or WebDAV
@@ -50,7 +51,7 @@ class _LocalLibraryToolsBody extends StatelessWidget {
       builder: (context, child) {
         final missing = countSongsMissingTags(library.songList);
         return ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 100),
+          padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
           children: [
             appleSectionTitle(l10n.organizeSection),
             AppleFormSection(

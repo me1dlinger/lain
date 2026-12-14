@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/stats.dart';
@@ -170,7 +171,7 @@ class _StatsPageState extends State<StatsPage> {
     final todayKey = _dayKey(DateTime.now());
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 130),
+      padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
       children: [
         if (years.length > 1) _yearPicker(years, year),
         _annualEntry(l10n, year),

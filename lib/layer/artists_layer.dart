@@ -44,6 +44,9 @@ class ArtistsLayer extends CollectionList {
 
 class _ArtistsLayerState extends CollectionListState {
   @override
+  bool get autoRevealScrollbar => true;
+
+  @override
   GlobalKey<NavigatorState> get globalKey => artistsKey;
 
   @override

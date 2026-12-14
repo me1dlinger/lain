@@ -85,7 +85,7 @@ extension _FontPickerPage on _FontPickerLayerState {
 
     return ListView.builder(
       itemCount: fonts.length + 1,
-      padding: .zero,
+      padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 12)),
       itemBuilder: (context, index) {
         String? font;
         late String title;

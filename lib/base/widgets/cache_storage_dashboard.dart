@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/library.dart';
@@ -87,7 +88,7 @@ class _CacheStorageDashboardPageState extends State<CacheStorageDashboardPage> {
           final accent = colorManager.getSpecificIconColor();
 
           return ListView(
-            padding: const EdgeInsets.only(top: 6, bottom: 130),
+            padding: EdgeInsets.only(top: 6, bottom: contentBottomInset(context, base: 30)),
             children: [
               DashboardCard(
                 child: Row(

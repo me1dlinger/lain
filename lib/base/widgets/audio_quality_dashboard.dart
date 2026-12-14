@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -52,7 +53,7 @@ class AudioQualityDashboardPage extends StatelessWidget {
           final textColor = colorManager.getSpecificTextColor();
 
           return ListView(
-            padding: const EdgeInsets.only(top: 6, bottom: 130),
+            padding: EdgeInsets.only(top: 6, bottom: contentBottomInset(context, base: 30)),
             children: [
               DashboardCard(
                 child: Row(

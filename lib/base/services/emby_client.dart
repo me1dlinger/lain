@@ -242,9 +242,11 @@ class EmbyClient extends StreamClient {
 
   Future<bool> _login() async {
     try {
-      final response = await dio.post(
-        '/Users/AuthenticateByName',
-        data: {'Username': username, 'Pw': password},
+      final response = await _runWithFailover(
+        () => dio.post(
+          '/Users/AuthenticateByName',
+          data: {'Username': username, 'Pw': password},
+        ),
       );
 
       accessToken = response.data['AccessToken'];
@@ -252,19 +254,37 @@ class EmbyClient extends StreamClient {
 
       return true;
     } catch (e) {
-      showCenterMessage('[$runtimeType] Login failed');
+      // Only the active source may interrupt the user with this: background
+      // work (health samples, address probing) also logs in, and a toast from
+      // an idle server used to appear while the user was on another source.
+      if (identical(this, streamClient)) {
+        showCenterMessage('[$runtimeType] Login failed');
+      }
       logger.output('[$runtimeType] Login failed: $e');
       return false;
     }
   }
 
+  /// Reachability probe.
+  ///
+  /// `/System/Info/Public` is the one endpoint Emby answers without a token,
+  /// so probing must not funnel through [safeRequest] (which logs in first).
+  /// It used to: every health sample of a configured but idle Emby server fired
+  /// an AuthenticateByName burst, and a throttled login then both raised a
+  /// "Login failed" toast while the user was on another source and cached the
+  /// server as unreachable.
   @override
   Future<bool> ping() async {
-    final result = await safeRequest<dynamic>(
-      () => dio.get('/System/Info/Public'),
-      showRealError: true,
-    );
-    return result != null;
+    try {
+      final response = await _runWithFailover(
+        () => dio.get('/System/Info/Public'),
+      );
+      final status = response.statusCode;
+      return status != null && status >= 200 && status < 300;
+    } catch (error) {
+      logger.output('[$runtimeType] ping failed: $error');
+      return false;
+    }
   }
 
   @override

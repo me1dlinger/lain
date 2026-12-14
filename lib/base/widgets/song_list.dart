@@ -21,6 +21,7 @@ import 'package:lain/base/utils/media_query.dart';
 import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/alphabet_index.dart';
+import 'package:lain/base/widgets/auto_reveal_scrollbar.dart';
 import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/rediscovery_stats.dart';
 import 'package:lain/base/data/folder.dart';
@@ -38,6 +39,7 @@ import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/my_location.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/library_organize_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/sort_sheet.dart';
@@ -165,6 +167,14 @@ class _SongListState extends State<SongList> {
   bool isRecently = false;
   bool isRecentlyAdded = false;
   bool isRandom = false;
+
+  /// Whether this song list gets the auto-revealing scrollbar.
+  ///
+  /// A playlist's songs and the library in any order but title are the lists
+  /// the user scrolls through for a long time. The title orders already offer
+  /// the alphabet index for jumping around, so they keep the plain list.
+  bool wantsAutoRevealScrollbar(int sortType) =>
+      playlist != null || (isLibrary && sortType != 1 && sortType != 2);
 
   bool canModify = false;
 

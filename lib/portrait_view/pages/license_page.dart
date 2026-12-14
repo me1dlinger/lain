@@ -21,7 +21,7 @@ extension _LicensePage on _LicenseLayerState {
       itemCount: packages.length + 1,
       itemBuilder: (context, index) {
         if (index >= packages.length) {
-          return SizedBox(height: 90);
+          return SizedBox(height: contentBottomInset(context));
         }
         final pkg = packages[index];
 

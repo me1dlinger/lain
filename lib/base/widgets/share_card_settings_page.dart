@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/data/setting.dart';
@@ -67,7 +68,7 @@ class _ShareCardSettingsPageState extends State<ShareCardSettingsPage> {
           final artist = song == null ? 'Lain' : getArtist(song);
           final album = song == null ? '' : getAlbum(song);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(0, 8, 0, 160),
+            padding: EdgeInsets.fromLTRB(0, 8, 0, contentBottomInset(context, base: 60)),
             children: [
               Center(
                 child: SizedBox(

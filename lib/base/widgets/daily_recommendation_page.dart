@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/daily_recommendation.dart';
 import 'package:lain/base/data/library.dart';
@@ -80,7 +81,7 @@ class _DailyRecommendationPageState extends State<DailyRecommendationPage> {
                     if (item.song != null) item.song!,
                 ];
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 110),
+                  padding: EdgeInsets.fromLTRB(20, 6, 20, contentBottomInset(context, base: 10)),
                   children: [
                     _dayCard(
                       context,

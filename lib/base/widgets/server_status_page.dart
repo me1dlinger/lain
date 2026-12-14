@@ -232,7 +232,7 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
       // up behind it; the inset adds the bar's height while a song is loaded.
       padding: EdgeInsets.only(
         top: 8,
-        bottom: playBarBottomInset(context, base: 30),
+        bottom: contentBottomInset(context, base: 30),
       ),
       children: [
         AppleFormSection(

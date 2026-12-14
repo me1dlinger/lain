@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/stream_quality.dart';
 import 'package:lain/base/services/cache_download_manager.dart';
@@ -66,7 +67,7 @@ class CacheTasksPage extends StatelessWidget {
                     return Center(child: Text(l10n.noCacheTasks));
                   }
                   return ListView.builder(
-                    padding: const EdgeInsets.only(top: 4, bottom: 30),
+                    padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                     itemCount: tasks.length,
                     itemBuilder: (context, index) {
                       return _taskRow(tasks[index], l10n, textColor);

@@ -126,7 +126,7 @@ class _ServerListPageState extends State<ServerListPage> {
                       12,
                       4,
                       12,
-                      playBarBottomInset(context, base: 24),
+                      contentBottomInset(context, base: 24),
                     ),
                     children: [
                       for (final server in config.servers)
@@ -532,7 +532,7 @@ class _ServerEditPageState extends State<ServerEditPage> {
                 // Leave room for the mini player: this page is pushed above the
                 // root layers, but the play bar still sits at the bottom of the
                 // screen and used to cover the test-and-save button.
-                padding: const EdgeInsets.only(bottom: 130),
+                padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
                 children: [
                   // A server's kind is part of its identity (and its database),
                   // so it is chosen when the server is created and not changed

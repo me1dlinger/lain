@@ -16,6 +16,7 @@ import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/scrape_candidate_deck.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:path/path.dart' as p;
 
 /// Batch scraping straight into the rotating deck.
@@ -474,7 +475,7 @@ class _MetadataBatchDeckPageState extends State<MetadataBatchDeckPage> {
         : item.song.title!;
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 100),
+      padding: EdgeInsets.only(bottom: contentBottomInset(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),

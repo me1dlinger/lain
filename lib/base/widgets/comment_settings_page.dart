@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/setting.dart';
@@ -69,7 +70,7 @@ class CommentSettingsPage extends StatelessWidget {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.only(top: 4, bottom: 30),
+                    padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                     children: [
                       // Plain tile, matching the startup/background switches:
                       // a lone master switch does not need a section box.

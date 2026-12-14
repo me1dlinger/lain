@@ -13,6 +13,7 @@ import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 
@@ -261,7 +262,7 @@ class _LibraryOrganizePageState extends State<LibraryOrganizePage> {
 
     final rows = _visibleItems;
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 100),
+      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
       itemCount: rows.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) {

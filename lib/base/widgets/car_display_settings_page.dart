@@ -1,5 +1,6 @@
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
@@ -105,13 +106,13 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     final config = carDisplayConfigNotifier.value;
     if (_tab == 1) {
       return ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 130),
+        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
         children: _coverControls(context, l10n),
       );
     }
     if (_tab == 2) {
       return ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 130),
+        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
         children: _lyricsControls(context, l10n),
       );
     }
@@ -130,7 +131,7 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
       builder: (context, constraints) {
         if (constraints.maxWidth <= 700) {
           return ListView(
-            padding: const EdgeInsets.only(top: 4, bottom: 130),
+            padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
             children: [
               preview,
               ..._layoutControls(context, l10n, config),
@@ -143,14 +144,14 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
             Expanded(
               flex: 4,
               child: ListView(
-                padding: const EdgeInsets.only(top: 4, bottom: 130),
+                padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                 children: [preview],
               ),
             ),
             Expanded(
               flex: 6,
               child: ListView(
-                padding: const EdgeInsets.only(top: 4, bottom: 130),
+                padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                 children: _layoutControls(context, l10n, config),
               ),
             ),

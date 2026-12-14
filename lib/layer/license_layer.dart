@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/utils/media_query.dart';
@@ -86,6 +87,7 @@ class _LicenseLayerState extends State<LicenseLayer> {
     final licenses = package2Licenses[selectedPackage]!;
 
     return ListView.separated(
+      padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 12)),
       itemCount: licenses.length,
       separatorBuilder: (_, _) =>
           MyDivider(height: 1, thickness: 0.5, color: dividerColor),

@@ -24,6 +24,7 @@ import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/ttml_editor_page.dart';
 import 'package:lain/base/widgets/ttml_search_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:path/path.dart' as p;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -1063,7 +1064,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
     }
     return ScrollablePositionedList.builder(
       itemScrollController: _itemScrollController,
-      padding: const EdgeInsets.only(bottom: 100, top: 6),
+      padding: EdgeInsets.only(bottom: contentBottomInset(context), top: 6),
       itemCount: groups.length,
       itemBuilder: (context, index) => _row(context, groups[index], index),
     );

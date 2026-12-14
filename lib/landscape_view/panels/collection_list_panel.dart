@@ -23,7 +23,7 @@ extension _CollectionListPanel on CollectionListState {
   Widget contentWidget(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return CustomScrollView(
+    final content = CustomScrollView(
       controller: scrollController,
       slivers: [
         SliverToBoxAdapter(
@@ -125,6 +125,10 @@ extension _CollectionListPanel on CollectionListState {
         panelGridView(),
       ],
     );
+    if (!autoRevealScrollbar) {
+      return content;
+    }
+    return AutoRevealScrollbar(controller: scrollController, child: content);
   }
 
   Widget panelGridView() {

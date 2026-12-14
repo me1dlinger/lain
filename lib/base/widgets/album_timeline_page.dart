@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/album_timeline.dart';
 import 'package:lain/base/data/artist_album.dart';
@@ -132,7 +133,7 @@ class _AlbumTimelinePageState extends State<AlbumTimelinePage> {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 100),
+                        padding: EdgeInsets.only(bottom: contentBottomInset(context)),
                         itemCount: days.length + 1,
                         itemBuilder: (context, index) {
                           if (index == days.length) {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/library.dart';
@@ -457,7 +458,7 @@ class _IdleSearch extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 50),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, contentBottomInset(context, base: 50)),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         const SizedBox(height: 26),
@@ -703,7 +704,7 @@ class _ResultsView extends StatelessWidget {
 
     if (results.total == 0 && lyricHits.isEmpty) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(24, 70, 24, 40),
+        padding: EdgeInsets.fromLTRB(24, 70, 24, contentBottomInset(context, base: 40)),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           Icon(Icons.search_off_rounded, size: 46, color: textColor.withAlpha(70)),
@@ -739,7 +740,7 @@ class _ResultsView extends StatelessWidget {
     final maxCards = all ? 12 : 1000;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 50),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, contentBottomInset(context, base: 50)),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         if (topHit != null) _topResult(context, l10n, topHit),

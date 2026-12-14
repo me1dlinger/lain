@@ -49,6 +49,22 @@ extension _SongListPanel on _SongListState {
   }
 
   Widget panelContent(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: sortTypeNotifier,
+      builder: (context, sortType, child) {
+        return AutoRevealScrollbar(
+          controller: scrollController,
+          enabled: wantsAutoRevealScrollbar(sortType),
+          child: child!,
+        );
+      },
+      // The scroll view stays the same instance across sort changes, so
+      // turning the scrollbar on or off never rebuilds the list.
+      child: songScrollView(context),
+    );
+  }
+
+  Widget songScrollView(BuildContext context) {
     return CustomScrollView(
       controller: scrollController,
       slivers: [

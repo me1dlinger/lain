@@ -14,6 +14,7 @@ import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/metadata_scrape_dialog.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:path/path.dart' as p;
 
 /// The local songs whose tags are incomplete, with a per-song search and a
@@ -168,7 +169,7 @@ class _MetadataCompletionPageState extends State<MetadataCompletionPage> {
           ),
       ],
       body: Padding(
-        padding: const EdgeInsets.only(bottom: 106),
+        padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 6)),
         child: Column(
         children: [
           _searchField(context, l10n),

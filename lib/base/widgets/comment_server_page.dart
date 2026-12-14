@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -355,7 +356,7 @@ class _CommentServerEditPageState extends State<CommentServerEditPage> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 30),
+                padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
                 children: [
                   AppleFormSection(
                     title: l10n.commentServer,

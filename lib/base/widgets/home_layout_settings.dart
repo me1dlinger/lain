@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/home_layout.dart';
 import 'package:lain/base/data/setting.dart';
@@ -63,7 +64,7 @@ class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
                 ]),
                 builder: (context, child) {
                   return ListView(
-                    padding: const EdgeInsets.only(bottom: 30),
+                    padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
                     children: [
                       _sectionTitle(l10n.homeTopButtons),
                       _orderList<HomeButton>(

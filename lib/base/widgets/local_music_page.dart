@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import 'package:lain/base/app.dart';
@@ -360,7 +361,7 @@ class _LocalMusicPageState extends State<LocalMusicPage> {
       return const Center(child: CircularProgressIndicator());
     }
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 100),
+      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
       children: [
         ListTile(
           leading: ImageIcon(reloadImage, size: 30),
@@ -553,7 +554,7 @@ class _BlockedFoldersBodyState extends State<_BlockedFoldersBody> {
       valueListenable: blockedFoldersNotifier,
       builder: (context, blocked, child) {
         return ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 100),
+          padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
           children: [
             for (final path in blocked)
               ListTile(

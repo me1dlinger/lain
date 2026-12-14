@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -86,7 +87,7 @@ class _SyncPreviewPageState extends State<SyncPreviewPage> {
   ) {
     final textColor = colorManager.getSpecificTextColor();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, contentBottomInset(context, base: 10)),
       children: [
         if (!preview.hasChanges)
           Padding(

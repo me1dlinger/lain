@@ -20,6 +20,7 @@ import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/l10n/generated/app_localizations_en.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/layer/layers_manager.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/portrait_view/custom_page_transition_builder.dart';
 import 'package:lain/view_entry.dart';
 import 'dart:async';
@@ -221,6 +222,8 @@ Future<void> main() async {
               selectionHandleColor: textColor.value,
             ),
           ),
+          builder: (context, child) =>
+              PlayerInsetScope(child: child ?? const SizedBox.shrink()),
           home: child,
         );
       },

@@ -177,13 +177,16 @@ extension _CollectionListPage on CollectionListState {
   }
 
   Widget listView() {
-    return ListView.builder(
+    final list = ListView.builder(
+      controller: scrollController,
       // No itemExtent: a row grows with the text scale, and the albums and
       // artists rows carry a third line the other layers do not.
       itemCount: currentPictureList.length + 1,
       itemBuilder: (context, index) {
         if (index >= currentPictureList.length) {
-          return SizedBox();
+          // The last row must clear the floating play bar while a song is
+          // loaded, and stay tight against the list's own padding otherwise.
+          return SizedBox(height: contentBottomInset(context, base: 16));
         }
         final info = currentRowInfoList == null
             ? null
@@ -214,6 +217,10 @@ extension _CollectionListPage on CollectionListState {
         );
       },
     );
+    if (!autoRevealScrollbar) {
+      return list;
+    }
+    return AutoRevealScrollbar(controller: scrollController, child: list);
   }
 
   Widget pageGridView() {
@@ -221,7 +228,12 @@ extension _CollectionListPage on CollectionListState {
       valueListenable: useLargePictureNotifier,
       builder: (context, useLargePicture, child) {
         return GridView.builder(
-          padding: EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            contentBottomInset(context, base: 16),
+          ),
           gridDelegate: MyGirdDelegate(
             maxCrossAxisExtent: useLargePicture ? 240 : 120,
             crossAxisSpacing: 10,

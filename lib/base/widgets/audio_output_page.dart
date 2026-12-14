@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/audio_output.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -56,7 +57,7 @@ class _AudioOutputPageState extends State<AudioOutputPage> {
         builder: (context, child) {
           final info = _info;
           return ListView(
-            padding: const EdgeInsets.only(top: 8, bottom: 80),
+            padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context, base: 10)),
             children: [
               _routeCard(context, l10n, info),
               appleSectionTitle(l10n.audioSourceFormat),

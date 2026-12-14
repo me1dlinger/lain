@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/my_gird_delegate.dart';
+import 'package:lain/base/widgets/auto_reveal_scrollbar.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/my_navigator.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/skeleton.dart';
 import 'package:lain/base/widgets/sort_sheet.dart';
@@ -106,6 +108,14 @@ abstract class CollectionListState extends State<CollectionList> {
   final textController = TextEditingController();
 
   final ScrollController scrollController = ScrollController();
+
+  /// Whether the list view gets the auto-revealing scrollbar.
+  ///
+  /// The artists and albums layers can hold thousands of rows and are the
+  /// layers the user scrolls through for a long time; the other layers keep
+  /// the plain list. Enabling it always attaches [scrollController] to the
+  /// list, which dragging the thumb needs.
+  bool get autoRevealScrollbar => false;
 
   ValueNotifier<bool>? randomizeNotifier;
   ValueNotifier<bool>? isAscendingNotifier;

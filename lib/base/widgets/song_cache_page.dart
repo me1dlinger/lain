@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -154,7 +155,7 @@ class _SongCachePageState extends State<SongCachePage> {
                     );
                   }
                   return ListView.builder(
-                    padding: const EdgeInsets.only(top: 4, bottom: 30),
+                    padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                     itemCount: songs.length,
                     itemBuilder: (context, index) {
                       return _row(context, songs[index], textColor);

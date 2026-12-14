@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/playback_mode.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -115,7 +116,7 @@ class PlaybackModePage extends StatelessWidget {
                     valueListenable: playbackModeNotifier,
                     builder: (context, mode, child) {
                       return ListView(
-                        padding: const EdgeInsets.only(top: 4, bottom: 30),
+                        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
                         children: [
                           // The three modes explain themselves with their
                           // one-line descriptions, so no dividers between

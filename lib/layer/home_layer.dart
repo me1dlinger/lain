@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
@@ -181,16 +182,17 @@ class HomeLayerState extends State<HomeLayer> {
       ]),
       builder: (context, child) {
         return ListView(
-          // Clear the bottom play bar so the last shelf can be scrolled into
-          // view instead of sitting under it.
-          padding: const EdgeInsets.only(bottom: 130),
+          // Room for the floating play bar while it is on screen, plus the
+          // page's own bottom breathing space; no dead space on cold start.
+          padding: EdgeInsets.only(
+            bottom: contentBottomInset(context, base: 30),
+          ),
           children: [
             if (visibleHomeButtons.isNotEmpty) hubRow(context),
 
             for (final shelf in visibleHomeShelves)
               ...shelfBlock(shelf, context, extraSize),
 
-            if (isTooNarrow(context)) SizedBox(height: 60),
           ],
         );
       },

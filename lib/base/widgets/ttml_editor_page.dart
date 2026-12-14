@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show FontFeature;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/my_audio_metadata.dart';
@@ -482,7 +483,7 @@ class _TtmlEditorPageState extends State<TtmlEditorPage> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 12)),
       itemCount: paragraphs.length,
       itemBuilder: (context, index) {
         final paragraph = paragraphs[index];

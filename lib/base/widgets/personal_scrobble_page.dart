@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/personal_scrobble.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -137,7 +138,7 @@ class _PersonalScrobblePageState extends State<PersonalScrobblePage> {
               builder: (context, child) {
                 final credentials = personalScrobble.credentials.value;
                 return ListView(
-                  padding: const EdgeInsets.only(top: 4, bottom: 110),
+                  padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 10)),
                   children: [
                     AppleFormSection(
                       title: l10n.lastFm,

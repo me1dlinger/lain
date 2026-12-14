@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -94,7 +95,7 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
       return Center(child: Text(l10n.cacheEmpty));
     }
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 30),
+      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context, base: 30)),
       children: [
         for (final playlist in playlists)
           _row(
@@ -127,7 +128,7 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
       return Center(child: Text(l10n.cacheEmpty));
     }
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 30),
+      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context, base: 30)),
       children: [
         for (final artist in artists)
           _row(

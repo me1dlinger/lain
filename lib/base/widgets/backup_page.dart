@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/services/backup_service.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -45,7 +46,7 @@ class _BackupPageState extends State<BackupPage> {
       context: context,
       title: l10n.backupData,
       body: ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 80),
+        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 10)),
         children: [
           appleSectionTitle(l10n.backupExport),
           _toggle(

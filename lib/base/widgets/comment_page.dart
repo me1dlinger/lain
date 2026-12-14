@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/offline_setting.dart';
@@ -326,7 +327,7 @@ class _CommentPageViewState extends State<CommentPageView>
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, contentBottomInset(context, base: 24)),
                     children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),

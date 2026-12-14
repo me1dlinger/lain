@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/my_audio_metadata.dart';
@@ -174,7 +175,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 120),
+      padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 20)),
       itemCount: songs.length,
       itemBuilder: (context, index) => _songRow(context, songs[index]),
     );
@@ -232,7 +233,7 @@ class _LibraryHealthPageState extends State<LibraryHealthPage> {
         rows.add(_songRow(context, song, showPath: true));
       }
     }
-    return ListView(padding: const EdgeInsets.only(bottom: 120), children: rows);
+    return ListView(padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 20)), children: rows);
   }
 
   Future<void> _showDuplicateCleanup(

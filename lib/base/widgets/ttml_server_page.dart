@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/data/ttml_server.dart';
 import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -71,7 +72,7 @@ class _TtmlServersPageState extends State<TtmlServersPage> {
           context: context,
           title: l10n.ttmlServers,
           body: ListView(
-            padding: const EdgeInsets.only(top: 4, bottom: 80),
+            padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 10)),
             children: [
               appleSectionTitle(l10n.ttmlServers),
               Padding(
@@ -260,7 +261,7 @@ class _TtmlServerEditPageState extends State<TtmlServerEditPage> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.only(bottom: 30),
+                padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
                 children: [
                   AppleFormSection(
                     title: l10n.ttmlServers,

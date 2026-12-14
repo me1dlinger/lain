@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:lain/base/audio_handler.dart';
@@ -369,7 +370,7 @@ class _SettingsListState extends State<SettingsList> {
 
     if (widget.category != null) {
       return ListView(
-        padding: const EdgeInsets.only(top: 4, bottom: 100),
+        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context)),
         children: [
           for (final tile in _categoryTiles(widget.category!, context, l10n))
             paddingIfNeed(isLandscape, tile),
@@ -427,7 +428,8 @@ class _SettingsListState extends State<SettingsList> {
             if (query.isNotEmpty && categorySlivers.isEmpty)
               sliverBox(_noSettingsResults(l10n)),
             ...categorySlivers,
-            if (!isLandscape) sliverBox(const SizedBox(height: 100)),
+            if (!isLandscape)
+              sliverBox(SizedBox(height: contentBottomInset(context))),
             if (viewModeNotifier.value == .bigPicture)
               sliverBox(const SizedBox(height: 75)),
           ],

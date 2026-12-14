@@ -9,6 +9,7 @@ import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:path/path.dart' as p;
 
 /// The folder and file name templates used when organizing a local library.
@@ -146,7 +147,7 @@ class _LibraryNamingPageState extends State<LibraryNamingPage> {
       context: context,
       title: l10n.namingFormat,
       body: ListView(
-        padding: const EdgeInsets.only(top: 8, bottom: 100),
+        padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
         children: [
           appleSectionTitle(l10n.directorySection),
           AppleFormSection(
