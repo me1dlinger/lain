@@ -1,0 +1,194 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Displayed version name, for example 1.0.0-beta1. Empty uses release.json."
+        required: false
+        default: ""
+      version_code:
+        description: "arm64-v8a versionCode, for example 951264. Empty uses release.json; ignored when build_number is set."
+        required: false
+        default: ""
+      build_number:
+        description: "Gradle build number. versionCode is build number plus the ABI offset. Empty uses release.json."
+        required: false
+        default: ""
+      bump_release_json:
+        description: "Commit the next build number back to release.json after a successful build."
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="${{ inputs.version_name }}"
+          if [ -z "$name" ]; then
+            name="$(python3 -c 'import json;print(json.load(open("release.json"))["versionName"])')"
+          fi
+          number="${{ inputs.build_number }}"
+          code="${{ inputs.version_code }}"
+          if [ -z "$number" ] && [ -n "$code" ]; then
+            number="$((code - 2000))"
+          fi
+          if [ -z "$number" ]; then
+            number="$(python3 -c 'import json;print(json.load(open("release.json"))["nextBuildNumber"])')"
+          fi
+          {
+            echo "name=$name"
+            echo "number=$number"
+            echo "arm64=$((number + 2000))"
+            echo "arm32=$((number + 1000))"
+            echo "x64=$((number + 4000))"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.8"
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" >/dev/null 2>&1 || true
+          fi
+          flutter doctor -v || true
+
+      - name: Configure signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Missing secret ANDROID_KEYSTORE_BASE64. Add the base64 of android/lain-release.jks under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/lain-release.jks
+          {
+            echo "storeFile=$GITHUB_WORKSPACE/android/lain-release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=${KEY_ALIAS:-lain}"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Fetch dependencies
+        run: flutter pub get
+
+      - name: Build APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build apk --release \
+            --split-per-abi \
+            --target-platform android-arm,android-arm64,android-x64 \
+            --build-number "${{ steps.version.outputs.number }}" \
+            --build-name "${{ steps.version.outputs.name }}"
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/lain-*-release.apk dist/
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+          ls -l dist
+
+      - name: Verify version codes
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1 || true)"
+          for apk in dist/lain-*.apk; do
+            echo "$apk"
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging "$apk" | sed -n '1p'
+            fi
+          done
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lain-${{ steps.version.outputs.name }}-${{ steps.version.outputs.arm64 }}
+          path: dist/**
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}-b${{ steps.version.outputs.number }}
+          name: "Lain ${{ steps.version.outputs.name }} (build ${{ steps.version.outputs.number }})"
+          body: |
+            Signed release build, same application id and signing key as the installed app, so it installs as an update.
+
+            | APK | ABI | versionCode |
+            | --- | --- | --- |
+            | `lain-arm64-v8a-release.apk` | arm64-v8a | `${{ steps.version.outputs.arm64 }}` |
+            | `lain-armeabi-v7a-release.apk` | armeabi-v7a | `${{ steps.version.outputs.arm32 }}` |
+            | `lain-x86_64-release.apk` | x86_64 | `${{ steps.version.outputs.x64 }}` |
+
+            Most Android phones need the arm64-v8a APK. `SHA256SUMS.txt` contains the checksums.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+
+      - name: Bump release.json
+        if: ${{ inputs.bump_release_json }}
+        shell: bash
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          path = "release.json"
+          data = json.load(open(path))
+          number = ${{ steps.version.outputs.number }}
+          data["versionName"] = "${{ steps.version.outputs.name }}"
+          data["lastVersionCode"] = ${{ steps.version.outputs.arm64 }}
+          data["nextBuildNumber"] = max(data.get("nextBuildNumber", 0), number + 1)
+          open(path, "w").write(json.dumps(data, indent=2) + "\n")
+          print(json.dumps(data, indent=2))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release.json
+          git commit -m "chore: next build number ${{ steps.version.outputs.arm64 }} [skip ci]"
+          git push origin HEAD:main
