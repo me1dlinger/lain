@@ -948,6 +948,10 @@ extension _SongListPage on _SongListState {
         size: 44,
         borderRadius: 22,
         picture: artist?.picture,
+        // A credited artist without an image (or before its image loads) shows
+        // the album cover instead of a music note.
+        fallbackPicture:
+            artist?.albumCoverPicture ?? album?.albumCoverPicture,
       ),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(

@@ -143,6 +143,7 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
               size: 40,
               borderRadius: 20,
               picture: artist.picture,
+              fallbackPicture: artist.albumCoverPicture,
             ),
             onDownload: () => showCacheDownloadDialog(context, artist.songList),
           ),

@@ -1610,6 +1610,7 @@ Future<String?> _selectArtist(
           itemCount: artists.length,
           itemBuilder: (context, index) {
             String name = artists[index];
+            final artist = artistAlbumManager.artistMap[name];
 
             return InkWell(
               mouseCursor: SystemMouseCursors.click,
@@ -1621,7 +1622,8 @@ Future<String?> _selectArtist(
                     CoverArtWidget(
                       size: 50,
                       borderRadius: 5,
-                      picture: artistAlbumManager.artistMap[name]!.picture,
+                      picture: artist?.picture,
+                      fallbackPicture: artist?.albumCoverPicture,
                     ),
                     SizedBox(width: 10),
                     Text(name, style: .new(overflow: .ellipsis)),
