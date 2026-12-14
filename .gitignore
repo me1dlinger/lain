@@ -61,3 +61,6 @@ app.*.map.json
 
 # Local planning document, intentionally not published
 docs/feature-roadmap.md
+
+# Local project notes, not published
+PROJECT_CONTEXT.md
