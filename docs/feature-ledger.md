@@ -5,6 +5,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F67 | 清理遗留品牌与隐私政策入口 | `b7e43f7` | `lib/layer/about_layer.dart`、`lib/l10n/app_*.arb`、`lib/base/audio_handler.dart`、`ios/zh-Hans.lproj/InfoPlist.strings`、`macos/Runner/AppDelegate.swift`、`windows/runner/Runner.rc`、`generate_rpm.sh`、`generate_deb.sh` | 关于页删除「隐私政策」tile 与 `privacyPolicy` 文案 key（需 `flutter gen-l10n`）；本地广播标识符 `_useLocalSylvakruBroadcast`/`_publishLocalSylvakruItem` 改名为 `_useLocalBroadcast`/`_publishLocalItem`（纯重命名）；iOS 中文显示名改为「临音」、关于页备案判断随之改为 `l10n.lain == '临音'`；macOS 方法通道改为 `com.meidlinger.lain.menu`/`.system_proxy`（与 Dart 侧一致），Windows 版权元数据与 rpm/deb MAINTAINER 改为 Meidlinger；内部文档去品牌化并删除 `REBRAND_AND_REVIEW.md`。回滚时注意 `NOTICE`/`LICENSE`/README 工程参考段落的上游归属必须保留（Apache-2.0） |
 | F66 | 相似艺人改为横向头像行 | `d6eaa61` | `lib/base/widgets/song_list.dart` | 原来的 `Wrap` + `ActionChip` 文字胶囊换成固定宽 78 的横向 `ListView`：64 圆形封面（无艺术家图时回退到专辑封面）+ 下方 12px 单行歌名，可横向滑动，点击打开艺术家页；高度按系统字号计算，不再硬编码。解决原组件每行宽度不齐、行间距空洞、占位偏宽的问题。回滚恢复 `artistSimilarSection` 里的 Wrap/ActionChip 与删除 `_similarArtistTile` |
 | F65 | 歌词时间标签带卡拉 OK 范围后缀时不再解析失败 | `975b531` | `lib/base/utils/lrc_time.dart`（新）、`lib/base/services/lyric.dart`、`lib/base/data/lrc_document.dart`、`test/lyric_parsing_test.dart`、`test/lyrics_format_test.dart`、`test/lrc_document_test.dart` | 播放解析与时间轴编辑器共用一套时间标签模式：除 `[mm:ss.xx]` 外也接受 `[mm:ss]`（无小数）、`[mm:ss:xx]`、`<mm:ss.xx>`、超过 99 的分钟数，以及 `[00:12.30-1]` / `[00:12.30-00:15.20]` 这类「时间-范围后缀」写法（后缀只用于标记分句/结束，不作为第二个开始时间）。此前 `-1` 写在括号里导致整行匹配不到时间标签，全部行被跳过 → 界面显示「歌词解析失败」。回滚恢复各文件原有的两处私有正则 |
 | F61 | 艺术家「相似艺人」与专辑「更多来自这位艺术家」移到底部 | `526699c` | `lib/portrait_view/pages/song_list_page.dart` | 详情页 sliver 顺序改为：页头 → 歌曲/专辑分组 → 专辑参与艺术家 → 更多来自这位艺术家 / 相似艺人 → 底部留白；四个源共用同一页面，因此同时生效。回滚把这 2 个 `SliverToBoxAdapter` 放回页头之后与 `artistTopSongs` 之后 |
@@ -92,5 +93,5 @@ git commit -m "revert: <功能名>"
 ## 当前未打包
 
 本次两个功能只提交源码，没有重新出包：手机上已装版本（versionCode 951217，
-`CN=Sylvakru Test` 签名）与 NAS 测试签名（`CN=Lain Build Test`）不一致，覆盖安装会报签名冲突。
+旧测试证书签名）与 NAS 测试签名（`CN=Lain Build Test`）不一致，覆盖安装会报签名冲突。
 出包前需要先解决签名（提供旧 keystore / 卸载重装 / 打并行 Beta 包三选一）。

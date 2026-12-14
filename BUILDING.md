@@ -14,12 +14,12 @@
 | 显示版本 versionName | `1.0.0-beta1` |
 | 发布 ABI | 只发 **arm64-v8a** |
 | Flutter 产物 | `build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk` |
-| 最近一次规范构建的 versionCode | **951260**（对应 `--build-number 949260`） |
-| 下一次打包的 build number | **949261**（预期 versionCode **951261**） |
+| 最近一次规范构建的 versionCode | **951261**（对应 `--build-number 949261`） |
+| 下一次打包的 build number | **949262**（预期 versionCode **951262**） |
 
 **当前状态（2026-12-14）**
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951260（已核对 `aapt dump badging`，APK 约 95.3MB，SHA-256 `b31a8d817385d8073c78add20e93c4539041f603f32442f4f0f01a79e97b17f7`），在 951232 的基础上：
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951261（已核对 `aapt dump badging`，APK 约 95.3MB，SHA-256 `dab1ea1f59c0ee26a3557f30baf22a82c2e6eef0a36045d1b01499c92d163d1b`），在 951232 的基础上：
   - 951233：统一歌曲信息弹窗——在线源只读复用本地布局并新增「刷新标签缓存」（`8e69f5e`），移除信息里的原始歌词行，本地源不显示刷新按钮；
   - 951234：自动逐字歌词保留英文单词间空格，自动逐字缓存版本升到 2（`764b324`）；
   - 951235：本地音乐广播支持封面方式与自定义歌词布局，歌曲广播设置页预览默认实时（`c581b31`）；在线源广播路径未改；
@@ -68,10 +68,11 @@
     - Emby `ping()` 改为免鉴权的 `/System/Info/Public`，不再先登录；`Login failed` 弹窗只对当前音源显示——修复源健康定时探活空闲 Emby 时误弹失败并把列表标成不可达。
   - 951259：歌词时间标签兼容卡拉 OK 范围后缀（`975b531`）：新增 `lib/base/utils/lrc_time.dart` 作为播放解析与时间轴编辑器共用的时间标签模式，接受 `[mm:ss]`（无小数）、`[mm:ss:xx]`、`<mm:ss.xx>`、三位分钟数，以及 `[00:12.30-1]`、`[00:12.30-00:15.20]` 这类「时间-范围后缀」写法——后缀只表示分句/结束位置，被忽略而不是当作第二个开始时间。此前 `-1` 在括号内导致整行不匹配时间标签、所有行被跳过，界面只显示「歌词解析失败」。
   - 951260：相似艺人改为横向头像行（`d6eaa61`）：把原来的 `Wrap` 文字胶囊换成一行固定宽度（78）的头像块——64 圆形封面（没有艺术家图时回退到专辑封面）+ 下方 12px 单行歌名，可横向滑动、点击进艺术家页；高度按系统字号计算。原来的胶囊每行宽度不齐、行间距像空洞，且名字越多整块越高，会把下方歌曲越推越远。
-- 签名：`android/lain-release.jks`（`CN=Sylvakru Test`，alias `lain`），与手机已装版本一致，可直接覆盖安装。
+  - 951261：清理遗留品牌与隐私政策入口（`b7e43f7`）：帮助和反馈（关于页）删除「隐私政策」跳转与其文案 key；应用内不再保留任何产权方历史命名——本地广播内部标识符改为中性名，iOS 中文显示名改为「临音」并同步关于页备案条件，macOS 方法通道与 Windows 版权元数据改用新身份，仓库内一次性改名报告删除；上游版权归属仍保留在 `NOTICE`/`LICENSE` 与 README 的工程参考段落。
+- 签名：`android/lain-release.jks`（沿用旧测试证书，alias `lain`），与手机已装版本一致，可直接覆盖安装。
 - 方向盘长按收藏功能已整体回滚（`bd3100c`），不再出现在包里。
 - `build/app/outputs/flutter-apk/app-release.apk` 是误打的全量包（约 213MB、versionCode 1），**不要分发，也不要把它当作版本基线**；可以直接删除。
-- 下一次打包用 `--build-number 949261`，得到 versionCode 951261；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
+- 下一次打包用 `--build-number 949262`，得到 versionCode 951262；成功后把本节的“最近一次 versionCode”和“下一次 build number”各加 1。
 
 **版本号规则**
 
@@ -120,7 +121,7 @@ flutter.sdk=E:\\Work\\flutter
 `app/build.gradle.kts` 里 release 用这里的签名；缺少它只能打 debug。示例：
 
 ```properties
-storeFile=E:/Fun/code/sylvakru/android/app/lain.jks
+storeFile=E:/Fun/code/lain/android/app/lain.jks
 storePassword=******
 keyAlias=lain
 keyPassword=******
