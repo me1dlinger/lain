@@ -123,7 +123,7 @@ build/app/outputs/flutter-apk/lain-arm64-v8a-release.apk
 
 Gradle 已把输出重命名为 `lain-*`，`app-*.apk` 是 Flutter 工具额外复制的一份，分发时使用 `lain-` 文件。
 
-### 3.3 打多个架构（GitHub Actions 用的方式）
+### 3.3 打多个架构（需要时）
 
 ```bash
 flutter build apk --release \
@@ -133,7 +133,7 @@ flutter build apk --release \
   --build-number 949264
 ```
 
-一次产出 arm64-v8a、armeabi-v7a、x86_64 三个 APK，版本号按 0 节的偏移表计算。绝大多数手机安装 arm64-v8a 即可。
+一次产出 arm64-v8a、armeabi-v7a、x86_64 三个 APK，版本号按 0 节的偏移表计算。绝大多数手机安装 arm64-v8a 即可，GitHub Actions 默认也只打 arm64，需要其它架构时再打开 `all_abis` 选项。
 
 不要打 universal 包：体积大、且 versionCode 取 `pubspec.yaml` 的 `+1`，会破坏覆盖安装。
 
@@ -155,7 +155,7 @@ adb shell dumpsys package com.meidlinger.lain | grep -E "versionCode|versionName
 
 ## 4. 用 GitHub Actions 打包
 
-工作流：`.github/workflows/android-release.yml`。在仓库的 Actions 页面手动触发，填三个可选参数，构建完成后在 Actions 运行页或 Releases 页直接下载 APK。
+工作流：`.github/workflows/android-release.yml`。在仓库的 Actions 页面手动触发，参数都可留空，构建完成后在 Actions 运行页或 Releases 页直接下载 APK。默认只打 arm64-v8a，保持产物清爽。
 
 | 输入 | 说明 |
 | --- | --- |
@@ -163,13 +163,14 @@ adb shell dumpsys package com.meidlinger.lain | grep -E "versionCode|versionName
 | `version_code` | 直接指定 arm64-v8a 的 versionCode，留空按 `release.json` |
 | `build_number` | 直接指定 Gradle build number，优先于 `version_code` |
 | `bump_release_json` | 构建成功后把下一个 build number 提交回 `release.json` |
+| `all_abis` | 打开后额外打进 armeabi-v7a 与 x86_64，默认关闭 |
 
 工作流会：
 
 1. 用 JDK 17 与 Flutter 3.47.8 构建；
-2. 一次打出三种 ABI 的 release APK；
+2. 默认打出 arm64-v8a 的 release APK，打开 `all_abis` 时同时打出 armeabi-v7a、x86_64；
 3. 校验版本号并生成 `SHA256SUMS.txt`；
-4. 创建以 `v<versionName>-b<buildNumber>` 为 tag 的 GitHub Release，附带三个 APK 与校验和；
+4. 创建以 `v<versionName>-b<buildNumber>` 为 tag 的 GitHub Release，附带构建出的 APK 与校验和；
 5. 可选地把 `nextBuildNumber` 加 1 提交回主分支。
 
 ### 4.1 首次使用前配置 Secrets
