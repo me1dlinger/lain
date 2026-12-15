@@ -3296,4 +3296,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coverSyncFailed => '上传失败';
+
+  @override
+  String get romajiService => '罗马音转换服务';
+
+  @override
+  String get romajiSwitch => '罗马音转换';
+
+  @override
+  String get romajiSwitchDesc => '歌词罗马音由外部服务生成；关闭后在手机内计算';
+
+  @override
+  String get romajiServer => '服务地址';
+
+  @override
+  String get romajiNoServer => '尚未配置罗马音服务';
 }

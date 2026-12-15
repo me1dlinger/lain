@@ -6445,6 +6445,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload failed'**
   String get coverSyncFailed;
+
+  /// No description provided for @romajiService.
+  ///
+  /// In en, this message translates to:
+  /// **'Romaji conversion service'**
+  String get romajiService;
+
+  /// No description provided for @romajiSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Romaji conversion'**
+  String get romajiSwitch;
+
+  /// No description provided for @romajiSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyric romaji comes from the external service; when off it is computed on the phone'**
+  String get romajiSwitchDesc;
+
+  /// No description provided for @romajiServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get romajiServer;
+
+  /// No description provided for @romajiNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'No romaji service configured'**
+  String get romajiNoServer;
 }
 
 class _AppLocalizationsDelegate

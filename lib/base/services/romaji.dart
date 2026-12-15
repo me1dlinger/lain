@@ -4,7 +4,9 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:kuroshiro/kuroshiro.dart';
+import 'package:lain/base/data/romaji_setting.dart';
 import 'package:lain/base/services/romaji_cache.dart';
+import 'package:lain/base/services/romaji_api_client.dart';
 
 /// Kana ranges only: kanji is shared with Chinese, so a line without kana is
 /// left alone instead of being romanised as Japanese.
@@ -377,7 +379,24 @@ class RomajiService {
     // Japanese weight. Converting every token individually made the worker do
     // hundreds of Kuroshiro calls for one word-timed lyric - slow enough that
     // the 20s request timeout hit and the readings never appeared at all.
-    final request = _requestSong(lines, const [], preferJapanese);
+    //
+    // When the romaji service is configured the app's own engine is silenced:
+    // the service tokenises the song (with the same dictionary) and the result
+    // is cached here as well. A service failure means no readings rather than a
+    // silent switch back to the local engine - the two engines could disagree
+    // from one song to the next.
+    final client = _serviceClient();
+    final request = client != null && _fitsService(lines)
+        ? _requestSongFromService(
+            client: client,
+            key: key,
+            songId: songId,
+            lines: lines,
+            tokenTexts: tokenTexts,
+            songInfo: songInfo,
+            preferJapanese: preferJapanese,
+          )
+        : _requestSong(lines, const [], preferJapanese);
     _inFlightSongs[key] = request;
     try {
       final result = await request;
@@ -403,12 +422,75 @@ class RomajiService {
     }
   }
 
+  /// The external service when it is switched on and has a usable server.
+  RomajiApiClient? _serviceClient() {
+    if (!romajiSwitchNotifier.value) {
+      return null;
+    }
+    final server = activeRomajiServer;
+    if (server == null || !server.isUsable) {
+      return null;
+    }
+    return RomajiApiClient(server);
+  }
+
+  /// The largest song the service accepts in one request: 300 lines, 20000
+  /// characters of text. A longer lyric (a whole concert, a spoken track) is
+  /// rare enough that the local engine can still handle it.
+  static bool _fitsService(List<String> lines) {
+    if (lines.length > 300) {
+      return false;
+    }
+    var total = 0;
+    for (final line in lines) {
+      total += line.length;
+      if (total > 20000) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Converts one song on the service. Returns null when the service failed,
+  /// which the caller renders as "no readings" - it must not fall back to the
+  /// local engine while the service is the configured source.
+  Future<List<RomajiLine?>?> _requestSongFromService({
+    required RomajiApiClient client,
+    required String key,
+    required String songId,
+    required List<String> lines,
+    required List<List<String>> tokenTexts,
+    required String songInfo,
+    required bool preferJapanese,
+  }) async {
+    if (!_fitsService(lines)) {
+      return null;
+    }
+    try {
+      final result = await client.convert(
+        cacheKey: key,
+        songId: songId,
+        songInfo: songInfo,
+        preferJapanese: preferJapanese,
+        lines: lines,
+        tokenTexts: tokenTexts,
+      );
+      if (result.length != lines.length) {
+        return null;
+      }
+      return [
+        for (final text in result) text == null ? null : RomajiLine(text: text),
+      ];
+    } catch (_) {
+      // Unreachable, a refused key or an engine that is still loading: the
+      // lyrics stay without readings instead of computing them on the phone.
+      return null;
+    }
+  }
+
   /// Adds per-token readings to a converted line by splitting its romaji with
   /// the same weight allocator the format fallback uses.
-  RomajiLine? _withDistributedWords(
-    RomajiLine? line,
-    List<String> tokenTexts,
-  ) {
+  RomajiLine? _withDistributedWords(RomajiLine? line, List<String> tokenTexts) {
     if (line == null || line.text == null || tokenTexts.length < 2) {
       return line;
     }

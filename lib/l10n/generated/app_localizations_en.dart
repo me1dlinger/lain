@@ -3363,4 +3363,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverSyncFailed => 'Upload failed';
+
+  @override
+  String get romajiService => 'Romaji conversion service';
+
+  @override
+  String get romajiSwitch => 'Romaji conversion';
+
+  @override
+  String get romajiSwitchDesc =>
+      'Lyric romaji comes from the external service; when off it is computed on the phone';
+
+  @override
+  String get romajiServer => 'Server';
+
+  @override
+  String get romajiNoServer => 'No romaji service configured';
 }

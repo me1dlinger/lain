@@ -15,6 +15,8 @@ import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/data/scrape_server.dart';
 import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/data/romaji_server.dart';
+import 'package:lain/base/data/romaji_setting.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
@@ -462,6 +464,23 @@ class Setting {
         : scrapeActiveId;
     watchScrapeSettings();
 
+    // Romaji service (lain-romaji-api): the phone's own engine handles the
+    // conversion when it is off or unset, so an untouched switch costs nothing.
+    romajiSwitchNotifier.value =
+        json['romajiSwitch'] as bool? ?? romajiSwitchNotifier.value;
+    final romajiServersRaw = json['romajiServers'];
+    romajiServers
+      ..clear()
+      ..addAll([
+        if (romajiServersRaw is List)
+          for (final raw in romajiServersRaw) ?RomajiServer.fromJson(raw),
+      ]);
+    final romajiActiveId = json['romajiActiveServerId']?.toString() ?? '';
+    romajiActiveServerIdNotifier.value = romajiActiveId.isEmpty
+        ? null
+        : romajiActiveId;
+    watchRomajiSettings();
+
     // Per-source car broadcast settings. An older file has only the single
     // carDisplay/broadcastCover/controlCenterLyrics values loaded above; those
     // become every source's starting point just once.
@@ -626,6 +645,10 @@ class Setting {
         'scrapeSwitch': scrapeSwitchNotifier.value,
         'scrapeServers': [for (final server in scrapeServers) server.toJson()],
         'scrapeActiveServerId': scrapeActiveServerIdNotifier.value,
+
+        'romajiSwitch': romajiSwitchNotifier.value,
+        'romajiServers': [for (final server in romajiServers) server.toJson()],
+        'romajiActiveServerId': romajiActiveServerIdNotifier.value,
       }),
     );
   }

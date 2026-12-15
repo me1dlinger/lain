@@ -15,6 +15,7 @@ import 'package:lain/base/services/comment_client.dart';
 import 'package:lain/base/services/cover_client.dart';
 import 'package:lain/base/services/cover_service.dart';
 import 'package:lain/base/services/scrape_api_client.dart';
+import 'package:lain/base/services/romaji_api_client.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/home_snapshot_store.dart';
 import 'package:lain/base/services/lyric_index.dart';
@@ -25,6 +26,7 @@ import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/data/romaji_setting.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/data/setting.dart';
@@ -92,6 +94,7 @@ class Loader {
     CommentClient.rememberAddress = markCommentServerAlive;
     CoverClient.rememberAddress = markCoverServerAlive;
     ScrapeApiClient.rememberAddress = markScrapeServerAlive;
+    RomajiApiClient.rememberAddress = markRomajiServerAlive;
 
     // Remembered cover URLs are read once, before playback can start, so the
     // first track of a cached album announces its URL without a request.

@@ -1309,5 +1309,10 @@
   "coverSyncDone": "新增专辑封面",
   "coverSyncStop": "停止同步",
   "coverSyncStopped": "已停止",
-  "coverSyncFailed": "上传失败"
+  "coverSyncFailed": "上传失败" ,
+  "romajiService": "罗马音转换服务",
+  "romajiSwitch": "罗马音转换",
+  "romajiSwitchDesc": "歌词罗马音由外部服务生成；关闭后在手机内计算",
+  "romajiServer": "服务地址",
+  "romajiNoServer": "尚未配置罗马音服务"
 }

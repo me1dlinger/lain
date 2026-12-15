@@ -1399,5 +1399,10 @@
   "coverSyncDone": "new album covers",
   "coverSyncStop": "Stop sync",
   "coverSyncStopped": "Stopped",
-  "coverSyncFailed": "Upload failed"
+  "coverSyncFailed": "Upload failed" ,
+  "romajiService": "Romaji conversion service",
+  "romajiSwitch": "Romaji conversion",
+  "romajiSwitchDesc": "Lyric romaji comes from the external service; when off it is computed on the phone",
+  "romajiServer": "Server",
+  "romajiNoServer": "No romaji service configured"
 }

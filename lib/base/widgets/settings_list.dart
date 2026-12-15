@@ -57,7 +57,9 @@ import 'package:lain/base/widgets/comment_settings_page.dart';
 import 'package:lain/base/widgets/cover_settings_page.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/data/romaji_setting.dart';
 import 'package:lain/base/widgets/scrape_settings_page.dart';
+import 'package:lain/base/widgets/romaji_settings_page.dart';
 import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/cache_download_manager.dart';
 import 'package:lain/base/widgets/cache_download_dialog.dart';
@@ -547,6 +549,7 @@ class _SettingsListState extends State<SettingsList> {
           ttmlSettingsListTile(context, l10n),
           coverSettingsListTile(context, l10n),
           scrapeSettingsListTile(context, l10n),
+          romajiSettingsListTile(context, l10n),
           if (Platform.isIOS && viewModeNotifier.value != .bigPicture)
             premiumFeaturesListTile(context, l10n),
         ];
@@ -822,6 +825,39 @@ class _SettingsListState extends State<SettingsList> {
             pushSettingsPage<void>(
               context,
               settingsPageRoute<void>(() => const ScrapeSettingsPage()),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget romajiSettingsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        romajiSwitchNotifier,
+        romajiActiveServerIdNotifier,
+      ]),
+      builder: (context, child) {
+        final server = activeRomajiServer;
+        final status = !romajiSwitchNotifier.value
+            ? l10n.commentOff
+            : server == null
+            ? l10n.romajiNoServer
+            : l10n.commentOnWithServer(server.name);
+        return ListTile(
+          leading: Icon(
+            Icons.translate_rounded,
+            size: iconSize,
+            color: iconColor.value,
+          ),
+          title: Text(l10n.romajiService),
+          subtitle: Text(status),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            pushSettingsPage<void>(
+              context,
+              settingsPageRoute<void>(() => const RomajiSettingsPage()),
             );
           },
         );
