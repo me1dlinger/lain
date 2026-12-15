@@ -3082,31 +3082,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capPlaylists => 'Server playlists';
 
   @override
-  String get localCoverMode => 'Local cover mode';
-
-  @override
-  String get localCoverBitmap => 'Bitmap (default)';
-
-  @override
-  String get localCoverTiny => 'Tiny 200';
-
-  @override
-  String get localCoverContent => 'Bitmap + content URI';
-
-  @override
-  String get localCoverRelay => 'Bitmap + LAN URL';
-
-  @override
-  String get localCoverFull => 'Bitmap + all URIs';
-
-  @override
-  String get localCoverOriginal => 'Original';
-
-  @override
-  String get localCoverHint =>
-      'Try the default first; switch through these if the car shows no art.';
-
-  @override
   String get broadcastCover => 'Broadcast cover';
 
   @override

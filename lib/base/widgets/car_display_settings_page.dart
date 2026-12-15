@@ -4,13 +4,13 @@ import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
-import 'package:lain/base/data/local_cover_mode.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
-import 'package:lain/base/widgets/lyric_list_view.dart' show updateLyricsNotifier;
+import 'package:lain/base/widgets/lyric_list_view.dart'
+    show updateLyricsNotifier;
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
@@ -24,8 +24,7 @@ class CarDisplaySettingsPage extends StatefulWidget {
   const CarDisplaySettingsPage({super.key});
 
   @override
-  State<CarDisplaySettingsPage> createState() =>
-      _CarDisplaySettingsPageState();
+  State<CarDisplaySettingsPage> createState() => _CarDisplaySettingsPageState();
 }
 
 class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
@@ -46,10 +45,6 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     };
   }
 
-
-
-
-
   void _update(CarDisplayConfig Function(CarDisplayConfig) change) {
     final next = change(carDisplayConfigNotifier.value.copy());
     carDisplayConfigNotifier.value = next;
@@ -60,6 +55,12 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // A local library has no car cover broadcast to configure any more, so the
+    // cover tab is not offered for it.
+    final tabs = sourceType == .local
+        ? const <int>[0, 2]
+        : const <int>[0, 1, 2];
+    final tab = (sourceType == .local && _tab == 1) ? 0 : _tab;
     return opaqueSettingsPage(
       context: context,
       title: l10n.carDisplay,
@@ -70,7 +71,6 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           currentLyricsIndexNotifier,
           controlCenterLyricsNotifier,
           broadcastCoverNotifier,
-          localCoverModeNotifier,
           classicBluetoothRouteNotifier,
           updateLyricsNotifier,
           if (currentSongNotifier.value != null)
@@ -84,17 +84,17 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
                 child: appleSegmented<int>(
-                  const [0, 1, 2],
+                  tabs,
                   (value) => switch (value) {
                     0 => l10n.carTabLayout,
                     1 => l10n.carTabCover,
                     _ => l10n.carTabLyrics,
                   },
-                  _tab,
+                  tab,
                   (value) => setState(() => _tab = value),
                 ),
               ),
-              Expanded(child: _tabBody(context, l10n)),
+              Expanded(child: _tabBody(context, l10n, tab)),
             ],
           );
         },
@@ -102,17 +102,23 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
     );
   }
 
-  Widget _tabBody(BuildContext context, AppLocalizations l10n) {
+  Widget _tabBody(BuildContext context, AppLocalizations l10n, int tab) {
     final config = carDisplayConfigNotifier.value;
-    if (_tab == 1) {
+    if (tab == 1) {
       return ListView(
-        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
+        padding: EdgeInsets.only(
+          top: 4,
+          bottom: contentBottomInset(context, base: 30),
+        ),
         children: _coverControls(context, l10n),
       );
     }
-    if (_tab == 2) {
+    if (tab == 2) {
       return ListView(
-        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
+        padding: EdgeInsets.only(
+          top: 4,
+          bottom: contentBottomInset(context, base: 30),
+        ),
         children: _lyricsControls(context, l10n),
       );
     }
@@ -131,11 +137,11 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
       builder: (context, constraints) {
         if (constraints.maxWidth <= 700) {
           return ListView(
-            padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
-            children: [
-              preview,
-              ..._layoutControls(context, l10n, config),
-            ],
+            padding: EdgeInsets.only(
+              top: 4,
+              bottom: contentBottomInset(context, base: 30),
+            ),
+            children: [preview, ..._layoutControls(context, l10n, config)],
           );
         }
         return Row(
@@ -144,14 +150,20 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
             Expanded(
               flex: 4,
               child: ListView(
-                padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
+                padding: EdgeInsets.only(
+                  top: 4,
+                  bottom: contentBottomInset(context, base: 30),
+                ),
                 children: [preview],
               ),
             ),
             Expanded(
               flex: 6,
               child: ListView(
-                padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
+                padding: EdgeInsets.only(
+                  top: 4,
+                  bottom: contentBottomInset(context, base: 30),
+                ),
                 children: _layoutControls(context, l10n, config),
               ),
             ),
@@ -199,33 +211,16 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        child: appleTextButton(
-          l10n.carReset,
-          () {
-            carDisplayConfigNotifier.value = defaultCarDisplayConfig();
-            setting.save();
-            audioHandler.refreshServiceMediaItem();
-          },
-        ),
+        child: appleTextButton(l10n.carReset, () {
+          carDisplayConfigNotifier.value = defaultCarDisplayConfig();
+          setting.save();
+          audioHandler.refreshServiceMediaItem();
+        }),
       ),
     ];
   }
 
-  String _localCoverLabel(AppLocalizations l10n, LocalCoverMode mode) {
-    return switch (mode) {
-      LocalCoverMode.bitmap => l10n.localCoverBitmap,
-      LocalCoverMode.tiny => l10n.localCoverTiny,
-      LocalCoverMode.content => l10n.localCoverContent,
-      LocalCoverMode.relay => l10n.localCoverRelay,
-      LocalCoverMode.full => l10n.localCoverFull,
-      LocalCoverMode.original => l10n.localCoverOriginal,
-    };
-  }
-
-  List<Widget> _coverControls(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  List<Widget> _coverControls(BuildContext context, AppLocalizations l10n) {
     return [
       ListTile(
         leading: Icon(
@@ -245,46 +240,10 @@ class _CarDisplaySettingsPageState extends State<CarDisplaySettingsPage> {
           ),
         ),
       ),
-      if (sourceType == .local && broadcastCoverNotifier.value) ...[
-        appleSectionTitle(l10n.localCoverMode),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(
-            l10n.localCoverHint,
-            style: TextStyle(
-              fontSize: 12,
-              color: colorManager.getSpecificIconColor(),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final mode in LocalCoverMode.values)
-                applePill(
-                  _localCoverLabel(l10n, mode),
-                  selected: localCoverModeNotifier.value == mode,
-                  showCheck: true,
-                  onTap: () {
-                    localCoverModeNotifier.value = mode;
-                    setting.save();
-                    audioHandler.refreshServiceMediaItem();
-                  },
-                ),
-            ],
-          ),
-        ),
-      ],
     ];
   }
 
-  List<Widget> _lyricsControls(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
+  List<Widget> _lyricsControls(BuildContext context, AppLocalizations l10n) {
     return [
       ListTile(
         leading: Icon(
@@ -340,9 +299,7 @@ class _CarPreview extends StatelessWidget {
     final artist = active != null ? getArtist(active) : 'Lain';
     final album = active != null ? getAlbum(active) : 'Lain';
 
-    var original = englishLocale
-        ? '这是一行歌词示例'
-        : 'This is a sample lyric line';
+    var original = englishLocale ? '这是一行歌词示例' : 'This is a sample lyric line';
     var translation = englishLocale
         ? 'This is a sample lyric line'
         : '这是一行歌词示例';
@@ -709,9 +666,8 @@ class _LineEditorState extends State<_LineEditor> {
                     applePill(
                       widget.tokenLabel(token),
                       compact: true,
-                      onTap: () => _change(
-                        tokens: [...widget.line.tokens, token],
-                      ),
+                      onTap: () =>
+                          _change(tokens: [...widget.line.tokens, token]),
                     ),
                 ],
               ),

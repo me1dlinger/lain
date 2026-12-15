@@ -1,7 +1,6 @@
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/car_display.dart';
-import 'package:lain/base/data/local_cover_mode.dart';
 
 /// One source type's car-broadcast configuration.
 ///
@@ -13,27 +12,23 @@ class CarBroadcastSettings {
   CarDisplayConfig display;
   bool cover;
   bool lyrics;
-  LocalCoverMode localCover;
 
   CarBroadcastSettings({
     CarDisplayConfig? display,
     this.cover = true,
     this.lyrics = false,
-    this.localCover = LocalCoverMode.bitmap,
   }) : display = display ?? defaultCarDisplayConfig();
 
   CarBroadcastSettings copy() => CarBroadcastSettings(
     display: display.copy(),
     cover: cover,
     lyrics: lyrics,
-    localCover: localCover,
   );
 
   Map<String, Object?> toJson() => {
     'display': display.toJson(),
     'cover': cover,
     'lyrics': lyrics,
-    'localCover': localCover.name,
   };
 
   static CarBroadcastSettings fromJson(Object? raw) {
@@ -44,7 +39,6 @@ class CarBroadcastSettings {
       display: CarDisplayConfig.fromJson(raw['display']),
       cover: raw['cover'] as bool? ?? true,
       lyrics: raw['lyrics'] as bool? ?? false,
-      localCover: localCoverModeFromName(raw['localCover']),
     );
   }
 }
@@ -67,7 +61,6 @@ void applyCarBroadcastForSource(SourceType type) {
     carDisplayConfigNotifier.value = settings.display.copy();
     broadcastCoverNotifier.value = settings.cover;
     controlCenterLyricsNotifier.value = settings.lyrics;
-    localCoverModeNotifier.value = settings.localCover;
   } finally {
     _applyingCarBroadcast = false;
   }
@@ -83,7 +76,6 @@ void captureCarBroadcastForSource(SourceType type) {
     display: carDisplayConfigNotifier.value.copy(),
     cover: broadcastCoverNotifier.value,
     lyrics: controlCenterLyricsNotifier.value,
-    localCover: localCoverModeNotifier.value,
   );
 }
 
@@ -100,7 +92,6 @@ void loadCarBroadcastFromJson(Object? raw) {
     display: carDisplayConfigNotifier.value.copy(),
     cover: broadcastCoverNotifier.value,
     lyrics: controlCenterLyricsNotifier.value,
-    localCover: localCoverModeNotifier.value,
   );
   carBroadcastBySource.clear();
   if (raw is Map) {

@@ -11,7 +11,6 @@ import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/car_display.dart';
 import 'package:lain/base/data/classic_bluetooth_broadcast.dart';
 import 'package:lain/base/data/cover_broadcast_mode.dart';
-import 'package:lain/base/data/local_cover_mode.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/lan_direct_setting.dart';
 import 'package:lain/base/data/loader.dart';
@@ -3418,17 +3417,11 @@ class MyAudioHandler extends BaseAudioHandler {
         _useClassicPublisher &&
         (classicCoverModeNotifier.value == ClassicCoverMode.bitmapUri ||
             classicCoverModeNotifier.value == ClassicCoverMode.full);
-    final localWantsContent =
-        _useLocalBroadcast &&
-        localCoverWantsContentUri(localCoverModeNotifier.value);
     final wantsContent =
-        localWantsContent ||
         coverBroadcastModeNotifier.value == CoverBroadcastMode.content ||
         classicContent;
     if (wantsContent && currentSongNotifier.value?.id == song.id) {
-      if (!_useLocalBroadcast) {
-        _pubFileArtUri = uri;
-      }
+      _pubFileArtUri = uri;
       refreshServiceMediaItem();
     }
   }
@@ -3634,58 +3627,22 @@ class MyAudioHandler extends BaseAudioHandler {
   /// [_publishLocalItem] and [_prepareLocalCoverBeforePublish].
   bool get _useLocalBroadcast => sourceType == .local;
 
-  /// The artwork fields a local track carries, per [localCoverModeNotifier].
+  /// The bitmap a local track carries into the media session.
   ///
-  /// The phone's notification/lock-screen bitmap is always part of the item -
-  /// the 广播封面 switch controls only the extra URI a head unit may use, because
-  /// the notification artwork is not something the switch can turn off for the
-  /// phone (the same way disabling lyric broadcast does not remove the lyric
-  /// from the notification).
-  ///
-  /// Every mode carries a bitmap: that is what a classic-Bluetooth car reads
-  /// (the AVRCP target re-encodes it to a 200x200 JPEG and pushes it over BIP;
-  /// the unit cannot fetch a URL). The bitmap-only modes publish no URI at all,
-  /// which is both the safest shape and what some phone stacks need for a local
-  /// file. The URI-carrying modes (content/relay/full) add a URI next to the
-  /// bitmap for a smart-link unit that reads one. `original` publishes the
-  /// untouched cover file as a diagnostic comparison.
-  ({String? bitmap, String? fileUri, String? fetchUri}) _localCoverFor(
-    MyAudioMetadata song,
-  ) {
+  /// It is the phone's notification/lock-screen artwork and the only artwork
+  /// this app publishes for a local library. The car-facing experiments - a
+  /// content URI, a relay URL, a file URI, an untouched original - are gone:
+  /// none of them ever made a head unit show a local cover reliably. A bitmap
+  /// is still published because the notification needs it and because it is
+  /// the only shape a classic-Bluetooth unit can read at all.
+  String? _localCoverBitmap(MyAudioMetadata song) {
     final cover = song.picture.path;
     if (cover.isEmpty || !File(cover).existsSync()) {
-      return (bitmap: null, fileUri: null, fetchUri: null);
+      return null;
     }
-    final mode = localCoverModeNotifier.value;
-    final side = localCoverBitmapSide(mode);
-    // The bitmap is always present: it is the phone's notification art and the
-    // mechanism a classic-Bluetooth car actually reads (the AVRCP target pushes
-    // it over BIP). `original` publishes the file itself; every other mode the
-    // adaptive small copy, falling back to the file only if no copy is ready.
-    final small = side == 0 ? null : mediaArt.readyPath(cover, maxSide: side);
-    final String bitmap = side == 0 ? cover : (small ?? cover);
-    if (!broadcastCoverNotifier.value) {
-      // Phone cover only; no URI the car could fetch.
-      return (bitmap: bitmap, fileUri: null, fetchUri: null);
-    }
-    // Bitmap-only modes publish no URI at all: an art URI in the metadata is
-    // what some phone stacks (Xiaomi HyperOS) mishandle for a local file, and a
-    // classic-Bluetooth unit cannot fetch a URL anyway.
-    final uriTarget = small ?? cover;
-    final contentUri = localCoverWantsContentUri(mode)
-        ? _contentUriFor(uriTarget, song)
-        : null;
-    final relayUri = localCoverWantsRelayUri(mode)
-        ? _localRelayUri(song, uriTarget)
-        : null;
-    final fileUri = localCoverWantsFileUri(mode)
-        ? File(cover).uri.toString()
-        : null;
-    return (
-      bitmap: bitmap,
-      fileUri: contentUri ?? relayUri ?? fileUri,
-      fetchUri: relayUri ?? contentUri,
-    );
+    // A broadcast-sized copy keeps the session payload small; the original is
+    // only a fallback for the notification when no copy could be made.
+    return mediaArt.readyPath(cover, maxSide: MediaArt.broadcastSide) ?? cover;
   }
 
   /// Makes sure a local track's cover bitmap is ready *before* its first item
@@ -3718,36 +3675,14 @@ class MyAudioHandler extends BaseAudioHandler {
         return;
       }
     }
-    final side = localCoverBitmapSide(localCoverModeNotifier.value);
-    if (side == 0 || mediaArt.readyPath(cover, maxSide: side) != null) {
+    if (mediaArt.readyPath(cover, maxSide: MediaArt.broadcastSide) != null) {
       return;
     }
     try {
-      await mediaArt.smallFor(cover, maxSide: side).timeout(left());
+      await mediaArt
+          .smallFor(cover, maxSide: MediaArt.broadcastSide)
+          .timeout(left());
     } catch (_) {}
-  }
-
-  /// The relay URL for a local cover, asking the relay to start if it has not
-  /// resolved this phone's LAN address yet.
-  String? _localRelayUri(MyAudioMetadata song, String key) {
-    final uri = streamRelay.coverUrlSync(filePath: key);
-    if (uri == null) {
-      unawaited(
-        streamRelay.warmUp().then((_) {
-          if (currentSongNotifier.value?.id != song.id) {
-            return;
-          }
-          // Only republish when the relay really produced a URL. Republishing
-          // unconditionally made an unreachable relay loop publish -> warmUp ->
-          // publish forever, which is what froze the UI in the URI/relay modes.
-          if (streamRelay.coverUrlSync(filePath: key) == null) {
-            return;
-          }
-          refreshServiceMediaItem();
-        }),
-      );
-    }
-    return uri;
   }
 
   /// Loads (or extracts) a local cover and makes the adaptive broadcast copy.
@@ -3760,19 +3695,17 @@ class MyAudioHandler extends BaseAudioHandler {
     // off, so the preparation is not gated on the switch.
     final cover = song.picture.path;
     if (cover.isNotEmpty && File(cover).existsSync()) {
-      final side = localCoverBitmapSide(localCoverModeNotifier.value);
-      if (side == 0) {
-        return; // the original file needs no copy
-      }
-      if (mediaArt.readyPath(cover, maxSide: side) == null &&
-          _localCoverLoading.add('small:${song.id}:$side')) {
+      if (mediaArt.readyPath(cover, maxSide: MediaArt.broadcastSide) == null &&
+          _localCoverLoading.add('small:${song.id}')) {
         unawaited(
-          mediaArt.smallFor(cover, maxSide: side).whenComplete(() {
-            _localCoverLoading.remove('small:${song.id}:$side');
-            if (currentSongNotifier.value?.id == song.id) {
-              _publishLocalItem(song, kind: MediaUpdateKind.artwork);
-            }
-          }),
+          mediaArt
+              .smallFor(cover, maxSide: MediaArt.broadcastSide)
+              .whenComplete(() {
+                _localCoverLoading.remove('small:${song.id}');
+                if (currentSongNotifier.value?.id == song.id) {
+                  _publishLocalItem(song, kind: MediaUpdateKind.artwork);
+                }
+              }),
         );
       }
       return;
@@ -3798,14 +3731,16 @@ class MyAudioHandler extends BaseAudioHandler {
         if (currentSongNotifier.value?.id != song.id) {
           return;
         }
-        final side = localCoverBitmapSide(localCoverModeNotifier.value);
-        if (side != 0 && mediaArt.readyPath(loaded, maxSide: side) == null) {
+        if (mediaArt.readyPath(loaded, maxSide: MediaArt.broadcastSide) ==
+            null) {
           unawaited(
-            mediaArt.smallFor(loaded, maxSide: side).whenComplete(() {
-              if (currentSongNotifier.value?.id == song.id) {
-                _publishLocalItem(song, kind: MediaUpdateKind.artwork);
-              }
-            }),
+            mediaArt
+                .smallFor(loaded, maxSide: MediaArt.broadcastSide)
+                .whenComplete(() {
+                  if (currentSongNotifier.value?.id == song.id) {
+                    _publishLocalItem(song, kind: MediaUpdateKind.artwork);
+                  }
+                }),
           );
         } else {
           _publishLocalItem(song, kind: MediaUpdateKind.artwork);
@@ -3858,10 +3793,6 @@ class MyAudioHandler extends BaseAudioHandler {
   }) {
     if (_pubSongId != song.id) {
       _pubSongId = song.id;
-      _pubSmallArtPath = null;
-      _pubFileArtUri = null;
-      _pubFetchArtUri = null;
-      _pubCoverPath = null;
     }
     final pair = _localCarLyricPair(song);
     final combined = [
@@ -3879,7 +3810,7 @@ class MyAudioHandler extends BaseAudioHandler {
       lyricsEnabled: true,
       lyricOnPrimaryLine: true,
     );
-    final art = _localCoverFor(song);
+    final bitmap = _localCoverBitmap(song);
     _prepareLocalCover(song);
     _publishedLyric = pair.original;
     // One media id for the whole track, like the streamed path: AVRCP units
@@ -3887,17 +3818,11 @@ class MyAudioHandler extends BaseAudioHandler {
     // track-changed notification entirely. The lyric line changes the key, not
     // the id, so the unit keeps matching what is playing.
     final id = song.id;
-    final key = Object.hashAll([
-      lines,
-      combined,
-      art.bitmap,
-      art.fileUri,
-      art.fetchUri,
-    ]);
+    final key = Object.hashAll([lines, combined, bitmap]);
     final snapshot = MediaSnapshot(
       id: id,
       key: key,
-      hasArt: art.bitmap != null || art.fetchUri != null,
+      hasArt: bitmap != null,
       deliver: (_) {
         final item = buildServiceMediaItem(
           id: id,
@@ -3908,17 +3833,15 @@ class MyAudioHandler extends BaseAudioHandler {
           lyric: pair.original,
           lyricInTitle: combined.isNotEmpty,
           carLines: lines,
-          artCacheFile: art.bitmap,
-          fileArtUri: art.fileUri,
-          fetchableArtUri: art.fetchUri,
+          artCacheFile: bitmap,
           trackNumber: currentIndex >= 0 ? currentIndex + 1 : null,
           trackCount: playQueue.isEmpty ? null : playQueue.length,
         );
         _lastPublishedItem = item;
         mediaItem.add(item);
-        final debugUri = art.bitmap == null
+        final debugUri = bitmap == null
             ? null
-            : streamRelay.coverUrlSync(filePath: art.bitmap!);
+            : streamRelay.coverUrlSync(filePath: bitmap);
         broadcastInspector.update(
           title: getTitle(song),
           artist: getArtist(song),
@@ -3926,19 +3849,15 @@ class MyAudioHandler extends BaseAudioHandler {
           lines: lines,
           lyric: pair.original,
           translation: pair.translation,
-          coverPath: art.bitmap,
-          fetchUri: art.fetchUri,
+          coverPath: bitmap,
+          fetchUri: null,
           debugUri: debugUri,
-          mode: localCoverModeNotifier.value.name,
-          bitmap: art.bitmap != null,
+          mode: 'bitmap',
+          bitmap: bitmap != null,
         );
         _mediaLog(
           'local publish id=$id kind=${kind.name}'
-          ' bitmap=${art.bitmap == null ? 'none' : 'yes'}'
-          ' uri=${art.fileUri ?? '-'}'
-          ' fetch=${art.fetchUri ?? '-'}'
-          ' mode=${localCoverModeNotifier.value.name}'
-          ' cover=${broadcastCoverNotifier.value}'
+          ' bitmap=${bitmap == null ? 'none' : 'yes'}'
           ' queue=$currentIndex/${playQueue.length}'
           ' lyric=${pair.original.isEmpty ? '-' : '"${pair.original}"'}'
           '${_sinceSwitch()}',

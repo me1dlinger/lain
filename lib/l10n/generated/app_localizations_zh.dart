@@ -3024,30 +3024,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get capPlaylists => '服务器歌单';
 
   @override
-  String get localCoverMode => '本地封面方式';
-
-  @override
-  String get localCoverBitmap => '位图（默认）';
-
-  @override
-  String get localCoverTiny => '小图 200';
-
-  @override
-  String get localCoverContent => '位图 + 内容 URI';
-
-  @override
-  String get localCoverRelay => '位图 + 局域网 URL';
-
-  @override
-  String get localCoverFull => '位图 + 全部 URI';
-
-  @override
-  String get localCoverOriginal => '原图';
-
-  @override
-  String get localCoverHint => '默认即可；车机不显示时再逐项切换测试。';
-
-  @override
   String get broadcastCover => '广播封面';
 
   @override
