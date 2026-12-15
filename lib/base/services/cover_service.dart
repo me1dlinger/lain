@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/services/cover_client.dart';
@@ -17,15 +20,49 @@ import 'package:lain/base/services/cover_client.dart';
 /// car-facing artwork: when it is off, unconfigured, unreachable or slow, the
 /// caller keeps whatever artwork it had and playback is untouched.
 class CoverService {
-  CoverService._();
+  CoverService({
+    this.maxEntries = 2000,
+    this.saveDelay = const Duration(seconds: 2),
+    String? filePath,
+  }) : _filePath = filePath;
+
+  /// Bumped when the on-disk shape changes; older files are ignored as empty.
+  static const int coverUrlCacheVersion = 1;
+
+  /// How long a remembered URL is trusted before it is looked up again. The
+  /// service's storage can be wiped, so a year-old path is not worth trusting
+  /// forever; a month keeps the common case free of network calls.
+  static const Duration coverUrlMaxAge = Duration(days: 30);
 
   /// How long an artist/album that failed stays out of the way. A failing
   /// service must not add a request per track; five minutes is short enough to
   /// recover when the user fixes the address.
   static const _failureBackoff = Duration(minutes: 5);
 
-  /// Uploads one cover at most once per artist/album per app run.
-  final _urls = <String, String>{};
+  /// How many remembered URLs are kept on disk, across all servers. Oldest
+  /// first is evicted, so a huge library keeps the albums it played recently.
+  final int maxEntries;
+
+  /// How long a resolved URL waits before it is written, so a burst of tracks
+  /// from one album costs one small file write instead of one per track.
+  final Duration saveDelay;
+
+  final String? _filePath;
+
+  /// Resolved URLs per server id and artist/album key. Keeping the server in
+  /// the key means switching servers back and forth does not throw away work.
+  final _servers = <String, Map<String, _CoverUrl>>{};
+
+  File? _file;
+  bool _loaded = false;
+  bool _dirty = false;
+  Future<void>? _loading;
+  Timer? _saveTimer;
+  Future<void> _flushChain = Future.value();
+
+  String get _path => _filePath ?? '${appSupportDir.path}/cover_url_cache.json';
+
+  File get _cacheFile => _file ??= File(_path);
 
   /// In-flight lookups, so a burst of track changes asks once.
   final _pending = <String, Future<String?>>{};
@@ -33,9 +70,161 @@ class CoverService {
   /// Artist/album keys that failed, with the time of the failure.
   final _failed = <String, DateTime>{};
 
-  /// The cached service URL for [artist]/[album], if one was resolved.
-  String? cachedUrlFor(String artist, String album) =>
-      _urls[keyFor(artist, album)];
+  /// The cached service URL for [artist]/[album], if one was resolved and is
+  /// still fresh enough to trust. Synchronous on purpose: the caller decides
+  /// whether to publish the URL before the track is announced.
+  String? cachedUrlFor(String artist, String album) {
+    final serverId = activeCoverServer?.id;
+    if (serverId == null || serverId.isEmpty) {
+      return null;
+    }
+    final entry = _servers[serverId]?[keyFor(artist, album)];
+    if (entry == null) {
+      return null;
+    }
+    final age = DateTime.now().millisecondsSinceEpoch - entry.savedAt;
+    if (age > coverUrlMaxAge.inMilliseconds) {
+      _servers[serverId]?.remove(keyFor(artist, album));
+      _dirty = true;
+      _scheduleSave();
+      return null;
+    }
+    return entry.url;
+  }
+
+  /// Reads the on-disk cache once. The caller awaits this before the first
+  /// frame so [cachedUrlFor] can answer synchronously for the first track.
+  Future<void> ensureLoaded() {
+    if (_loaded) {
+      return Future.value();
+    }
+    return _loading ??= _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final file = _cacheFile;
+      if (await file.exists()) {
+        final raw = jsonDecode(await file.readAsString());
+        if (raw is Map && raw['version'] == coverUrlCacheVersion) {
+          final servers = raw['servers'];
+          if (servers is Map) {
+            servers.forEach((serverId, rawEntries) {
+              if (serverId is! String || rawEntries is! Map) {
+                return;
+              }
+              final bucket = _servers.putIfAbsent(serverId, () => {});
+              rawEntries.forEach((key, rawEntry) {
+                if (key is! String) {
+                  return;
+                }
+                final entry = _CoverUrl.fromJson(rawEntry);
+                if (entry != null) {
+                  bucket[key] = entry;
+                }
+              });
+            });
+          }
+        }
+      }
+    } catch (_) {
+      // A missing or corrupted cache is just an empty cache.
+    } finally {
+      _loaded = true;
+      _loading = null;
+    }
+    _trim();
+  }
+
+  /// Stores [url] for the active server the way a successful resolve does.
+  /// Exposed for tests that check the file round-trip without a server.
+  @visibleForTesting
+  void rememberForTesting(String artist, String album, String url) {
+    final serverId = activeCoverServer?.id;
+    if (serverId == null || serverId.isEmpty) {
+      return;
+    }
+    _remember(serverId, keyFor(artist, album), url);
+  }
+
+  void _remember(String serverId, String key, String url) {
+    _servers.putIfAbsent(serverId, () => {})[key] = _CoverUrl(
+      url,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    _trim();
+    _dirty = true;
+    _scheduleSave();
+  }
+
+  void _trim() {
+    var total = 0;
+    for (final bucket in _servers.values) {
+      total += bucket.length;
+    }
+    if (total <= maxEntries) {
+      return;
+    }
+    final all = <(String, String, _CoverUrl)>[];
+    _servers.forEach((serverId, bucket) {
+      bucket.forEach((key, entry) => all.add((serverId, key, entry)));
+    });
+    all.sort((a, b) => a.$3.savedAt.compareTo(b.$3.savedAt));
+    for (final entry in all.take(total - maxEntries)) {
+      _servers[entry.$1]?.remove(entry.$2);
+    }
+  }
+
+  void _scheduleSave() {
+    if (saveDelay <= Duration.zero) {
+      unawaited(flush());
+      return;
+    }
+    _saveTimer?.cancel();
+    _saveTimer = Timer(saveDelay, () {
+      _saveTimer = null;
+      unawaited(flush());
+    });
+  }
+
+  /// Writes pending entries now. The loader does not call it: a track change
+  /// schedules the usual debounce, and the write is tiny.
+  Future<void> flush() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final next = _flushChain.then((_) => _writeNow());
+    _flushChain = next.catchError((_) {});
+    return next;
+  }
+
+  Future<void> _writeNow() async {
+    if (!_loaded || !_dirty) {
+      return;
+    }
+    _dirty = false;
+    try {
+      final file = _cacheFile;
+      final parent = file.parent;
+      if (!await parent.exists()) {
+        await parent.create(recursive: true);
+      }
+      final payload = <String, Object?>{
+        'version': coverUrlCacheVersion,
+        'servers': {
+          for (final bucket in _servers.entries)
+            bucket.key: {
+              for (final entry in bucket.value.entries)
+                entry.key: entry.value.toJson(),
+            },
+        },
+      };
+      final temp = File('${file.path}.tmp');
+      await temp.writeAsString(jsonEncode(payload));
+      await temp.rename(file.path);
+    } catch (_) {
+      // Losing the cache only costs one lookup per album.
+    }
+  }
 
   /// The public URL a car head unit can reach for [artist]/[album].
   ///
@@ -78,13 +267,12 @@ class CoverService {
       return Future.value(null);
     }
     final key = keyFor(artist, album);
-    final cached = _urls[key];
+    final cached = _urlsFor(activeCoverServer?.id)?[key]?.url;
     if (cached != null) {
       return Future.value(cached);
     }
     final failed = _failed[key];
-    if (failed != null &&
-        DateTime.now().difference(failed) < _failureBackoff) {
+    if (failed != null && DateTime.now().difference(failed) < _failureBackoff) {
       return Future.value(null);
     }
     final running = _pending[key];
@@ -120,7 +308,7 @@ class CoverService {
     try {
       final hit = await client.lookupUrl(artist: artist, album: album);
       if (hit != null && hit.isNotEmpty) {
-        _urls[key] = hit;
+        _remember(server.id, key, hit);
         return hit;
       }
       final image = await _imageBytes(
@@ -148,7 +336,7 @@ class CoverService {
         _fail(key);
         return null;
       }
-      _urls[key] = url;
+      _remember(server.id, key, url);
       _failed.remove(key);
       return url;
     } catch (_) {
@@ -188,6 +376,13 @@ class CoverService {
     return null;
   }
 
+  Map<String, _CoverUrl>? _urlsFor(String? serverId) {
+    if (serverId == null || serverId.isEmpty) {
+      return null;
+    }
+    return _servers[serverId];
+  }
+
   void _fail(String key) {
     _failed[key] = DateTime.now();
   }
@@ -206,7 +401,9 @@ class CoverService {
     if (parsed == null || parsed.host.isEmpty) {
       return null;
     }
-    final path = parsed.hasQuery ? '${parsed.path}?${parsed.query}' : parsed.path;
+    final path = parsed.hasQuery
+        ? '${parsed.path}?${parsed.query}'
+        : parsed.path;
     return '$publicOrigin$path';
   }
 
@@ -219,7 +416,10 @@ class CoverService {
     final buffer = StringBuffer();
     var pendingSpace = false;
     for (final rune in value.runes) {
-      if (rune == 0x200B || rune == 0x200C || rune == 0x200D || rune == 0xFEFF) {
+      if (rune == 0x200B ||
+          rune == 0x200C ||
+          rune == 0x200D ||
+          rune == 0xFEFF) {
         continue;
       }
       if (rune == 0x20 || rune == 0x09 || rune == 0xA0 || rune == 0x3000) {
@@ -257,5 +457,28 @@ class CoverService {
   }
 }
 
+/// One remembered cover URL: the path the service returned and when it was
+/// resolved, so stale entries can be dropped without a lookup.
+class _CoverUrl {
+  const _CoverUrl(this.url, this.savedAt);
+
+  final String url;
+  final int savedAt;
+
+  Map<String, Object?> toJson() => {'u': url, 't': savedAt};
+
+  static _CoverUrl? fromJson(Object? raw) {
+    if (raw is! Map) {
+      return null;
+    }
+    final url = raw['u'];
+    final savedAt = raw['t'];
+    if (url is! String || url.isEmpty || savedAt is! int) {
+      return null;
+    }
+    return _CoverUrl(url, savedAt);
+  }
+}
+
 /// The app-wide cover service instance.
-final coverService = CoverService._();
+final coverService = CoverService();

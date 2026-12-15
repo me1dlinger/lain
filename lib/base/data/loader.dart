@@ -13,6 +13,7 @@ import 'package:lain/base/data/history.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/comment_client.dart';
 import 'package:lain/base/services/cover_client.dart';
+import 'package:lain/base/services/cover_service.dart';
 import 'package:lain/base/services/scrape_api_client.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/home_snapshot_store.dart';
@@ -91,6 +92,14 @@ class Loader {
     CommentClient.rememberAddress = markCommentServerAlive;
     CoverClient.rememberAddress = markCoverServerAlive;
     ScrapeApiClient.rememberAddress = markScrapeServerAlive;
+
+    // Remembered cover URLs are read once, before playback can start, so the
+    // first track of a cached album announces its URL without a request.
+    try {
+      await coverService.ensureLoaded();
+    } catch (e) {
+      logger.output('[startup] cover url cache load failed: $e');
+    }
 
     // Offline mode is persisted, so a launch that would otherwise come up on
     // the last server always starts on the local library instead - unless the

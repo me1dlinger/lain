@@ -3808,6 +3808,14 @@ class MyAudioHandler extends BaseAudioHandler {
     if (artist.trim().isEmpty && album.trim().isEmpty) {
       return;
     }
+    // A remembered URL costs nothing: no lookup, no upload, not even a
+    // request. Announce it straight away, which is what makes switching
+    // between albums of the same artist as cheap as replaying one.
+    final cached = coverService.carUrlFor(artist, album);
+    if (cached != null) {
+      _applyCoverServiceUrl(song, cached);
+      return;
+    }
     final coverPath = song.picture.path;
     final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
     try {
@@ -3821,7 +3829,16 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     final url = coverService.carUrlFor(artist, album);
-    if (url == null || currentSongNotifier.value?.id != song.id) {
+    if (url == null) {
+      return;
+    }
+    _applyCoverServiceUrl(song, url);
+  }
+
+  /// Hands [url] to the media session, unless it is already what the session
+  /// carries for this track.
+  void _applyCoverServiceUrl(MyAudioMetadata song, String url) {
+    if (currentSongNotifier.value?.id != song.id) {
       return;
     }
     _resetCoverServiceUrl(song);
