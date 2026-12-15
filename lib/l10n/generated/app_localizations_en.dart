@@ -3335,4 +3335,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scrapeServer => 'Scrape service';
+
+  @override
+  String get ttmlServerNotConfigured => 'No TTML lyric service configured';
+
+  @override
+  String get coverUrl => 'Cover URL';
 }

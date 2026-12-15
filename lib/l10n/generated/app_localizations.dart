@@ -6391,6 +6391,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scrape service'**
   String get scrapeServer;
+
+  /// No description provided for @ttmlServerNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No TTML lyric service configured'**
+  String get ttmlServerNotConfigured;
+
+  /// No description provided for @coverUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover URL'**
+  String get coverUrl;
 }
 
 class _AppLocalizationsDelegate

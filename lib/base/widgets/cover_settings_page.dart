@@ -1,182 +1,84 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:lain/base/widgets/player_inset.dart';
+
 import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/data/setting.dart';
-import 'package:lain/base/services/color_manager.dart';
-import 'package:lain/base/widgets/apple_form.dart';
-import 'package:lain/base/widgets/cover_server_page.dart';
-import 'package:lain/base/widgets/my_switch.dart';
-import 'package:lain/base/widgets/settings_page_route.dart';
+import 'package:lain/base/services/cover_client.dart';
+import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/widgets/service_server_form.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
-import 'package:lain/layer/layers_manager.dart';
 
-/// The cover service tab of the settings: a master switch, and which server
-/// answers.
-///
-/// The server row stays visible but is disabled while the switch is off, so it
-/// is clear what has to be set up before the feature can be used.
+/// The cover service tab of the settings: a master switch and the one server
+/// that answers.
 class CoverSettingsPage extends StatelessWidget {
   const CoverSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textColor = colorManager.getSpecificTextColor();
-
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        layersManager.backgroundChangeNotifier,
-        panelColor.valueNotifier,
-        pageBackgroundColor.valueNotifier,
-        coverSwitchNotifier,
-        coverActiveServerIdNotifier,
-        switchColor.valueNotifier,
-        buttonColor.valueNotifier,
-      ]),
-      builder: (context, child) {
-        final enabled = coverSwitchNotifier.value;
-        final server = activeCoverServer;
-
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                        ),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          l10n.coverService,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.only(
-                      top: 4,
-                      bottom: contentBottomInset(context, base: 30),
-                    ),
-                    children: [
-                      // Plain tile, matching the startup/background switches:
-                      // a lone master switch does not need a section box.
-                      ListTile(
-                        title: Text(
-                          l10n.coverSwitch,
-                          style: TextStyle(fontSize: 15, color: textColor),
-                        ),
-                        trailing: SizedBox(
-                          width: 50,
-                          child: MySwitch(
-                            valueNotifier: coverSwitchNotifier,
-                            // The switch only changes a notifier, and a
-                            // notifier does not write itself to disk.
-                            onToggleCallBack: () => setting.save(),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                        child: Text(
-                          l10n.coverSwitchDesc,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.4,
-                            color: textColor.withAlpha(150),
-                          ),
-                        ),
-                      ),
-                      _serverSection(context, l10n, textColor, enabled, server),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final server = activeCoverServer;
+    return ServiceSettingsPage(
+      title: l10n.coverService,
+      iconData: Icons.image_outlined,
+      switchNotifier: coverSwitchNotifier,
+      switchTitle: l10n.coverSwitch,
+      switchDescription: l10n.coverSwitchDesc,
+      sectionTitle: l10n.coverServer,
+      serverTitle: server?.name.isNotEmpty == true
+          ? server!.name
+          : l10n.coverNoServer,
+      serverSubtitle: server?.currentUrl.isNotEmpty == true
+          ? server!.currentUrl
+          : 'lain-cover-api',
+      onEdit: (context) => pushServiceServerForm(
+        context,
+        title: l10n.coverService,
+        draft: _draftOf(server),
+        defaultName: 'lain-cover-api',
+        onSave: (draft) => _save(context, draft),
+      ),
     );
   }
 
-  Widget _serverSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    Color textColor,
-    bool enabled,
-    CoverServer? server,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        appleSectionTitle(l10n.coverServer),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            color: textColor.withAlpha(20),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            leading: Icon(
-              Icons.image_rounded,
-              size: 24,
-              color: textColor.withAlpha(enabled ? 200 : 90),
-            ),
-            title: Text(
-              server == null
-                  ? l10n.coverNoServer
-                  : (server.name.isEmpty ? server.currentUrl : server.name),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 15,
-                color: textColor.withAlpha(enabled ? 255 : 110),
-              ),
-            ),
-            subtitle: server == null
-                ? null
-                : Text(
-                    server.currentUrl,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textColor.withAlpha(enabled ? 150 : 90),
-                    ),
-                  ),
-            trailing: Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 14,
-              color: textColor.withAlpha(enabled ? 130 : 70),
-            ),
-            onTap: enabled
-                ? () => pushSettingsPage<void>(
-                    context,
-                    settingsPageRoute<void>(() => const CoverServersPage()),
-                  )
-                : null,
-          ),
-        ),
-      ],
+  ServiceServerDraft _draftOf(CoverServer? server) {
+    if (server == null) {
+      return ServiceServerDraft();
+    }
+    return ServiceServerDraft(
+      name: server.name,
+      scheme: server.scheme,
+      lanHost: server.lanHost,
+      lanPort: server.lanPort,
+      publicHost: server.publicHost,
+      publicPort: server.publicPort,
+      apiKey: server.apiKey,
+      ignoreLanCert: server.ignoreLanCert,
+      ignorePublicCert: server.ignorePublicCert,
     );
+  }
+
+  Future<String?> _save(BuildContext context, ServiceServerDraft draft) async {
+    final l10n = AppLocalizations.of(context);
+    final server =
+        (activeCoverServer ?? CoverServer(id: CoverServer.newId(), name: ''))
+          ..name = draft.name
+          ..scheme = draft.scheme
+          ..lanHost = draft.lanHost
+          ..lanPort = draft.lanPort
+          ..publicHost = draft.publicHost
+          ..publicPort = draft.publicPort
+          ..apiKey = draft.apiKey
+          ..ignoreLanCert = draft.ignoreLanCert
+          ..ignorePublicCert = draft.ignorePublicCert;
+    if (!await CoverClient(server).ping()) {
+      return '${l10n.connectionFailed}\n${server.addresses.join('\n')}';
+    }
+    coverServers
+      ..clear()
+      ..add(server);
+    coverActiveServerIdNotifier.value = server.id;
+    setting.save();
+    showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    return null;
   }
 }

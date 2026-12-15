@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:lain/base/app.dart';
-import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/services/cover_client.dart';
 
@@ -49,8 +48,12 @@ class CoverService {
 
   final String? _filePath;
 
-  /// Resolved URLs per server id and artist/album key. Keeping the server in
-  /// the key means switching servers back and forth does not throw away work.
+  /// Resolved cover paths per server id and artist/album key. A path - the
+  /// part after the origin, e.g. `/covers/<hash>.jpg?size=512` - is what is
+  /// stored, never a full URL: the same cover is served by the LAN and the
+  /// public address, so the host is joined on at the moment a car needs it and
+  /// a URL remembered at home still works away. Keeping the server in the key
+  /// means switching servers back and forth does not throw away work.
   final _servers = <String, Map<String, _CoverUrl>>{};
 
   File? _file;
@@ -70,9 +73,10 @@ class CoverService {
   /// Artist/album keys that failed, with the time of the failure.
   final _failed = <String, DateTime>{};
 
-  /// The cached service URL for [artist]/[album], if one was resolved and is
-  /// still fresh enough to trust. Synchronous on purpose: the caller decides
-  /// whether to publish the URL before the track is announced.
+  /// The remembered cover path for [artist]/[album], if one was resolved and
+  /// is still fresh enough to trust. It is a path, not a URL: [carUrlFor]
+  /// joins it onto the public address. Synchronous on purpose: the caller
+  /// decides whether to publish the URL before the track is announced.
   String? cachedUrlFor(String artist, String album) {
     final serverId = activeCoverServer?.id;
     if (serverId == null || serverId.isEmpty) {
@@ -89,7 +93,7 @@ class CoverService {
       _scheduleSave();
       return null;
     }
-    return entry.url;
+    return entry.path;
   }
 
   /// Reads the on-disk cache once. The caller awaits this before the first
@@ -120,7 +124,14 @@ class CoverService {
                 }
                 final entry = _CoverUrl.fromJson(rawEntry);
                 if (entry != null) {
-                  bucket[key] = entry;
+                  // Files written before the cache kept paths stored a whole
+                  // URL; strip it on the way in so a URL remembered at home
+                  // does not leak its LAN host into the car later.
+                  final path = coverPathOf(entry.path);
+                  if (path != entry.path) {
+                    _dirty = true;
+                  }
+                  bucket[key] = entry.copyWithPath(path);
                 }
               });
             });
@@ -134,6 +145,10 @@ class CoverService {
       _loading = null;
     }
     _trim();
+    // Persist a host-stripped migration instead of redoing it every launch.
+    if (_dirty) {
+      _scheduleSave();
+    }
   }
 
   /// Stores [url] for the active server the way a successful resolve does.
@@ -149,7 +164,7 @@ class CoverService {
 
   void _remember(String serverId, String key, String url) {
     _servers.putIfAbsent(serverId, () => {})[key] = _CoverUrl(
-      url,
+      coverPathOf(url),
       DateTime.now().millisecondsSinceEpoch,
     );
     _trim();
@@ -232,15 +247,49 @@ class CoverService {
   /// useless there. Only a configured public address qualifies; with none the
   /// caller keeps its bitmap-only announcement.
   String? carUrlFor(String artist, String album) {
-    final url = cachedUrlFor(artist, album);
-    if (url == null) {
+    final path = cachedUrlFor(artist, album);
+    if (path == null) {
       return null;
     }
     final server = activeCoverServer;
-    if (server == null) {
+    final publicOrigin = server?.publicOrigin;
+    if (publicOrigin == null || publicOrigin.isEmpty) {
       return null;
     }
-    return _withPublicOrigin(server, url);
+    return _joinOrigin(publicOrigin, path);
+  }
+
+  /// Joins [origin] and a stored cover [path], tolerating a path that already
+  /// carries a scheme or a leading slash.
+  static String _joinOrigin(String origin, String path) {
+    final base = origin.trim().replaceAll(RegExp(r'/+$'), '');
+    final tail = path.trim();
+    if (tail.startsWith('/')) {
+      return '$base$tail';
+    }
+    if (tail.startsWith('http://') || tail.startsWith('https://')) {
+      return tail;
+    }
+    return '$base/$tail';
+  }
+
+  /// The origin-less part of a cover [url]: `/covers/<hash>.jpg?size=512`.
+  /// A value that is already a path is returned as-is.
+  static String coverPathOf(String url) {
+    final value = url.trim();
+    if (value.isEmpty) {
+      return value;
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null) {
+      return value;
+    }
+    final path = uri.path;
+    if (path.isEmpty) {
+      return value;
+    }
+    final query = uri.query;
+    return query.isEmpty ? path : '$path?$query';
   }
 
   /// Whether the cover service should be consulted at all.
@@ -254,8 +303,9 @@ class CoverService {
   /// directly when the caller has it in memory. The first source that yields
   /// an image wins.
   ///
-  /// Returns the URL as the service reports it (host = the address that
-  /// answered), or null when nothing could be resolved. Never throws.
+  /// Returns the cover path the service reports (the origin is dropped, since
+  /// [carUrlFor] joins it onto the public address), or null when nothing could
+  /// be resolved. Never throws.
   Future<String?> resolve({
     required String artist,
     required String album,
@@ -267,7 +317,7 @@ class CoverService {
       return Future.value(null);
     }
     final key = keyFor(artist, album);
-    final cached = _urlsFor(activeCoverServer?.id)?[key]?.url;
+    final cached = _servers[activeCoverServer?.id]?[key]?.path;
     if (cached != null) {
       return Future.value(cached);
     }
@@ -376,35 +426,8 @@ class CoverService {
     return null;
   }
 
-  Map<String, _CoverUrl>? _urlsFor(String? serverId) {
-    if (serverId == null || serverId.isEmpty) {
-      return null;
-    }
-    return _servers[serverId];
-  }
-
   void _fail(String key) {
     _failed[key] = DateTime.now();
-  }
-
-  /// Replaces the origin of [url] with the configured public address.
-  ///
-  /// The service answers with the host the request used, so a LAN lookup yields
-  /// a LAN URL. Cars live outside that network; this swaps in the public base
-  /// address while keeping the content-addressed path and query.
-  String? _withPublicOrigin(CoverServer server, String url) {
-    final publicOrigin = server.publicOrigin;
-    if (publicOrigin == null) {
-      return null;
-    }
-    final parsed = Uri.tryParse(url);
-    if (parsed == null || parsed.host.isEmpty) {
-      return null;
-    }
-    final path = parsed.hasQuery
-        ? '${parsed.path}?${parsed.query}'
-        : parsed.path;
-    return '$publicOrigin$path';
   }
 
   /// Normalises a key the same way the service does, so the app's cache and the
@@ -457,26 +480,28 @@ class CoverService {
   }
 }
 
-/// One remembered cover URL: the path the service returned and when it was
-/// resolved, so stale entries can be dropped without a lookup.
+/// One remembered cover: the path the service returned (without origin) and
+/// when it was resolved, so stale entries can be dropped without a lookup.
 class _CoverUrl {
-  const _CoverUrl(this.url, this.savedAt);
+  const _CoverUrl(this.path, this.savedAt);
 
-  final String url;
+  final String path;
   final int savedAt;
 
-  Map<String, Object?> toJson() => {'u': url, 't': savedAt};
+  _CoverUrl copyWithPath(String newPath) => _CoverUrl(newPath, savedAt);
+
+  Map<String, Object?> toJson() => {'u': path, 't': savedAt};
 
   static _CoverUrl? fromJson(Object? raw) {
     if (raw is! Map) {
       return null;
     }
-    final url = raw['u'];
+    final path = raw['u'];
     final savedAt = raw['t'];
-    if (url is! String || url.isEmpty || savedAt is! int) {
+    if (path is! String || path.isEmpty || savedAt is! int) {
       return null;
     }
-    return _CoverUrl(url, savedAt);
+    return _CoverUrl(path, savedAt);
   }
 }
 

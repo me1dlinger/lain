@@ -1300,5 +1300,7 @@
   "scrapeNoServer": "尚未配置刮削服务",
   "connectFailed": "连接失败",
   "coverServer": "封面服务",
-  "scrapeServer": "刮削服务"
+  "scrapeServer": "刮削服务",
+  "ttmlServerNotConfigured": "尚未配置 TTML 歌词服务",
+  "coverUrl": "封面地址"
 }

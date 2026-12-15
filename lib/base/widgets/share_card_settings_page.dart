@@ -68,7 +68,12 @@ class _ShareCardSettingsPageState extends State<ShareCardSettingsPage> {
           final artist = song == null ? 'Lain' : getArtist(song);
           final album = song == null ? '' : getAlbum(song);
           return ListView(
-            padding: EdgeInsets.fromLTRB(0, 8, 0, contentBottomInset(context, base: 60)),
+            padding: EdgeInsets.fromLTRB(
+              0,
+              8,
+              0,
+              contentBottomInset(context, base: 60),
+            ),
             children: [
               Center(
                 child: SizedBox(

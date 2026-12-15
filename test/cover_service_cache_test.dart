@@ -74,10 +74,7 @@ void main() {
     });
     await service.ensureLoaded();
 
-    expect(
-      service.cachedUrlFor('Artist', 'Album'),
-      'http://192.168.1.2:8387/covers/abc.jpg?size=512',
-    );
+    expect(service.cachedUrlFor('Artist', 'Album'), '/covers/abc.jpg?size=512');
     expect(
       service.carUrlFor('Artist', 'Album'),
       'https://cover.example.com/covers/abc.jpg?size=512',
@@ -86,7 +83,7 @@ void main() {
     // stored URL even though no server answers.
     expect(
       await service.resolve(artist: 'Artist', album: 'Album'),
-      'http://192.168.1.2:8387/covers/abc.jpg?size=512',
+      '/covers/abc.jpg?size=512',
     );
   });
 
@@ -139,9 +136,12 @@ void main() {
       saveDelay: Duration.zero,
     );
     await reopened.ensureLoaded();
+    expect(reopened.cachedUrlFor('Artist', 'Album'), '/covers/abc.jpg');
+    // The stored value never carries a host: the public address is joined on
+    // when a car asks, so what was remembered at home works away.
     expect(
-      reopened.cachedUrlFor('Artist', 'Album'),
-      'http://192.168.1.2:8387/covers/abc.jpg',
+      reopened.carUrlFor('Artist', 'Album'),
+      'https://cover.example.com/covers/abc.jpg',
     );
     await reopened.flush();
   });

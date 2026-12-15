@@ -3269,4 +3269,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scrapeServer => '刮削服务';
+
+  @override
+  String get ttmlServerNotConfigured => '尚未配置 TTML 歌词服务';
+
+  @override
+  String get coverUrl => '封面地址';
 }

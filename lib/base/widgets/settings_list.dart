@@ -45,7 +45,8 @@ import 'package:lain/base/widgets/share_card_settings_page.dart';
 import 'package:lain/base/widgets/audio_quality_dashboard.dart';
 import 'package:lain/base/widgets/car_display_settings_page.dart';
 import 'package:lain/base/services/auto_karaoke.dart';
-import 'package:lain/base/widgets/ttml_server_page.dart';
+import 'package:lain/base/data/ttml_setting.dart';
+import 'package:lain/base/widgets/ttml_settings_page.dart';
 import 'package:lain/base/widgets/backup_page.dart';
 import 'package:lain/base/widgets/sync_preview_page.dart';
 import 'package:lain/base/widgets/audio_output_page.dart';
@@ -543,21 +544,7 @@ class _SettingsListState extends State<SettingsList> {
           ],
           appleSectionTitle(l10n.settingsSectionServices),
           commentSettingsListTile(context, l10n),
-          ListTile(
-            leading: Icon(
-              Icons.download_for_offline_outlined,
-              size: iconSize,
-              color: iconColor.value,
-            ),
-            title: Text(l10n.ttmlServers),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () {
-              pushSettingsPage<void>(
-                context,
-                settingsPageRoute<void>(() => const TtmlServersPage()),
-              );
-            },
-          ),
+          ttmlSettingsListTile(context, l10n),
           coverSettingsListTile(context, l10n),
           scrapeSettingsListTile(context, l10n),
           if (Platform.isIOS && viewModeNotifier.value != .bigPicture)
@@ -740,6 +727,39 @@ class _SettingsListState extends State<SettingsList> {
         borderRadius: BorderRadius.circular(10),
         child: Material(color: Colors.transparent, child: child),
       ),
+    );
+  }
+
+  /// The TTML lyric service, with the same single-server shape as the other
+  /// services; its mark is the letters rather than a material glyph.
+  Widget ttmlSettingsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListenableBuilder(
+      listenable: ttmlActiveServerIdNotifier,
+      builder: (context, child) {
+        final server = activeTtmlServer;
+        return ListTile(
+          leading: Text(
+            'Tt',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+              color: iconColor.value,
+            ),
+          ),
+          title: Text(l10n.ttmlServers),
+          subtitle: Text(
+            server == null ? l10n.ttmlServerNotConfigured : server.currentUrl,
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            pushSettingsPage<void>(
+              context,
+              settingsPageRoute<void>(() => const TtmlSettingsPage()),
+            );
+          },
+        );
+      },
     );
   }
 

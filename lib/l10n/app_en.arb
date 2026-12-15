@@ -1390,5 +1390,7 @@
   "scrapeNoServer": "No scrape service configured",
   "connectFailed": "Connection failed",
   "coverServer": "Cover service",
-  "scrapeServer": "Scrape service"
+  "scrapeServer": "Scrape service",
+  "ttmlServerNotConfigured": "No TTML lyric service configured",
+  "coverUrl": "Cover URL"
 }
