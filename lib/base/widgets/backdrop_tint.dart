@@ -43,18 +43,30 @@ ValueListenable<Color?>? surfaceTintOf(BuildContext context) {
   return fallbackSurfaceTint();
 }
 
-/// The tint for a surface that has no page context: the sheet it belongs to,
-/// or the player's cover while the player covers the app.
+/// The tint for a surface that has no page context: the sheet or dialog it
+/// belongs to, or the player's cover while the player covers the app.
 ValueListenable<Color?>? fallbackSurfaceTint() {
   final sheet = activeSheetTint.value;
   if (sheet != null) {
     return sheet;
+  }
+  final dialog = activeDialogTint.value;
+  if (dialog != null) {
+    return dialog;
   }
   if (displayLyricsPage) {
     return playerBackdropTint;
   }
   return null;
 }
+
+/// The tint of the dialog that is open right now, if any.
+///
+/// A page pushed from inside a dialog (the lyric editor opened from the song
+/// information dialog) has no page of its own underneath: the dialog lends it
+/// the cover colour it was opened with, so the editor does not fall back to the
+/// main page's colour.
+final activeDialogTint = ValueNotifier<ValueListenable<Color?>?>(null);
 
 /// The tint of the sheet that is open right now, if any.
 ///

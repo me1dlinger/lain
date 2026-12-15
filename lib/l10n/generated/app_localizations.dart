@@ -6427,6 +6427,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'new album covers'**
   String get coverSyncDone;
+
+  /// No description provided for @coverSyncStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sync'**
+  String get coverSyncStop;
+
+  /// No description provided for @coverSyncStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get coverSyncStopped;
+
+  /// No description provided for @coverSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed'**
+  String get coverSyncFailed;
 }
 
 class _AppLocalizationsDelegate

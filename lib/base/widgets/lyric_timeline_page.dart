@@ -737,14 +737,19 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
       },
       child: CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.enter, shift: true):
-              _stamp,
-          const SingleActivator(LogicalKeyboardKey.space, shift: true):
-              () => _togglePlay(),
-          const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
-              () => _seek(-5),
-          const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
-              () => _seek(5),
+          const SingleActivator(LogicalKeyboardKey.enter, shift: true): _stamp,
+          const SingleActivator(LogicalKeyboardKey.space, shift: true): () =>
+              _togglePlay(),
+          const SingleActivator(
+            LogicalKeyboardKey.arrowLeft,
+            shift: true,
+          ): () =>
+              _seek(-5),
+          const SingleActivator(
+            LogicalKeyboardKey.arrowRight,
+            shift: true,
+          ): () =>
+              _seek(5),
           const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
               _moveSelection(-1),
           const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
@@ -776,7 +781,9 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
   Widget _toolbar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
-    final format = _ttml ? LyricsFormat.ttml : detectLyricsFormat(_originalText);
+    final format = _ttml
+        ? LyricsFormat.ttml
+        : detectLyricsFormat(_originalText);
     final label = switch (format) {
       LyricsFormat.plain => l10n.lyricsFormatPlain,
       LyricsFormat.lrc => l10n.lyricsFormatLrc,
@@ -816,7 +823,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
           TextButton.icon(
             style: style,
             onPressed: _saving ? null : _searchTtml,
-            icon: const Icon(Icons.download_for_offline_outlined, size: 18),
+            icon: const Icon(Icons.timer_outlined, size: 18),
             label: Text(l10n.ttmlSearch),
           ),
           TextButton.icon(
@@ -843,11 +850,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
       child: Row(
         children: [
-          CoverArtWidget(
-            picture: song.picture,
-            size: 104,
-            borderRadius: 10,
-          ),
+          CoverArtWidget(picture: song.picture, size: 104, borderRadius: 10),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -1025,18 +1028,12 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
               Text(
                 l10n.ttmlNotEditable,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: textColor.withAlpha(150),
-                ),
+                style: TextStyle(fontSize: 14, color: textColor.withAlpha(150)),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 width: 200,
-                child: appleFilledButton(
-                  l10n.ttmlEditWords,
-                  _openTtmlEditor,
-                ),
+                child: appleFilledButton(l10n.ttmlEditWords, _openTtmlEditor),
               ),
             ],
           ),
@@ -1141,9 +1138,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
                           fontSize: 13,
                           color: textColor.withAlpha(90),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 2,
-                        ),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 2),
                       ),
                       onChanged: (value) {
                         group.secondary = value;
@@ -1183,10 +1178,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
                     enabled: group.secondary == null,
                     child: Text(l10n.addSecondaryLine),
                   ),
-                  PopupMenuItem(
-                    value: 'below',
-                    child: Text(l10n.addLineBelow),
-                  ),
+                  PopupMenuItem(value: 'below', child: Text(l10n.addLineBelow)),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(

@@ -18,6 +18,7 @@ import 'package:lain/layer/lyrics_page_layer.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/utils/path.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
@@ -49,16 +50,24 @@ Widget opaqueSettingsPage({
   required Widget body,
   List<Widget>? actions,
 }) {
+  // A page opened from a dialog over the player keeps the player's cover
+  // colour: the main page's colour would make the editor look like a different
+  // screen entirely.
+  final tint = surfaceTintOf(context);
   return ListenableBuilder(
     listenable: Listenable.merge([
       layersManager.backgroundChangeNotifier,
       panelColor.valueNotifier,
       pageBackgroundColor.valueNotifier,
       displayLyricsPageNotifier,
+      ?tint,
     ]),
     builder: (context, child) {
+      final base = mainPageThemeNotifier.value == .vivid ? tint?.value : null;
       return Container(
-        color: colorManager.getSpecificOpaqueBgColor(),
+        color: base == null
+            ? colorManager.getSpecificOpaqueBgColor()
+            : Color.alphaBlend(colorManager.getSpecificBgColor(), base),
         child: myScaffold(
           context: context,
           body: body,

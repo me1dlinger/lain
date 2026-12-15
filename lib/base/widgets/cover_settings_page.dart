@@ -53,6 +53,7 @@ class CoverSettingsPage extends StatelessWidget {
         final running = progress != null;
         final subtitle = running
             ? '${l10n.coverSyncRunning} ${progress.done}/${progress.total}'
+                  '${progress.failed > 0 ? ' · ${l10n.coverSyncFailed} ${progress.failed}' : ''}'
             : l10n.coverSyncLibraryDesc;
         return Container(
           margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -64,11 +65,13 @@ class CoverSettingsPage extends StatelessWidget {
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             leading: Icon(
-              Icons.cloud_upload_outlined,
+              running
+                  ? Icons.stop_circle_outlined
+                  : Icons.cloud_upload_outlined,
               color: textColor.withAlpha(running ? 150 : 200),
             ),
             title: Text(
-              l10n.coverSyncLibrary,
+              running ? l10n.coverSyncStop : l10n.coverSyncLibrary,
               style: TextStyle(fontSize: 15, color: textColor),
             ),
             subtitle: Text(
@@ -78,16 +81,22 @@ class CoverSettingsPage extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
             ),
             onTap: running
-                ? null
+                ? coverBackfill.stop
                 : () async {
                     final report = await coverBackfill.syncLocalLibrary();
                     if (report == null || !context.mounted) {
                       return;
                     }
-                    showCenterMessage(
+                    final lines = <String>[
                       '${l10n.coverSyncDone} ${report.uploaded}',
-                      duration: 2500,
-                    );
+                    ];
+                    if (report.failed > 0) {
+                      lines.add('${l10n.coverSyncFailed} ${report.failed}');
+                    }
+                    if (report.stopped) {
+                      lines.add(l10n.coverSyncStopped);
+                    }
+                    showCenterMessage(lines.join('\n'), duration: 3000);
                   },
           ),
         );

@@ -3287,4 +3287,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coverSyncDone => '新增专辑封面';
+
+  @override
+  String get coverSyncStop => '停止同步';
+
+  @override
+  String get coverSyncStopped => '已停止';
+
+  @override
+  String get coverSyncFailed => '上传失败';
 }

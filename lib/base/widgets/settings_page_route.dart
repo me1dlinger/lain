@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/page_palette_scope.dart';
 import 'package:lain/portrait_view/portrait_view.dart';
 
@@ -34,13 +37,24 @@ Future<T?> pushSettingsPage<T>(BuildContext context, Route<T> route) async {
 ///
 /// iOS keeps MaterialPageRoute so its edge-swipe back gesture keeps working;
 /// that route already slides in from the side there.
-Route<T> settingsPageRoute<T>(Widget Function() builder) {
+Route<T> settingsPageRoute<T>(
+  Widget Function() builder, {
+  ValueListenable<Color?>? tint,
+}) {
   // Settings pages paint their own main-page background, so they must read
   // main-page colours even when the player route is still mounted below them.
-  Widget page() => PagePaletteScope(
-    palette: PagePalette.main,
-    child: builder(),
-  );
+  // A page pushed from a dialog also inherits that dialog's cover tint, so it
+  // is painted like its parent instead of like the main page.
+  Widget page() {
+    final content = PagePaletteScope(
+      palette: PagePalette.main,
+      child: builder(),
+    );
+    return tint == null
+        ? content
+        : BackdropTintScope(tint: tint, child: content);
+  }
+
   if (Platform.isIOS) {
     return MaterialPageRoute<T>(builder: (_) => page());
   }

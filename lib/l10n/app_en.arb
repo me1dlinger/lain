@@ -1396,5 +1396,8 @@
   "coverSyncLibrary": "Sync library covers",
   "coverSyncLibraryDesc": "Fill the cover service with this library's album covers so a first play already hits",
   "coverSyncRunning": "Syncing",
-  "coverSyncDone": "new album covers"
+  "coverSyncDone": "new album covers",
+  "coverSyncStop": "Stop sync",
+  "coverSyncStopped": "Stopped",
+  "coverSyncFailed": "Upload failed"
 }

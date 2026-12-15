@@ -3354,4 +3354,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverSyncDone => 'new album covers';
+
+  @override
+  String get coverSyncStop => 'Stop sync';
+
+  @override
+  String get coverSyncStopped => 'Stopped';
+
+  @override
+  String get coverSyncFailed => 'Upload failed';
 }

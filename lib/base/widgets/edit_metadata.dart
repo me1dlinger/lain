@@ -9,6 +9,7 @@ import 'package:lain/base/services/metadata_write.dart';
 import 'package:lain/base/services/cover_service.dart';
 import 'package:lain/base/services/song_refresh.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/lyric_timeline_page.dart';
@@ -496,6 +497,7 @@ class _EditMetadataState extends State<EditMetadata> {
     final result = await Navigator.of(context).push<Object?>(
       settingsPageRoute<Object?>(
         () => LyricTimelinePage(song: song, returnOnly: true),
+        tint: surfaceTintOf(context),
       ),
     );
     if (!mounted) {

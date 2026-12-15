@@ -362,147 +362,153 @@ Future<T?> showAnimationDialog<T>({
     }
   }
 
-  return await showGeneralDialog<T>(
-    context: context,
-    barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 300),
-    pageBuilder: (context, animation, _) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          final mediaQuery = MediaQuery.of(context);
-          final screenHeight = mediaQuery.size.height;
-          final keyboardHeight = mediaQuery.viewInsets.bottom;
-          final isKeyboardOpen = keyboardHeight > 0;
-          double getMinOffset() {
-            if (childHeight == 0) return double.negativeInfinity;
-            return screenHeight / 2 - keyboardHeight - childHeight / 2 - 30;
-          }
-
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            measureChild();
-            if (!isKeyboardOpen && offset != .zero) {
-              setState(() {
-                offset = .zero;
-              });
+  final previousDialogTint = activeDialogTint.value;
+  activeDialogTint.value = tint;
+  try {
+    return await showGeneralDialog<T>(
+      context: context,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, _) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final mediaQuery = MediaQuery.of(context);
+            final screenHeight = mediaQuery.size.height;
+            final keyboardHeight = mediaQuery.viewInsets.bottom;
+            final isKeyboardOpen = keyboardHeight > 0;
+            double getMinOffset() {
+              if (childHeight == 0) return double.negativeInfinity;
+              return screenHeight / 2 - keyboardHeight - childHeight / 2 - 30;
             }
-          });
 
-          return Stack(
-            children: [
-              AnimatedBuilder(
-                animation: animation,
-                builder: (_, _) {
-                  return BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: 5 * animation.value,
-                      sigmaY: 5 * animation.value,
-                    ),
-                    child: Container(
-                      color: Colors.black.withValues(
-                        alpha: 0.3 * animation.value,
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              measureChild();
+              if (!isKeyboardOpen && offset != .zero) {
+                setState(() {
+                  offset = .zero;
+                });
+              }
+            });
+
+            return Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: animation,
+                  builder: (_, _) {
+                    return BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: 5 * animation.value,
+                        sigmaY: 5 * animation.value,
                       ),
-                    ),
-                  );
-                },
-              ),
+                      child: Container(
+                        color: Colors.black.withValues(
+                          alpha: 0.3 * animation.value,
+                        ),
+                      ),
+                    );
+                  },
+                ),
 
-              ModalBarrier(
-                dismissible: barrierDismissible,
-                color: Colors.transparent,
-                onDismiss: () {
-                  Navigator.pop(context);
-                },
-              ),
+                ModalBarrier(
+                  dismissible: barrierDismissible,
+                  color: Colors.transparent,
+                  onDismiss: () {
+                    Navigator.pop(context);
+                  },
+                ),
 
-              Center(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutCubic,
-                  transform: Matrix4.translationValues(0, offset.dy, 0),
-                  child: GestureDetector(
-                    onVerticalDragUpdate: (details) {
-                      if (!isKeyboardOpen) return;
+                Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    transform: Matrix4.translationValues(0, offset.dy, 0),
+                    child: GestureDetector(
+                      onVerticalDragUpdate: (details) {
+                        if (!isKeyboardOpen) return;
 
-                      setState(() {
-                        if (offset.dy < getMinOffset() || offset.dy > 0) {
-                          offset += Offset(0, details.delta.dy * 0.15);
-                        } else {
-                          offset += Offset(0, details.delta.dy);
-                        }
-                      });
-                    },
+                        setState(() {
+                          if (offset.dy < getMinOffset() || offset.dy > 0) {
+                            offset += Offset(0, details.delta.dy * 0.15);
+                          } else {
+                            offset += Offset(0, details.delta.dy);
+                          }
+                        });
+                      },
 
-                    onVerticalDragEnd: (_) {
-                      if (!isKeyboardOpen) return;
+                      onVerticalDragEnd: (_) {
+                        if (!isKeyboardOpen) return;
 
-                      final minOffset = getMinOffset();
-                      setState(() {
-                        if (offset.dy < minOffset) {
-                          offset = Offset(0, minOffset);
-                        } else if (offset.dy > 0) {
-                          offset = .zero;
-                        }
-                      });
-                    },
+                        final minOffset = getMinOffset();
+                        setState(() {
+                          if (offset.dy < minOffset) {
+                            offset = Offset(0, minOffset);
+                          } else if (offset.dy > 0) {
+                            offset = .zero;
+                          }
+                        });
+                      },
 
-                    child: SlideTransition(
-                      position:
-                          Tween<Offset>(
-                            begin: const Offset(0, 1),
-                            end: Offset.zero,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeInOutCubic,
+                      child: SlideTransition(
+                        position:
+                            Tween<Offset>(
+                              begin: const Offset(0, 1),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeInOutCubic,
+                              ),
                             ),
+                        child: FadeTransition(
+                          opacity: animation,
+                          child: ListenableBuilder(
+                            listenable: Listenable.merge([
+                              layersManager.backgroundChangeNotifier,
+                              currentSongNotifier,
+                              pageBackgroundColor.valueNotifier,
+                              panelColor.valueNotifier,
+                              mainPageThemeNotifier,
+                              ?tint,
+                            ]),
+                            builder: (context, _) {
+                              return Material(
+                                key: childKey,
+                                shape: SmoothRectangleBorder(
+                                  smoothness: 1,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                color: firstLaunch
+                                    ? null
+                                    : Color.alphaBlend(
+                                        colorManager.getSpecificBgColor(),
+                                        _dialogBaseColor(tint),
+                                      ),
+                                clipBehavior: Clip.antiAliasWithSaveLayer,
+                                child: MediaQuery.removePadding(
+                                  context: context,
+                                  removeLeft: true,
+                                  removeRight: true,
+                                  removeTop: true,
+                                  removeBottom: true,
+                                  child: child,
+                                ),
+                              );
+                            },
                           ),
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: ListenableBuilder(
-                          listenable: Listenable.merge([
-                            layersManager.backgroundChangeNotifier,
-                            currentSongNotifier,
-                            pageBackgroundColor.valueNotifier,
-                            panelColor.valueNotifier,
-                            mainPageThemeNotifier,
-                            ?tint,
-                          ]),
-                          builder: (context, _) {
-                            return Material(
-                              key: childKey,
-                              shape: SmoothRectangleBorder(
-                                smoothness: 1,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              color: firstLaunch
-                                  ? null
-                                  : Color.alphaBlend(
-                                      colorManager.getSpecificBgColor(),
-                                      _dialogBaseColor(tint),
-                                    ),
-                              clipBehavior: Clip.antiAliasWithSaveLayer,
-                              child: MediaQuery.removePadding(
-                                context: context,
-                                removeLeft: true,
-                                removeRight: true,
-                                removeTop: true,
-                                removeBottom: true,
-                                child: child,
-                              ),
-                            );
-                          },
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
-      );
-    },
-  );
+              ],
+            );
+          },
+        );
+      },
+    );
+  } finally {
+    activeDialogTint.value = previousDialogTint;
+  }
 }
 
 ValueNotifier<bool> vibrationOnNoitifier = ValueNotifier(true);

@@ -738,14 +738,10 @@ class _SettingsListState extends State<SettingsList> {
       builder: (context, child) {
         final server = activeTtmlServer;
         return ListTile(
-          leading: Text(
-            'Tt',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-              color: iconColor.value,
-            ),
+          leading: Icon(
+            Icons.timer_outlined,
+            size: iconSize,
+            color: iconColor.value,
           ),
           title: Text(l10n.ttmlServers),
           subtitle: Text(
