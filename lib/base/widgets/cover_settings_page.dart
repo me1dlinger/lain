@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
 import 'package:lain/base/data/setting.dart';
+import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/services/cover_backfill.dart';
 import 'package:lain/base/services/cover_client.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/service_server_form.dart';
@@ -30,6 +32,7 @@ class CoverSettingsPage extends StatelessWidget {
       serverSubtitle: server?.currentUrl.isNotEmpty == true
           ? server!.currentUrl
           : 'lain-cover-api',
+      footer: _syncTile(context, l10n),
       onEdit: (context) => pushServiceServerForm(
         context,
         title: l10n.coverService,
@@ -37,6 +40,58 @@ class CoverSettingsPage extends StatelessWidget {
         defaultName: 'lain-cover-api',
         onSave: (draft) => _save(context, draft),
       ),
+    );
+  }
+
+  /// One explicit pass over the local library: a first play of an album then
+  /// has its cover already on the server instead of uploading it mid-announce.
+  Widget _syncTile(BuildContext context, AppLocalizations l10n) {
+    final textColor = colorManager.getSpecificTextColor();
+    return ValueListenableBuilder<CoverBackfillProgress?>(
+      valueListenable: coverBackfill.progress,
+      builder: (context, progress, child) {
+        final running = progress != null;
+        final subtitle = running
+            ? '${l10n.coverSyncRunning} ${progress.done}/${progress.total}'
+            : l10n.coverSyncLibraryDesc;
+        return Container(
+          margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          decoration: BoxDecoration(
+            color: textColor.withAlpha(20),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: Icon(
+              Icons.cloud_upload_outlined,
+              color: textColor.withAlpha(running ? 150 : 200),
+            ),
+            title: Text(
+              l10n.coverSyncLibrary,
+              style: TextStyle(fontSize: 15, color: textColor),
+            ),
+            subtitle: Text(
+              subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: textColor.withAlpha(150)),
+            ),
+            onTap: running
+                ? null
+                : () async {
+                    final report = await coverBackfill.syncLocalLibrary();
+                    if (report == null || !context.mounted) {
+                      return;
+                    }
+                    showCenterMessage(
+                      '${l10n.coverSyncDone} ${report.uploaded}',
+                      duration: 2500,
+                    );
+                  },
+          ),
+        );
+      },
     );
   }
 

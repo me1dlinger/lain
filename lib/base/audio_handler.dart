@@ -111,6 +111,13 @@ Future<void> initAudioService() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.meidlinger.lain',
       androidNotificationChannelName: 'Lain',
+      // A local track whose broadcast copy is not ready yet is published with
+      // the original cover file so the first item still carries artwork; this
+      // makes the Android session decode that file at a bounded size instead of
+      // allocating a multi-megapixel bitmap (which took long enough to be the
+      // delay on the very first play of an album).
+      artDownscaleWidth: 512,
+      artDownscaleHeight: 512,
       // Keep the foreground service alive across a pause.
       //
       // With the default (true) the service leaves the foreground on pause,
@@ -2157,8 +2164,14 @@ class MyAudioHandler extends BaseAudioHandler {
       // The broadcast-sized copy is what a switch announces, so make it now:
       // next/previous then reach the head unit with the cover in the first
       // item instead of publishing a second, cover-carrying one a moment later.
+      final readyPath = picture.path;
       if ((onDisk || picture.isExist) && isMobile) {
-        unawaited(mediaArt.smallFor(path));
+        unawaited(mediaArt.smallFor(readyPath));
+        // Local tracks only: the streamed path resolves the current track on
+        // its own, and a neighbour there must not add a lookup per prefetch.
+        if (readyPath.isNotEmpty && _useLocalBroadcast) {
+          unawaited(_resolveCoverServiceUrl(song));
+        }
       }
       if (lyrics) {
         await setParsedLyrics(song);
@@ -3752,6 +3765,11 @@ class MyAudioHandler extends BaseAudioHandler {
         if (currentSongNotifier.value?.id != song.id) {
           return;
         }
+        // Announce the cover as soon as it exists: the downscale can take
+        // another moment on a large original, and waiting for it was the extra
+        // delay on the first play of an album. The Android session decodes the
+        // original at a bounded size, so this item is cheap too.
+        _publishLocalItem(song, kind: MediaUpdateKind.artwork);
         if (mediaArt.readyPath(loaded, maxSide: MediaArt.broadcastSide) ==
             null) {
           unawaited(
@@ -3763,8 +3781,6 @@ class MyAudioHandler extends BaseAudioHandler {
                   }
                 }),
           );
-        } else {
-          _publishLocalItem(song, kind: MediaUpdateKind.artwork);
         }
       }),
     );
@@ -3818,15 +3834,27 @@ class MyAudioHandler extends BaseAudioHandler {
     }
     final coverPath = song.picture.path;
     final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
+    // Upload the broadcast-sized copy when there is one: it is ~150 KB instead
+    // of several megabytes, so the first play of an album spends far less time
+    // on the wire and the service decodes a small image instead of a large one.
+    final small = onDisk
+        ? mediaArt.readyPath(coverPath, maxSide: MediaArt.broadcastSide)
+        : null;
+    final started = DateTime.now();
     try {
       await coverService.resolve(
         artist: artist,
         album: album,
-        localPath: onDisk ? coverPath : null,
+        localPath: small ?? (onDisk ? coverPath : null),
         bytes: song.picture.remoteResolver,
       );
     } catch (_) {
       return;
+    } finally {
+      _mediaLog(
+        'cover service "${getArtist(song)} - ${getAlbum(song)}" '
+        'in ${DateTime.now().difference(started).inMilliseconds}ms',
+      );
     }
     final url = coverService.carUrlFor(artist, album);
     if (url == null) {
@@ -3905,7 +3933,7 @@ class MyAudioHandler extends BaseAudioHandler {
     // track-changed notification entirely. The lyric line changes the key, not
     // the id, so the unit keeps matching what is playing.
     final id = song.id;
-    final key = Object.hashAll([lines, combined, bitmap]);
+    final key = Object.hashAll([lines, combined, bitmap, _pubCoverServiceUrl]);
     final snapshot = MediaSnapshot(
       id: id,
       key: key,

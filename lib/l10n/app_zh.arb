@@ -1302,5 +1302,9 @@
   "coverServer": "封面服务",
   "scrapeServer": "刮削服务",
   "ttmlServerNotConfigured": "尚未配置 TTML 歌词服务",
-  "coverUrl": "封面地址"
+  "coverUrl": "封面地址",
+  "coverSyncLibrary": "同步曲库封面",
+  "coverSyncLibraryDesc": "把本机曲库的专辑封面补进封面服务，之后第一次播放也能直接用",
+  "coverSyncRunning": "同步中",
+  "coverSyncDone": "新增专辑封面"
 }

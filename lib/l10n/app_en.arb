@@ -1392,5 +1392,9 @@
   "coverServer": "Cover service",
   "scrapeServer": "Scrape service",
   "ttmlServerNotConfigured": "No TTML lyric service configured",
-  "coverUrl": "Cover URL"
+  "coverUrl": "Cover URL",
+  "coverSyncLibrary": "Sync library covers",
+  "coverSyncLibraryDesc": "Fill the cover service with this library's album covers so a first play already hits",
+  "coverSyncRunning": "Syncing",
+  "coverSyncDone": "new album covers"
 }

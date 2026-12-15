@@ -62,6 +62,7 @@ class ServiceSettingsPage extends StatelessWidget {
     this.switchDescription,
     this.iconData,
     this.glyph,
+    this.footer,
   });
 
   final String title;
@@ -70,6 +71,10 @@ class ServiceSettingsPage extends StatelessWidget {
   /// material icon (TTML). The server row colours whichever is given.
   final IconData? iconData;
   final String? glyph;
+
+  /// Extra settings a service needs below its server row (the cover service
+  /// adds its library sync here).
+  final Widget? footer;
 
   final String sectionTitle;
   final String serverTitle;
@@ -217,6 +222,7 @@ class ServiceSettingsPage extends StatelessWidget {
                           onTap: enabled ? () => onEdit(context) : null,
                         ),
                       ),
+                      if (footer != null) footer!,
                     ],
                   ),
                 ),

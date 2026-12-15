@@ -6403,6 +6403,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cover URL'**
   String get coverUrl;
+
+  /// No description provided for @coverSyncLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync library covers'**
+  String get coverSyncLibrary;
+
+  /// No description provided for @coverSyncLibraryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the cover service with this library\'s album covers so a first play already hits'**
+  String get coverSyncLibraryDesc;
+
+  /// No description provided for @coverSyncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get coverSyncRunning;
+
+  /// No description provided for @coverSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'new album covers'**
+  String get coverSyncDone;
 }
 
 class _AppLocalizationsDelegate

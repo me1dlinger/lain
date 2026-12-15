@@ -3341,4 +3341,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverUrl => 'Cover URL';
+
+  @override
+  String get coverSyncLibrary => 'Sync library covers';
+
+  @override
+  String get coverSyncLibraryDesc =>
+      'Fill the cover service with this library\'s album covers so a first play already hits';
+
+  @override
+  String get coverSyncRunning => 'Syncing';
+
+  @override
+  String get coverSyncDone => 'new album covers';
 }

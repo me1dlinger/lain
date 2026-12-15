@@ -3275,4 +3275,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coverUrl => '封面地址';
+
+  @override
+  String get coverSyncLibrary => '同步曲库封面';
+
+  @override
+  String get coverSyncLibraryDesc => '把本机曲库的专辑封面补进封面服务，之后第一次播放也能直接用';
+
+  @override
+  String get coverSyncRunning => '同步中';
+
+  @override
+  String get coverSyncDone => '新增专辑封面';
 }
