@@ -263,8 +263,7 @@ class _MetadataBatchDeckPageState extends State<MetadataBatchDeckPage> {
 
       Uint8List? coverBytes;
       if (_writeCover.value && candidate.coverUrl != null) {
-        final provider = MetadataScraper.instance.providerOf(candidate.source);
-        final bytes = await provider?.fetchCoverBytes(candidate);
+        final bytes = await MetadataScraper.instance.coverBytesFor(candidate);
         if (bytes != null && isValidCoverBytes(bytes)) {
           coverBytes = bytes;
         }
@@ -273,8 +272,7 @@ class _MetadataBatchDeckPageState extends State<MetadataBatchDeckPage> {
       String lyrics = values.lyrics;
       var lyricsChanged = false;
       if (_writeLyrics.value) {
-        final provider = MetadataScraper.instance.providerOf(candidate.source);
-        final fetched = await provider?.fetchLyrics(candidate);
+        final fetched = await MetadataScraper.instance.lyricsFor(candidate);
         if (fetched != null && fetched.trim().isNotEmpty) {
           lyrics = fetched;
           lyricsChanged = true;
@@ -531,13 +529,8 @@ class _MetadataBatchDeckPageState extends State<MetadataBatchDeckPage> {
                     .providerOf(candidate.source)
                     ?.displayName ??
                 candidate.source,
-            coverLoader: (candidate) {
-              final provider = MetadataScraper.instance.providerOf(
-                candidate.source,
-              );
-              return provider?.fetchCoverBytes(candidate) ??
-                  Future<Uint8List?>.value();
-            },
+            coverLoader: (candidate) =>
+                MetadataScraper.instance.coverBytesFor(candidate),
             onSelected: (index) => setState(() => item.selected = index),
             onLongPress: (candidate) => _applyCard(candidate),
           ),

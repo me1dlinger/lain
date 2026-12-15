@@ -102,9 +102,7 @@ class _LyricSearchDialogState extends State<LyricSearchDialog> {
     if (result == null) {
       return const [];
     }
-    return [
-      for (final group in result.groups.values) ...group,
-    ];
+    return [for (final group in result.groups.values) ...group];
   }
 
   Future<void> _select(ScrapedCandidate candidate) async {
@@ -114,10 +112,9 @@ class _LyricSearchDialogState extends State<LyricSearchDialog> {
       _loadingLyrics = true;
       _error = null;
     });
-    final provider = MetadataScraper.instance.providerOf(candidate.source);
     String? text;
     try {
-      text = await provider?.fetchLyrics(candidate);
+      text = await MetadataScraper.instance.lyricsFor(candidate);
     } catch (e) {
       text = null;
     }

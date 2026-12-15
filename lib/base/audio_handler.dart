@@ -36,6 +36,7 @@ import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/taskbar_service.dart';
 import 'package:lain/base/services/webdav_client.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/services/cover_service.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/lyric.dart';
@@ -284,6 +285,15 @@ class MyAudioHandler extends BaseAudioHandler {
 
   /// A URI a head unit can fetch itself, when the selected mode asks for one.
   String? _pubFetchArtUri;
+
+  /// The cover-service URL for the current song, as a head unit can reach it.
+  ///
+  /// The service keys covers by artist and album and answers from its public
+  /// address; that is the same shape a streamed source announces (bitmap for
+  /// the notification, URL for a unit that fetches artwork itself), so local
+  /// and streamed tracks now reach a head unit through one path.
+  String? _pubCoverServiceUrl;
+  String? _pubCoverServiceSongId;
 
   static const _mediaChannel = MethodChannel('com.meidlinger.lain.media');
   final Map<String, String> _contentUriCache = {};
@@ -3197,6 +3207,15 @@ class MyAudioHandler extends BaseAudioHandler {
     _songSwitchedAt = DateTime.now();
   }
 
+  /// Forgets the cover-service URL that belonged to the previous track.
+  void _resetCoverServiceUrl(MyAudioMetadata song) {
+    if (_pubCoverServiceSongId == song.id) {
+      return;
+    }
+    _pubCoverServiceSongId = song.id;
+    _pubCoverServiceUrl = null;
+  }
+
   /// The artwork to announce for [song].
   ///
   /// A phone gets the broadcast-sized JPEG in `artCacheFile` and nothing else:
@@ -3216,6 +3235,7 @@ class MyAudioHandler extends BaseAudioHandler {
       _pubFetchArtUri = null;
       _songSwitchedAt = DateTime.now();
     }
+    _resetCoverServiceUrl(song);
 
     final path = song.picture.path;
     // Ask the file, not `picture.isExist`: that flag is only set once the
@@ -3258,6 +3278,7 @@ class MyAudioHandler extends BaseAudioHandler {
     }
 
     _announceCover(song, onDisk);
+    unawaited(_resolveCoverServiceUrl(song));
 
     return (
       fileUri: _pubFileArtUri,
@@ -3768,6 +3789,53 @@ class MyAudioHandler extends BaseAudioHandler {
     );
   }
 
+  /// Asks the cover service for this track's cover and announces the URL.
+  ///
+  /// A local library has no server URL of its own, so this is what gives its
+  /// car broadcast the same shape as a streamed source's: a bitmap for the
+  /// notification plus a public URL the head unit can fetch. A miss uploads
+  /// the image the app already has, which is why the service keeps one cover
+  /// per artist and album instead of one per track.
+  ///
+  /// Failures are silent on purpose: the service is an optimisation of the
+  /// artwork, never a reason for playback or the lyric broadcast to wait.
+  Future<void> _resolveCoverServiceUrl(MyAudioMetadata song) async {
+    if (!broadcastCoverNotifier.value || !coverService.enabled) {
+      return;
+    }
+    final artist = getArtist(song);
+    final album = getAlbum(song);
+    if (artist.trim().isEmpty && album.trim().isEmpty) {
+      return;
+    }
+    final coverPath = song.picture.path;
+    final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
+    try {
+      await coverService.resolve(
+        artist: artist,
+        album: album,
+        localPath: onDisk ? coverPath : null,
+        bytes: song.picture.remoteResolver,
+      );
+    } catch (_) {
+      return;
+    }
+    final url = coverService.carUrlFor(artist, album);
+    if (url == null || currentSongNotifier.value?.id != song.id) {
+      return;
+    }
+    _resetCoverServiceUrl(song);
+    if (_pubCoverServiceUrl == url) {
+      return;
+    }
+    _pubCoverServiceUrl = url;
+    if (_useLocalBroadcast) {
+      _publishLocalItem(song, kind: MediaUpdateKind.artwork);
+    } else {
+      refreshServiceMediaItem(force: true, kind: MediaUpdateKind.artwork);
+    }
+  }
+
   /// Publishes the local track with the plain upstream lyric shape, but through
   /// the same broadcast gate the streamed sources use.
   ///
@@ -3811,7 +3879,9 @@ class MyAudioHandler extends BaseAudioHandler {
       lyricOnPrimaryLine: true,
     );
     final bitmap = _localCoverBitmap(song);
+    _resetCoverServiceUrl(song);
     _prepareLocalCover(song);
+    unawaited(_resolveCoverServiceUrl(song));
     _publishedLyric = pair.original;
     // One media id for the whole track, like the streamed path: AVRCP units
     // treat a new id as another item, and an empty id suppresses the
@@ -3834,6 +3904,7 @@ class MyAudioHandler extends BaseAudioHandler {
           lyricInTitle: combined.isNotEmpty,
           carLines: lines,
           artCacheFile: bitmap,
+          fetchableArtUri: _pubCoverServiceUrl,
           trackNumber: currentIndex >= 0 ? currentIndex + 1 : null,
           trackCount: playQueue.isEmpty ? null : playQueue.length,
         );
@@ -3850,7 +3921,7 @@ class MyAudioHandler extends BaseAudioHandler {
           lyric: pair.original,
           translation: pair.translation,
           coverPath: bitmap,
-          fetchUri: null,
+          fetchUri: _pubCoverServiceUrl,
           debugUri: debugUri,
           mode: 'bitmap',
           bitmap: bitmap != null,
@@ -3903,6 +3974,11 @@ class MyAudioHandler extends BaseAudioHandler {
     var bitmapPath = art.smallArtPath;
     var fileUri = art.fileUri;
     var fetchUri = art.fetchUri;
+    // The cover service answers with an address a car can open; when it has
+    // one for this album both source kinds announce the same URL.
+    if (!classic && _pubCoverServiceUrl != null) {
+      fetchUri = _pubCoverServiceUrl;
+    }
     // The classic cover shapes belong to the classic Bluetooth route (or to
     // the forced switch); on the smart-link route the normal cover broadcast
     // mode decides, exactly as before.

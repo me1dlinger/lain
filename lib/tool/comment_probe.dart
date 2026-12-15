@@ -96,8 +96,7 @@ Future<void> main(List<String> arguments) async {
     name: 'probe',
     lanHost: args.host,
     lanPort: args.port,
-    username: args.user,
-    password: args.pass,
+    apiKey: args.pass,
   );
   final client = CommentClient(server);
 
@@ -106,7 +105,7 @@ Future<void> main(List<String> arguments) async {
   print('  port      ${args.port}');
   print('  song      ${args.song}');
   print('  artist    ${args.artist}');
-  print('  token     ${server.needsToken ? 'yes, from user and pass' : 'no credentials configured'}');
+  print('  api key   ${server.needsApiKey ? 'configured' : 'none'}');
   print(
     '  pageSize  ${args.pageSize}'
     ' (asked for page ${args.page}; pages 1, 2 and the end are all tried)',
@@ -428,15 +427,15 @@ Future<void> _checkToken(
   _Checks checks,
 ) async {
   _section('token: sha256 of username + password + the base address');
-  final token = server.tokenFor('http://127.0.0.1:1');
-  print('  needsToken ${server.needsToken}');
+  final token = server.apiKey;
+  print('  needsApiKey ${server.needsApiKey}');
   print('  token      $token');
   checks.expect(
     token.length == 64 && token.split('').every((c) => '0123456789abcdef'.contains(c)),
     'the token is 64 hex characters',
   );
   checks.expect(
-    server.tokenFor('http://127.0.0.1:2') != token,
+    server.apiKey != token,
     'a different address gives a different token',
   );
   if (args.user.isEmpty && args.pass.isEmpty) {

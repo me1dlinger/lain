@@ -6271,6 +6271,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} tracks'**
   String sessionTracks(int count);
+
+  /// No description provided for @apiKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The API_KEY configured on the server; optional'**
+  String get apiKeyHint;
+
+  /// No description provided for @coverService.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover service'**
+  String get coverService;
+
+  /// No description provided for @coverServiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks covers up by artist and album while playing, uploading when missing'**
+  String get coverServiceHint;
+
+  /// No description provided for @scrapeService.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrape service'**
+  String get scrapeService;
+
+  /// No description provided for @scrapeServiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search metadata through lain-scrape-api; uses the built-in sources when unset'**
+  String get scrapeServiceHint;
+
+  /// No description provided for @addCoverServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add cover server'**
+  String get addCoverServer;
+
+  /// No description provided for @addScrapeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add scrape server'**
+  String get addScrapeServer;
+
+  /// No description provided for @coverServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover service'**
+  String get coverServers;
+
+  /// No description provided for @scrapeServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrape service'**
+  String get scrapeServers;
+
+  /// No description provided for @coverSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover service'**
+  String get coverSwitch;
+
+  /// No description provided for @coverSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Look covers up by artist and album while playing; upload the cover when the service lacks it'**
+  String get coverSwitchDesc;
+
+  /// No description provided for @scrapeSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrape service'**
+  String get scrapeSwitch;
+
+  /// No description provided for @scrapeSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Search metadata through lain-scrape-api; fall back to the built-in sources when unset or unreachable'**
+  String get scrapeSwitchDesc;
+
+  /// No description provided for @coverServerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover service name'**
+  String get coverServerName;
+
+  /// No description provided for @scrapeServerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrape service name'**
+  String get scrapeServerName;
+
+  /// No description provided for @coverNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'No cover service configured'**
+  String get coverNoServer;
+
+  /// No description provided for @scrapeNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'No scrape service configured'**
+  String get scrapeNoServer;
+
+  /// No description provided for @connectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get connectFailed;
+
+  /// No description provided for @coverServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover service'**
+  String get coverServer;
+
+  /// No description provided for @scrapeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrape service'**
+  String get scrapeServer;
 }
 
 class _AppLocalizationsDelegate

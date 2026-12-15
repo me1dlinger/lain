@@ -12,6 +12,8 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/comment_client.dart';
+import 'package:lain/base/services/cover_client.dart';
+import 'package:lain/base/services/scrape_api_client.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/home_snapshot_store.dart';
 import 'package:lain/base/services/lyric_index.dart';
@@ -20,6 +22,8 @@ import 'package:lain/base/services/source_health.dart';
 import 'package:lain/base/data/music_server.dart';
 import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/data/comment_setting.dart';
+import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/data/scrape_setting.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/data/setting.dart';
@@ -85,6 +89,8 @@ class Loader {
     // the next launch asks it first instead of probing both addresses. The
     // client holds the hook; the settings layer holds the write.
     CommentClient.rememberAddress = markCommentServerAlive;
+    CoverClient.rememberAddress = markCoverServerAlive;
+    ScrapeApiClient.rememberAddress = markScrapeServerAlive;
 
     // Offline mode is persisted, so a launch that would otherwise come up on
     // the last server always starts on the local library instead - unless the

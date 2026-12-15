@@ -298,9 +298,6 @@ class TtmlClient {
     Map<String, String> params,
   ) async {
     final query = <String, String>{...params};
-    if (server.needsToken) {
-      query['token'] = server.tokenFor(baseUrl);
-    }
     final override = _transportOverride;
     if (override != null) {
       return override(baseUrl, path, query);
@@ -309,6 +306,9 @@ class TtmlClient {
     final client = _clientFor(baseUrl);
     try {
       final request = await client.getUrl(uri).timeout(_requestTimeout);
+      if (server.needsApiKey) {
+        request.headers.set('X-API-Key', server.apiKey.trim());
+      }
       final response = await request.close().timeout(_requestTimeout);
       final text = await response
           .transform(utf8.decoder)

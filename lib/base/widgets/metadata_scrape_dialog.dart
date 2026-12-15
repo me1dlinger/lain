@@ -124,9 +124,7 @@ class _MetadataScrapeDialogState extends State<MetadataScrapeDialog> {
     if (result == null) {
       return const [];
     }
-    return [
-      for (final group in result.groups.values) ...group,
-    ];
+    return [for (final group in result.groups.values) ...group];
   }
 
   int get _selectedIndex {
@@ -256,8 +254,7 @@ class _MetadataScrapeDialogState extends State<MetadataScrapeDialog> {
 
     Uint8List? coverBytes;
     if (_writeCover.value && candidate.coverUrl != null) {
-      final provider = MetadataScraper.instance.providerOf(candidate.source);
-      final bytes = await provider?.fetchCoverBytes(candidate);
+      final bytes = await MetadataScraper.instance.coverBytesFor(candidate);
       if (bytes != null && isValidCoverBytes(bytes)) {
         coverBytes = bytes;
       } else if (bytes != null) {
@@ -268,8 +265,7 @@ class _MetadataScrapeDialogState extends State<MetadataScrapeDialog> {
     String lyrics = values.lyrics;
     var lyricsChanged = false;
     if (_writeLyrics.value) {
-      final provider = MetadataScraper.instance.providerOf(candidate.source);
-      final fetched = await provider?.fetchLyrics(candidate);
+      final fetched = await MetadataScraper.instance.lyricsFor(candidate);
       if (fetched != null && fetched.trim().isNotEmpty) {
         lyrics = fetched;
         lyricsChanged = true;
@@ -445,13 +441,8 @@ class _MetadataScrapeDialogState extends State<MetadataScrapeDialog> {
                             .providerOf(candidate.source)
                             ?.displayName ??
                         candidate.source,
-                    coverLoader: (candidate) {
-                      final provider = MetadataScraper.instance.providerOf(
-                        candidate.source,
-                      );
-                      return provider?.fetchCoverBytes(candidate) ??
-                          Future<Uint8List?>.value();
-                    },
+                    coverLoader: (candidate) =>
+                        MetadataScraper.instance.coverBytesFor(candidate),
                     onSelected: (index) =>
                         setState(() => _selected = cards[index]),
                     onLongPress: (candidate) => _apply(candidate),

@@ -11,6 +11,10 @@ import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/ttml_setting.dart';
 import 'package:lain/base/data/ttml_server.dart';
+import 'package:lain/base/data/cover_server.dart';
+import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/data/scrape_server.dart';
+import 'package:lain/base/data/scrape_setting.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/quality_badge_setting.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
@@ -424,6 +428,40 @@ class Setting {
         : ttmlActiveId;
     watchTtmlSettings();
 
+    // Cover service (lain-cover-api), shared by every source: one cover per
+    // artist/album, and the URL the car can open.
+    coverSwitchNotifier.value =
+        json['coverSwitch'] as bool? ?? coverSwitchNotifier.value;
+    final coverServersRaw = json['coverServers'];
+    coverServers
+      ..clear()
+      ..addAll([
+        if (coverServersRaw is List)
+          for (final raw in coverServersRaw) ?CoverServer.fromJson(raw),
+      ]);
+    final coverActiveId = json['coverActiveServerId']?.toString() ?? '';
+    coverActiveServerIdNotifier.value = coverActiveId.isEmpty
+        ? null
+        : coverActiveId;
+    watchCoverSettings();
+
+    // Scrape service (lain-scrape-api): metadata search, with the built-in
+    // providers kept as the fallback when it is off or unreachable.
+    scrapeSwitchNotifier.value =
+        json['scrapeSwitch'] as bool? ?? scrapeSwitchNotifier.value;
+    final scrapeServersRaw = json['scrapeServers'];
+    scrapeServers
+      ..clear()
+      ..addAll([
+        if (scrapeServersRaw is List)
+          for (final raw in scrapeServersRaw) ?ScrapeServer.fromJson(raw),
+      ]);
+    final scrapeActiveId = json['scrapeActiveServerId']?.toString() ?? '';
+    scrapeActiveServerIdNotifier.value = scrapeActiveId.isEmpty
+        ? null
+        : scrapeActiveId;
+    watchScrapeSettings();
+
     // Per-source car broadcast settings. An older file has only the single
     // carDisplay/broadcastCover/controlCenterLyrics values loaded above; those
     // become every source's starting point just once.
@@ -580,6 +618,14 @@ class Setting {
 
         'ttmlServers': [for (final server in ttmlServers) server.toJson()],
         'ttmlActiveServerId': ttmlActiveServerIdNotifier.value,
+
+        'coverSwitch': coverSwitchNotifier.value,
+        'coverServers': [for (final server in coverServers) server.toJson()],
+        'coverActiveServerId': coverActiveServerIdNotifier.value,
+
+        'scrapeSwitch': scrapeSwitchNotifier.value,
+        'scrapeServers': [for (final server in scrapeServers) server.toJson()],
+        'scrapeActiveServerId': scrapeActiveServerIdNotifier.value,
       }),
     );
   }

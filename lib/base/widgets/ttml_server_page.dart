@@ -104,7 +104,7 @@ class _TtmlServersPageState extends State<TtmlServersPage> {
                   title: Text(server.name),
                   subtitle: Text(
                     '${server.currentUrl}'
-                    '${server.needsToken ? ' · token' : ''}',
+                    '${server.needsApiKey ? ' · API key' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -184,11 +184,8 @@ class _TtmlServerEditPageState extends State<TtmlServerEditPage> {
   late final TextEditingController publicPortTmp = TextEditingController(
     text: widget.server?.publicPort ?? '',
   );
-  late final TextEditingController usernameTmp = TextEditingController(
-    text: widget.server?.username ?? '',
-  );
-  late final TextEditingController passwordTmp = TextEditingController(
-    text: widget.server?.password ?? '',
+  late final TextEditingController apiKeyTmp = TextEditingController(
+    text: widget.server?.apiKey ?? '',
   );
 
   late String scheme = widget.server?.scheme ?? 'http';
@@ -213,8 +210,7 @@ class _TtmlServerEditPageState extends State<TtmlServerEditPage> {
     lanPortTmp.dispose();
     publicHostTmp.dispose();
     publicPortTmp.dispose();
-    usernameTmp.dispose();
-    passwordTmp.dispose();
+    apiKeyTmp.dispose();
     lanIgnoreCert.dispose();
     publicIgnoreCert.dispose();
     super.dispose();
@@ -292,16 +288,15 @@ class _TtmlServerEditPageState extends State<TtmlServerEditPage> {
                     publicIgnoreCert,
                   ),
                   AppleFormSection(
-                    title: l10n.commentTokenHint,
+                    title: l10n.apiKeyHint,
                     children: [
-                      appleTextFieldRow(l10n.username, usernameTmp),
                       appleFormRow(
-                        l10n.password,
+                        l10n.apiKey,
                         Row(
                           children: [
                             Expanded(
                               child: appleTextField(
-                                passwordTmp,
+                                apiKeyTmp,
                                 obscure: obscure,
                               ),
                             ),
@@ -381,8 +376,7 @@ class _TtmlServerEditPageState extends State<TtmlServerEditPage> {
     server.lanPort = lanPortTmp.text.trim();
     server.publicHost = publicHostTmp.text.trim();
     server.publicPort = publicPortTmp.text.trim();
-    server.username = usernameTmp.text.trim();
-    server.password = passwordTmp.text;
+    server.apiKey = apiKeyTmp.text.trim();
     server.ignoreLanCert = lanIgnoreCert.value;
     server.ignorePublicCert = publicIgnoreCert.value;
     return server;

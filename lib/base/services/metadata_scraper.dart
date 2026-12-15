@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/services/scrape_api_client.dart';
 import 'package:path/path.dart' as p;
 import 'package:pool/pool.dart';
 
@@ -147,6 +149,13 @@ class ScrapedCandidate {
   final String? lyrics;
   final double score;
 
+  /// Whether the scrape service found this candidate.
+  ///
+  /// Its cover and lyrics then also come from the service (with the API key)
+  /// instead of a direct upstream request, which is the whole point of running
+  /// a service: one client's rate limit instead of the phone's.
+  final bool viaService;
+
   const ScrapedCandidate({
     required this.source,
     required this.sourceId,
@@ -160,6 +169,7 @@ class ScrapedCandidate {
     this.coverBytes,
     this.lyrics,
     this.score = 0,
+    this.viaService = false,
   });
 
   String get key => '$source:$sourceId';
@@ -189,6 +199,7 @@ class ScrapedCandidate {
       coverBytes: coverBytes ?? this.coverBytes,
       lyrics: lyrics ?? this.lyrics,
       score: score ?? this.score,
+      viaService: viaService,
     );
   }
 }
@@ -899,6 +910,163 @@ class MetadataScraper {
     return null;
   }
 
+  /// The search-only convenience of the service response: absent and empty
+  /// both mean "not carried", which is what [ScrapedCandidate] wants.
+  static String? _nullIfEmpty(String value) {
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// The service client for the configured server, or null when the service is
+  /// off or nothing is configured.
+  ///
+  /// The built-in providers stay the fallback for both cases: a phone that has
+  /// never seen a scrape server must still be able to search, and so must one
+  /// whose server is down right now.
+  ScrapeApiClient? _serviceClient() {
+    if (!scrapeSwitchNotifier.value) {
+      return null;
+    }
+    final server = activeScrapeServer;
+    if (server == null) {
+      return null;
+    }
+    ScrapeApiClient.rememberAddress = markScrapeServerAlive;
+    return ScrapeApiClient(server);
+  }
+
+  /// Searches through the configured scrape service.
+  ///
+  /// Returns null whenever the caller should use the built-in providers: the
+  /// service is off, unconfigured, unreachable, or answered nothing at all. A
+  /// per-source error is not a reason to fall back - the other sources may
+  /// still have the track - so only an empty answer does.
+  Future<MetadataScrapeResult?> _searchService(
+    MetadataQuery query, {
+    required bool allSources,
+  }) async {
+    final client = _serviceClient();
+    if (client == null) {
+      return null;
+    }
+    final ScrapeSearchResult? answer;
+    try {
+      answer = await client.search(
+        title: query.title,
+        artist: query.artist,
+        album: query.album,
+        track: query.track,
+        year: query.year,
+        filename: query.filename.isEmpty ? null : query.filename,
+        directory: query.directory,
+        excludeIds: query.excludeIds,
+        all: allSources,
+        limitPerSource: 5,
+      );
+    } catch (e) {
+      logger.output('[scrape] service failed, using built-in sources: $e');
+      return null;
+    }
+    if (answer == null || answer.isEmpty) {
+      if (answer != null && answer.errors.isNotEmpty) {
+        logger.output('[scrape] service errors, using built-in sources: '
+            '${answer.errors}');
+      }
+      return null;
+    }
+    final groups = <String, List<ScrapedCandidate>>{};
+    answer.groups.forEach((source, hits) {
+      final scored = <ScrapedCandidate>[];
+      for (final hit in hits) {
+        if (query.excludeIds.contains(hit.sourceId)) {
+          continue;
+        }
+        final base = ScrapedCandidate(
+          source: hit.source,
+          sourceId: hit.sourceId,
+          title: _nullIfEmpty(hit.title),
+          artist: _nullIfEmpty(hit.artist),
+          album: _nullIfEmpty(hit.album),
+          albumArtist: _nullIfEmpty(hit.albumArtist),
+          year: hit.year,
+          track: hit.track,
+          coverUrl: hit.cover?.url,
+          viaService: true,
+        );
+        // The app scores its own way for every source, so the service and the
+        // built-in providers produce comparable numbers on screen.
+        scored.add(base.copyWith(score: scoreCandidate(query, base)));
+      }
+      if (scored.isEmpty) {
+        return;
+      }
+      final order = <(int, ScrapedCandidate)>[];
+      for (var i = 0; i < scored.length; i++) {
+        order.add((i, scored[i]));
+      }
+      order.sort((a, b) {
+        final byScore = b.$2.score.compareTo(a.$2.score);
+        return byScore != 0 ? byScore : a.$1.compareTo(b.$1);
+      });
+      final visible = <ScrapedCandidate>[
+        for (final entry in order.take(5)) entry.$2,
+      ];
+      groups[source] = visible;
+    });
+    if (groups.isEmpty) {
+      return null;
+    }
+    return MetadataScrapeResult(
+      groups: groups,
+      errors: Map<String, String>.from(answer.errors),
+    );
+  }
+
+  /// The cover bytes of [candidate], from the service when it found it there.
+  ///
+  /// The UI calls this instead of a provider directly so a service candidate
+  /// downloads through the service (which caches) rather than from the phone.
+  Future<Uint8List?> coverBytesFor(ScrapedCandidate candidate) async {
+    if (candidate.viaService) {
+      final client = _serviceClient();
+      final url = candidate.coverUrl;
+      if (client == null || url == null || url.isEmpty) {
+        return null;
+      }
+      try {
+        final bytes = await client.fetchImage(url, size: 'orig');
+        return bytes == null || bytes.isEmpty
+            ? null
+            : Uint8List.fromList(bytes);
+      } catch (e) {
+        logger.output('[scrape] service cover failed: $e');
+        return null;
+      }
+    }
+    return providerOf(candidate.source)?.fetchCoverBytes(candidate);
+  }
+
+  /// The lyrics of [candidate], fetched through the service when it found the
+  /// candidate there so the upstream source is asked through its cache.
+  Future<String?> lyricsFor(ScrapedCandidate candidate) async {
+    if (candidate.viaService) {
+      final client = _serviceClient();
+      if (client == null) {
+        return null;
+      }
+      try {
+        return await client.fetchLyrics(
+          source: candidate.source,
+          sourceId: candidate.sourceId,
+        );
+      } catch (e) {
+        logger.output('[scrape] service lyrics failed: $e');
+        return null;
+      }
+    }
+    return providerOf(candidate.source)?.fetchLyrics(candidate);
+  }
+
   /// Searches the sources in order and stops at the first that has results,
   /// unless [allSources] is set. [excludeIds] keeps a "next batch" request from
   /// repeating what is already on screen.
@@ -906,6 +1074,13 @@ class MetadataScraper {
     MetadataQuery query, {
     bool allSources = false,
   }) async {
+    final serviceResult = await _searchService(
+      query,
+      allSources: allSources,
+    );
+    if (serviceResult != null) {
+      return serviceResult;
+    }
     final groups = <String, List<ScrapedCandidate>>{};
     final errors = <String, String>{};
     for (final provider in providers) {

@@ -1,13 +1,10 @@
-import 'dart:convert';
 import 'dart:math';
-
-import 'package:crypto/crypto.dart';
 
 /// One configured `lain-ttml-api` server.
 ///
-/// Same shape as a comment server: two addresses (LAN / public), optional
-/// credentials that turn into a token, and a remembered address so a move
-/// between home and away does not probe both every time.
+/// Same shape as a comment server: two addresses (LAN / public), an optional
+/// `X-API-Key`, and a remembered address so a move between home and away does
+/// not probe both every time.
 class TtmlServer {
   final String id;
   String name;
@@ -20,8 +17,8 @@ class TtmlServer {
   String publicHost;
   String publicPort;
 
-  String username;
-  String password;
+  /// `X-API-Key` the server was deployed with; empty means it needs none.
+  String apiKey;
 
   bool ignoreLanCert;
   bool ignorePublicCert;
@@ -36,8 +33,7 @@ class TtmlServer {
     this.lanPort = '',
     this.publicHost = '',
     this.publicPort = '',
-    this.username = '',
-    this.password = '',
+    this.apiKey = '',
     this.ignoreLanCert = false,
     this.ignorePublicCert = false,
     this.lastGoodUrl,
@@ -45,13 +41,8 @@ class TtmlServer {
 
   bool get isSecure => scheme == 'https';
 
-  bool get needsToken => username.trim().isNotEmpty || password.isNotEmpty;
-
-  /// The token the server expects: sha256 of username + password + the base URL
-  /// used for the request, exactly as `lain-ttml-api` (and `ncm-comment-api`)
-  /// computes it.
-  String tokenFor(String baseUrl) =>
-      sha256.convert(utf8.encode('$username$password$baseUrl')).toString();
+  /// The API key is optional: a server deployed without one needs none.
+  bool get needsApiKey => apiKey.trim().isNotEmpty;
 
   bool get hasLan => lanHost.trim().isNotEmpty;
 
@@ -111,8 +102,7 @@ class TtmlServer {
     'lanPort': lanPort,
     'publicHost': publicHost,
     'publicPort': publicPort,
-    'username': username,
-    'password': password,
+    'apiKey': apiKey,
     'ignoreLanCert': ignoreLanCert,
     'ignorePublicCert': ignorePublicCert,
     'lastGoodUrl': lastGoodUrl,
@@ -134,8 +124,7 @@ class TtmlServer {
       lanPort: '${raw['lanPort'] ?? ''}',
       publicHost: '${raw['publicHost'] ?? ''}',
       publicPort: '${raw['publicPort'] ?? ''}',
-      username: '${raw['username'] ?? ''}',
-      password: '${raw['password'] ?? ''}',
+      apiKey: '${raw['apiKey'] ?? ''}',
       ignoreLanCert: raw['ignoreLanCert'] as bool? ?? false,
       ignorePublicCert: raw['ignorePublicCert'] as bool? ?? false,
       lastGoodUrl: raw['lastGoodUrl'] == null ? null : '${raw['lastGoodUrl']}',

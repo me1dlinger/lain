@@ -3271,4 +3271,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String sessionTracks(int count) {
     return '$count tracks';
   }
+
+  @override
+  String get apiKeyHint => 'The API_KEY configured on the server; optional';
+
+  @override
+  String get coverService => 'Cover service';
+
+  @override
+  String get coverServiceHint =>
+      'Looks covers up by artist and album while playing, uploading when missing';
+
+  @override
+  String get scrapeService => 'Scrape service';
+
+  @override
+  String get scrapeServiceHint =>
+      'Search metadata through lain-scrape-api; uses the built-in sources when unset';
+
+  @override
+  String get addCoverServer => 'Add cover server';
+
+  @override
+  String get addScrapeServer => 'Add scrape server';
+
+  @override
+  String get coverServers => 'Cover service';
+
+  @override
+  String get scrapeServers => 'Scrape service';
+
+  @override
+  String get coverSwitch => 'Cover service';
+
+  @override
+  String get coverSwitchDesc =>
+      'Look covers up by artist and album while playing; upload the cover when the service lacks it';
+
+  @override
+  String get scrapeSwitch => 'Scrape service';
+
+  @override
+  String get scrapeSwitchDesc =>
+      'Search metadata through lain-scrape-api; fall back to the built-in sources when unset or unreachable';
+
+  @override
+  String get coverServerName => 'Cover service name';
+
+  @override
+  String get scrapeServerName => 'Scrape service name';
+
+  @override
+  String get coverNoServer => 'No cover service configured';
+
+  @override
+  String get scrapeNoServer => 'No scrape service configured';
+
+  @override
+  String get connectFailed => 'Connection failed';
+
+  @override
+  String get coverServer => 'Cover service';
+
+  @override
+  String get scrapeServer => 'Scrape service';
 }

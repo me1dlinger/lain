@@ -3209,4 +3209,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String sessionTracks(int count) {
     return '$count 首';
   }
+
+  @override
+  String get apiKeyHint => '填写服务端配置的 API_KEY，可留空';
+
+  @override
+  String get coverService => '封面服务';
+
+  @override
+  String get coverServiceHint => '播放任何歌曲时按艺术家和专辑查找封面，缺少时上传';
+
+  @override
+  String get scrapeService => '刮削服务';
+
+  @override
+  String get scrapeServiceHint => '用 lain-scrape-api 搜索候选元数据，未配置时使用内置直连';
+
+  @override
+  String get addCoverServer => '添加封面服务';
+
+  @override
+  String get addScrapeServer => '添加刮削服务';
+
+  @override
+  String get coverServers => '封面服务';
+
+  @override
+  String get scrapeServers => '刮削服务';
+
+  @override
+  String get coverSwitch => '封面服务';
+
+  @override
+  String get coverSwitchDesc => '播放歌曲时按艺术家和专辑查找封面，服务缺少该封面时自动上传';
+
+  @override
+  String get scrapeSwitch => '刮削服务';
+
+  @override
+  String get scrapeSwitchDesc => '使用 lain-scrape-api 搜索候选元数据；未配置或不可达时退回内置直连';
+
+  @override
+  String get coverServerName => '封面服务名称';
+
+  @override
+  String get scrapeServerName => '刮削服务名称';
+
+  @override
+  String get coverNoServer => '尚未配置封面服务';
+
+  @override
+  String get scrapeNoServer => '尚未配置刮削服务';
+
+  @override
+  String get connectFailed => '连接失败';
+
+  @override
+  String get coverServer => '封面服务';
+
+  @override
+  String get scrapeServer => '刮削服务';
 }

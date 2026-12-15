@@ -378,21 +378,18 @@ class CommentClient {
     List<String> failures,
   ) async {
     final target = Uri.parse(base);
-    final withToken = Map<String, String>.of(params);
-    // The server derives its token from its own configured URL, which is the
-    // address used here; a token for another address would be rejected.
-    if (server.needsToken) {
-      withToken['token'] = server.tokenFor(base);
-    }
     final uri = target.replace(
       path: target.path == '/' || target.path.isEmpty ? path : '${target.path}$path',
-      queryParameters: withToken,
+      queryParameters: params,
     );
 
     final client = _clientFor(base);
     try {
       final request = await client.getUrl(uri).timeout(_requestTimeout);
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      if (server.needsApiKey) {
+        request.headers.set('X-API-Key', server.apiKey.trim());
+      }
       final response = await request.close().timeout(_requestTimeout);
       final status = response.statusCode;
       if (status != 200) {

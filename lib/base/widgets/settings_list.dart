@@ -53,6 +53,10 @@ import 'package:lain/base/widgets/cache_storage_dashboard.dart';
 import 'package:lain/base/data/playback_effect_settings.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/widgets/comment_settings_page.dart';
+import 'package:lain/base/widgets/cover_settings_page.dart';
+import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/widgets/scrape_settings_page.dart';
 import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/cache_download_manager.dart';
 import 'package:lain/base/widgets/cache_download_dialog.dart';
@@ -554,6 +558,8 @@ class _SettingsListState extends State<SettingsList> {
               );
             },
           ),
+          coverSettingsListTile(context, l10n),
+          scrapeSettingsListTile(context, l10n),
           if (Platform.isIOS && viewModeNotifier.value != .bigPicture)
             premiumFeaturesListTile(context, l10n),
         ];
@@ -734,6 +740,76 @@ class _SettingsListState extends State<SettingsList> {
         borderRadius: BorderRadius.circular(10),
         child: Material(color: Colors.transparent, child: child),
       ),
+    );
+  }
+
+  /// The cover service (lain-cover-api): one cover per artist and album, and
+  /// the URL a car can open - which is what lets a local track broadcast the
+  /// same artwork shape as a streamed one.
+  Widget coverSettingsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        coverSwitchNotifier,
+        coverActiveServerIdNotifier,
+      ]),
+      builder: (context, child) {
+        final server = activeCoverServer;
+        final status = !coverSwitchNotifier.value
+            ? l10n.commentOff
+            : server == null
+            ? l10n.coverNoServer
+            : l10n.commentOnWithServer(server.name);
+        return ListTile(
+          leading: Icon(
+            Icons.image_outlined,
+            size: iconSize,
+            color: iconColor.value,
+          ),
+          title: Text(l10n.coverService),
+          subtitle: Text(status),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            pushSettingsPage<void>(
+              context,
+              settingsPageRoute<void>(() => const CoverSettingsPage()),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// The scrape service (lain-scrape-api) with its built-in fallback.
+  Widget scrapeSettingsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        scrapeSwitchNotifier,
+        scrapeActiveServerIdNotifier,
+      ]),
+      builder: (context, child) {
+        final server = activeScrapeServer;
+        final status = !scrapeSwitchNotifier.value
+            ? l10n.commentOff
+            : server == null
+            ? l10n.scrapeNoServer
+            : l10n.commentOnWithServer(server.name);
+        return ListTile(
+          leading: Icon(
+            Icons.travel_explore_rounded,
+            size: iconSize,
+            color: iconColor.value,
+          ),
+          title: Text(l10n.scrapeService),
+          subtitle: Text(status),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            pushSettingsPage<void>(
+              context,
+              settingsPageRoute<void>(() => const ScrapeSettingsPage()),
+            );
+          },
+        );
+      },
     );
   }
 

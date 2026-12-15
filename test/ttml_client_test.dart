@@ -103,12 +103,14 @@ void main() {
     expect(calls.first.$3['sourceId'], '42');
   });
 
-  test('a token is added when credentials are configured', () async {
-    ttmlServer.username = 'u';
-    ttmlServer.password = 'p';
+  test('an API key never appears in the query string', () async {
+    ttmlServer.apiKey = 'key';
+    expect(ttmlServer.needsApiKey, isTrue);
     await client().search(title: 'かくれんぼ');
-    final expected = ttmlServer.tokenFor('http://127.0.0.1:8383');
-    expect(calls.single.$3['token'], expected);
+    // The key travels in the X-API-Key header (set by the request builder);
+    // the legacy token query parameter is gone with the credentials.
+    expect(calls.single.$3, isNot(contains('token')));
+    expect(calls.single.$3, isNot(contains('apiKey')));
   });
 
   test('a server error is a client exception with its status', () async {

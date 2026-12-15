@@ -1,7 +1,4 @@
-import 'dart:convert';
 import 'dart:math';
-
-import 'package:crypto/crypto.dart';
 
 /// One configured comment server.
 ///
@@ -27,9 +24,8 @@ class CommentServer {
   String publicHost;
   String publicPort;
 
-  /// Credentials are optional: a server deployed without them needs none.
-  String username;
-  String password;
+  /// `X-API-Key` the server was deployed with; empty means it needs none.
+  String apiKey;
 
   /// Accept the address's certificate without validating it, per address,
   /// since a NAS on the LAN usually serves a self-signed certificate while the
@@ -49,8 +45,7 @@ class CommentServer {
     this.lanPort = '',
     this.publicHost = '',
     this.publicPort = '',
-    this.username = '',
-    this.password = '',
+    this.apiKey = '',
     this.ignoreLanCert = false,
     this.ignorePublicCert = false,
     this.lastGoodUrl,
@@ -58,13 +53,9 @@ class CommentServer {
 
   bool get isSecure => scheme == 'https';
 
-  /// A token is only required by a server deployed with credentials.
-  bool get needsToken => username.trim().isNotEmpty || password.isNotEmpty;
+  /// The API key is optional: a server deployed without one needs none.
+  bool get needsApiKey => apiKey.trim().isNotEmpty;
 
-  /// The token the server expects: sha256 of username + password + the base
-  /// URL it was configured with, exactly as the review_app server computes it.
-  String tokenFor(String baseUrl) =>
-      sha256.convert(utf8.encode('$username$password$baseUrl')).toString();
 
   bool get hasLan => lanHost.trim().isNotEmpty;
 
@@ -127,8 +118,7 @@ class CommentServer {
     'lanPort': lanPort,
     'publicHost': publicHost,
     'publicPort': publicPort,
-    'username': username,
-    'password': password,
+    'apiKey': apiKey,
     'ignoreLanCert': ignoreLanCert,
     'ignorePublicCert': ignorePublicCert,
     'lastGoodUrl': lastGoodUrl,
@@ -150,8 +140,7 @@ class CommentServer {
       lanPort: '${raw['lanPort'] ?? ''}',
       publicHost: '${raw['publicHost'] ?? ''}',
       publicPort: '${raw['publicPort'] ?? ''}',
-      username: '${raw['username'] ?? ''}',
-      password: '${raw['password'] ?? ''}',
+      apiKey: '${raw['apiKey'] ?? ''}',
       ignoreLanCert: raw['ignoreLanCert'] as bool? ?? false,
       ignorePublicCert: raw['ignorePublicCert'] as bool? ?? false,
       lastGoodUrl: raw['lastGoodUrl'] == null ? null : '${raw['lastGoodUrl']}',
