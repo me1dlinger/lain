@@ -91,7 +91,15 @@ class CoverBackfill {
         if (artist.trim().isEmpty && name.trim().isEmpty) {
           continue;
         }
-        var cover = album.albumCoverPicture;
+        // An album the service already has is not touched at all: no cover
+        // extraction, no re-encode, no request.
+        if (coverService.cachedUrlFor(artist, name) != null) {
+          continue;
+        }
+        // Cache first: the album cover is usually already on disk (it is what
+        // the lists show), and only a library whose cache was cleared has to
+        // extract it from the audio file's tags.
+        final cover = album.albumCoverPicture;
         if (!cover.isExist || cover.path.isEmpty) {
           try {
             await loadPictureSafe(cover);
@@ -100,14 +108,16 @@ class CoverBackfill {
         final coverPath = cover.path;
         String? imagePath;
         if (coverPath.isNotEmpty && File(coverPath).existsSync()) {
+          // The sharp upload copy, not the broadcast thumbnail: the service
+          // stores one image and serves every size from it.
           imagePath =
-              mediaArt.readyPath(coverPath, maxSide: MediaArt.broadcastSide) ??
+              mediaArt.readyPath(coverPath, maxSide: MediaArt.uploadSide) ??
               await mediaArt.smallFor(
                 coverPath,
-                maxSide: MediaArt.broadcastSide,
+                maxSide: MediaArt.uploadSide,
+                maxBytes: MediaArt.maxUploadBytes,
               );
         }
-        final hadCover = coverService.cachedUrlFor(artist, name) != null;
         try {
           await coverService.resolve(
             artist: artist,
@@ -115,7 +125,7 @@ class CoverBackfill {
             localPath: imagePath ?? (coverPath.isNotEmpty ? coverPath : null),
           );
         } catch (_) {}
-        if (!hadCover && coverService.cachedUrlFor(artist, name) != null) {
+        if (coverService.cachedUrlFor(artist, name) != null) {
           uploaded++;
         }
         final done = (progress.value?.done ?? 0) + 1;

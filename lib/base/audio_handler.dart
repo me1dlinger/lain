@@ -3699,24 +3699,34 @@ class MyAudioHandler extends BaseAudioHandler {
       return remaining.isNegative ? Duration.zero : remaining;
     }
 
-    var cover = song.picture.path;
-    if (cover.isEmpty || !File(cover).existsSync()) {
-      try {
-        await loadPictureSafe(song.picture, priority: true).timeout(left());
-      } catch (_) {}
-      cover = song.picture.path;
+    // Resolve the service URL in parallel with the bitmap: it is the artwork a
+    // smart head unit actually fetches, so a first item that carries it is
+    // better than one that only carries the bitmap fallback.
+    final urlWarm = _ensureCoverServiceUrl(song).catchError((_) => null);
+    try {
+      var cover = song.picture.path;
       if (cover.isEmpty || !File(cover).existsSync()) {
+        try {
+          await loadPictureSafe(song.picture, priority: true).timeout(left());
+        } catch (_) {}
+        cover = song.picture.path;
+        if (cover.isEmpty || !File(cover).existsSync()) {
+          return;
+        }
+      }
+      if (mediaArt.readyPath(cover, maxSide: MediaArt.broadcastSide) != null) {
         return;
       }
+      try {
+        await mediaArt
+            .smallFor(cover, maxSide: MediaArt.broadcastSide)
+            .timeout(left());
+      } catch (_) {}
+    } finally {
+      try {
+        await urlWarm.timeout(left());
+      } catch (_) {}
     }
-    if (mediaArt.readyPath(cover, maxSide: MediaArt.broadcastSide) != null) {
-      return;
-    }
-    try {
-      await mediaArt
-          .smallFor(cover, maxSide: MediaArt.broadcastSide)
-          .timeout(left());
-    } catch (_) {}
   }
 
   /// Loads (or extracts) a local cover and makes the adaptive broadcast copy.
@@ -3816,51 +3826,97 @@ class MyAudioHandler extends BaseAudioHandler {
   /// Failures are silent on purpose: the service is an optimisation of the
   /// artwork, never a reason for playback or the lyric broadcast to wait.
   Future<void> _resolveCoverServiceUrl(MyAudioMetadata song) async {
-    if (!broadcastCoverNotifier.value || !coverService.enabled) {
+    final url = await _ensureCoverServiceUrl(song);
+    if (url == null) {
       return;
+    }
+    _applyCoverServiceUrl(song, url);
+  }
+
+  /// Resolves this track's cover service URL without touching the session.
+  ///
+  /// The URL is what a smart head unit fetches, so the first item should carry
+  /// it when it can: the local cover preparation resolves it alongside the
+  /// bitmap, and whatever is not ready in the budget is filled in by the
+  /// artwork republish. Null when the service is off or does not know the
+  /// album.
+  Future<String?> _ensureCoverServiceUrl(MyAudioMetadata song) async {
+    if (!broadcastCoverNotifier.value || !coverService.enabled) {
+      return null;
     }
     final artist = getArtist(song);
     final album = getAlbum(song);
     if (artist.trim().isEmpty && album.trim().isEmpty) {
-      return;
+      return null;
     }
     // A remembered URL costs nothing: no lookup, no upload, not even a
-    // request. Announce it straight away, which is what makes switching
-    // between albums of the same artist as cheap as replaying one.
+    // request. Handing it out straight away is what makes switching between
+    // albums of the same artist as cheap as replaying one.
     final cached = coverService.carUrlFor(artist, album);
     if (cached != null) {
-      _applyCoverServiceUrl(song, cached);
-      return;
+      return cached;
     }
     final coverPath = song.picture.path;
     final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
-    // Upload the broadcast-sized copy when there is one: it is ~150 KB instead
-    // of several megabytes, so the first play of an album spends far less time
-    // on the wire and the service decodes a small image instead of a large one.
-    final small = onDisk
-        ? mediaArt.readyPath(coverPath, maxSide: MediaArt.broadcastSide)
-        : null;
     final started = DateTime.now();
     try {
-      await coverService.resolve(
-        artist: artist,
-        album: album,
-        localPath: small ?? (onDisk ? coverPath : null),
-        bytes: song.picture.remoteResolver,
-      );
+      if (_useLocalBroadcast) {
+        if (!onDisk) {
+          // The artwork is still being extracted: only ask whether the service
+          // already knows this album. A miss here must not look like a failed
+          // upload, or the album would be skipped for minutes.
+          await coverService.lookupOnly(artist: artist, album: album);
+        } else {
+          // Local covers are uploaded as the sharp 1280 px copy (a few hundred
+          // KB), not as the multi-megabyte original embedded in the file.
+          await coverService.resolve(
+            artist: artist,
+            album: album,
+            localPath: coverPath,
+            bytes: () => _coverUploadBytes(coverPath),
+          );
+        }
+      } else {
+        await coverService.resolve(
+          artist: artist,
+          album: album,
+          localPath: onDisk ? coverPath : null,
+          bytes: song.picture.remoteResolver,
+        );
+      }
     } catch (_) {
-      return;
+      return null;
     } finally {
       _mediaLog(
         'cover service "${getArtist(song)} - ${getAlbum(song)}" '
         'in ${DateTime.now().difference(started).inMilliseconds}ms',
       );
     }
-    final url = coverService.carUrlFor(artist, album);
-    if (url == null) {
-      return;
+    return coverService.carUrlFor(artist, album);
+  }
+
+  /// The bytes uploaded for a local cover: a 1280 px JPEG instead of the
+  /// original. Falls back to the broadcast copy, and only then to the source
+  /// file, so a cover that cannot be re-encoded still reaches the service.
+  Future<List<int>?> _coverUploadBytes(String coverPath) async {
+    try {
+      final sharp = mediaArt.readyPath(coverPath, maxSide: MediaArt.uploadSide) ??
+          await mediaArt.smallFor(
+            coverPath,
+            maxSide: MediaArt.uploadSide,
+            maxBytes: MediaArt.maxUploadBytes,
+          );
+      final path = sharp ??
+          mediaArt.readyPath(coverPath, maxSide: MediaArt.broadcastSide) ??
+          coverPath;
+      final file = File(path);
+      if (!await file.exists()) {
+        return null;
+      }
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
     }
-    _applyCoverServiceUrl(song, url);
   }
 
   /// Hands [url] to the media session, unless it is already what the session

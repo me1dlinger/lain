@@ -91,6 +91,18 @@ class MediaArt {
 
   static const int quality = 88;
 
+  /// Longest side of the copy that is uploaded to the cover service.
+  ///
+  /// The head unit fetches the service's 512 variant, but the stored image is
+  /// what the service keeps and serves for any size, so it must be sharp: 1280
+  /// px is crisp on a car screen and, re-encoded as JPEG, a few hundred KB
+  /// instead of the multi-megabyte cover embedded in the audio file.
+  static const int uploadSide = 1280;
+
+  /// The most an uploaded cover may weigh: sharp enough to be worth storing,
+  /// small enough that filling a library is not an upload of that library.
+  static const int maxUploadBytes = 600 * 1024;
+
   /// The most a broadcast cover may weigh. A head unit shows a thumbnail, and
   /// the image travels over a Bluetooth link that is slow enough for a large
   /// one to be the reason a cover arrives long after the title did.
@@ -145,16 +157,23 @@ class MediaArt {
   /// cover cannot be read or decoded; the caller then publishes nothing for the
   /// artwork, so a later attempt can still succeed instead of pinning the
   /// failure.
-  Future<String?> smallFor(String coverPath, {int maxSide = broadcastSide}) {
+  Future<String?> smallFor(
+    String coverPath, {
+    int maxSide = broadcastSide,
+    int? maxBytes,
+  }) {
     final ready = readyPath(coverPath, maxSide: maxSide);
     if (ready != null) {
       return Future.value(ready);
     }
     final key = _key(coverPath, maxSide);
-    return _pending.putIfAbsent(key, () => _make(coverPath, maxSide));
+    return _pending.putIfAbsent(
+      key,
+      () => _make(coverPath, maxSide, maxBytes),
+    );
   }
 
-  Future<String?> _make(String coverPath, int maxSide) async {
+  Future<String?> _make(String coverPath, int maxSide, [int? maxBytes]) async {
     final key = _key(coverPath, maxSide);
     try {
       final source = File(coverPath);
@@ -184,7 +203,11 @@ class MediaArt {
       if (encoded == null) {
         return null;
       }
-      encoded = await _fitBudget(encoded, maxSide);
+      encoded = await _fitBudget(
+        encoded,
+        maxSide,
+        maxBytes ?? maxBroadcastBytes,
+      );
 
       await target.create(recursive: true);
       await target.writeAsBytes(encoded, flush: true);
@@ -231,7 +254,7 @@ class MediaArt {
       );
       var encoded = result.bytes ?? bytes;
       if (encoded.length > maxBroadcastBytes || result.bytes == null) {
-        encoded = await _fitBudget(encoded, maxSide);
+        encoded = await _fitBudget(encoded, maxSide, maxBroadcastBytes);
       }
       final target = File(_targetPath(coverPath, maxSide));
       await target.create(recursive: true);
@@ -249,11 +272,15 @@ class MediaArt {
   }
 
   /// Re-encodes [bytes] with a lower quality (and, if that is not enough, a
-  /// smaller side) until it fits [maxBroadcastBytes].
-  Future<Uint8List> _fitBudget(Uint8List bytes, int maxSide) async {
+  /// smaller side) until it fits [budget].
+  Future<Uint8List> _fitBudget(
+    Uint8List bytes,
+    int maxSide,
+    int budget,
+  ) async {
     var encoded = bytes;
     for (final quality in const [70, 55, 40, 30]) {
-      if (encoded.length <= maxBroadcastBytes) {
+      if (encoded.length <= budget) {
         return encoded;
       }
       final smaller = await compute(
@@ -265,7 +292,7 @@ class MediaArt {
       }
       encoded = smaller.bytes!;
     }
-    if (encoded.length > maxBroadcastBytes) {
+    if (encoded.length > budget) {
       final tiny = await compute(
         downscaleMediaArt,
         MediaArtRequest(

@@ -341,6 +341,46 @@ class CoverService {
     return future;
   }
 
+  /// Asks the service for a URL without uploading anything.
+  ///
+  /// When a track is about to be announced, the image that would be uploaded
+  /// may not be ready yet; looking up only means a cover uploaded by an earlier
+  /// track (or by the library sync) is still found, while a miss leaves no
+  /// failure behind for the album - the full resolve runs once the artwork is
+  /// there.
+  Future<String?> lookupOnly({
+    required String artist,
+    required String album,
+  }) async {
+    if (!enabled) {
+      return null;
+    }
+    final key = keyFor(artist, album);
+    final cached = _servers[activeCoverServer?.id]?[key]?.path;
+    if (cached != null) {
+      return cached;
+    }
+    final failed = _failed[key];
+    if (failed != null && DateTime.now().difference(failed) < _failureBackoff) {
+      return null;
+    }
+    final server = activeCoverServer;
+    if (server == null) {
+      return null;
+    }
+    CoverClient.rememberAddress = markCoverServerAlive;
+    try {
+      final hit = await CoverClient(
+        server,
+      ).lookupUrl(artist: artist, album: album);
+      if (hit != null && hit.isNotEmpty) {
+        _remember(server.id, key, hit);
+        return hit;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<String?> _resolveOnce({
     required String key,
     required String artist,
