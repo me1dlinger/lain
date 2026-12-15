@@ -1191,12 +1191,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsAutoKaraoke => '自动逐字歌词';
 
   @override
-  String get lyricsRomaji => '罗马音歌词';
-
-  @override
-  String get lyricsRomajiDescription => '在日文歌词下方显示罗马音';
-
-  @override
   String get offset => '偏移';
 
   @override
@@ -3269,6 +3263,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scrapeServer => '刮削服务';
+
+  @override
+  String get ttmlSwitch => 'TTML 歌词搜索';
+
+  @override
+  String get ttmlSwitchDesc => '关闭后不向 TTML 服务请求歌词';
 
   @override
   String get ttmlServerNotConfigured => '尚未配置 TTML 歌词服务';

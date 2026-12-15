@@ -1209,13 +1209,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsAutoKaraoke => 'Auto word timing';
 
   @override
-  String get lyricsRomaji => 'Romaji lyrics';
-
-  @override
-  String get lyricsRomajiDescription =>
-      'Show a romaji pronunciation line under Japanese lyrics';
-
-  @override
   String get offset => 'Offset';
 
   @override
@@ -3335,6 +3328,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scrapeServer => 'Scrape service';
+
+  @override
+  String get ttmlSwitch => 'TTML lyric search';
+
+  @override
+  String get ttmlSwitchDesc => 'When off, no TTML lyric request is sent';
 
   @override
   String get ttmlServerNotConfigured => 'No TTML lyric service configured';

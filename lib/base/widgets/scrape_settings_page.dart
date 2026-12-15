@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lain/base/data/scrape_server.dart';
 import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/scrape_api_client.dart';
@@ -29,12 +30,12 @@ class ScrapeSettingsPage extends StatelessWidget {
           : l10n.scrapeNoServer,
       serverSubtitle: server?.currentUrl.isNotEmpty == true
           ? server!.currentUrl
-          : 'lain-scrape-api',
+          : l10n.scrapeService,
       onEdit: (context) => pushServiceServerForm(
         context,
         title: l10n.scrapeService,
         draft: _draftOf(server),
-        defaultName: 'lain-scrape-api',
+        defaultName: l10n.scrapeService,
         onSave: (draft) => _save(context, draft),
       ),
     );
@@ -79,6 +80,7 @@ class ScrapeSettingsPage extends StatelessWidget {
     scrapeActiveServerIdNotifier.value = server.id;
     setting.save();
     showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    bumpServiceSettingsRevision();
     return null;
   }
 }

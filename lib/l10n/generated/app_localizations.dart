@@ -2414,18 +2414,6 @@ abstract class AppLocalizations {
   /// **'Auto word timing'**
   String get lyricsAutoKaraoke;
 
-  /// No description provided for @lyricsRomaji.
-  ///
-  /// In en, this message translates to:
-  /// **'Romaji lyrics'**
-  String get lyricsRomaji;
-
-  /// No description provided for @lyricsRomajiDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Show a romaji pronunciation line under Japanese lyrics'**
-  String get lyricsRomajiDescription;
-
   /// No description provided for @offset.
   ///
   /// In en, this message translates to:
@@ -6391,6 +6379,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scrape service'**
   String get scrapeServer;
+
+  /// No description provided for @ttmlSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'TTML lyric search'**
+  String get ttmlSwitch;
+
+  /// No description provided for @ttmlSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, no TTML lyric request is sent'**
+  String get ttmlSwitchDesc;
 
   /// No description provided for @ttmlServerNotConfigured.
   ///

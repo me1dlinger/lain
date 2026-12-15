@@ -14,6 +14,13 @@ final ttmlServers = <TtmlServer>[];
 /// Id of the server `搜索 TTML 歌词` asks, or null when none is selected.
 final ttmlActiveServerIdNotifier = ValueNotifier<String?>(null);
 
+/// Whether the TTML service is switched on.
+///
+/// Off means the app never asks the server, the same way the comment, cover,
+/// scrape and romaji services behave; the entries that would search TTML are
+/// hidden or explained instead.
+final ttmlSwitchNotifier = ValueNotifier<bool>(true);
+
 /// Whether the stored settings have been read into the notifiers above.
 bool ttmlSettingsLoaded = false;
 
@@ -39,6 +46,7 @@ void watchTtmlSettings() {
   }
   ttmlSettingsLoaded = true;
   ttmlActiveServerIdNotifier.addListener(_scheduleTtmlSave);
+  ttmlSwitchNotifier.addListener(_scheduleTtmlSave);
 }
 
 /// The server the lyric search uses, falling back to the only server there is.
@@ -56,6 +64,11 @@ TtmlServer? get activeTtmlServer {
   }
   return null;
 }
+
+/// Whether a TTML search can run right now: the switch is on and a server is
+/// configured.
+bool get ttmlServiceAvailable =>
+    ttmlSwitchNotifier.value && activeTtmlServer != null;
 
 void markTtmlServerAlive(TtmlServer server, String baseUrl) {
   final url = baseUrl.trim();

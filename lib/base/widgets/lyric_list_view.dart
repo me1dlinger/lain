@@ -10,6 +10,7 @@ import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
+import 'package:lain/base/data/romaji_setting.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/romaji.dart';
 import 'package:lain/base/services/romaji_cache.dart';
@@ -133,17 +134,13 @@ class LyricsListViewState extends State<LyricsListView>
 
   void _onCurrentSongChanged() {
     _trackSong();
-    if (lyricsRomajiNotifier.value) {
-      _loadRomaji();
-    }
+    _loadRomaji();
   }
 
   void _onSongInfoUpdated() {
     // The title/artist/album feed the Japanese hint and the cache key, so a tag
     // write has to rebuild the readings for this song.
-    if (lyricsRomajiNotifier.value) {
-      _loadRomaji();
-    }
+    _loadRomaji();
   }
 
   void _trackSong() {
@@ -159,12 +156,6 @@ class LyricsListViewState extends State<LyricsListView>
 
   void _loadRomaji() {
     final generation = ++_romajiGeneration;
-    if (!lyricsRomajiNotifier.value) {
-      if (_romaji != null) {
-        setState(() => _romaji = null);
-      }
-      return;
-    }
     if (lines.isEmpty) {
       if (_romaji != null) {
         setState(() => _romaji = null);
@@ -194,6 +185,15 @@ class LyricsListViewState extends State<LyricsListView>
       // The TTML brought its own romanisation: show it directly, never compute
       // or cache a reading for this song.
       _installRomaji(const [], signature, embedded: embedded);
+      return;
+    }
+    // Without a service the line readings cannot be produced, but a TTML that
+    // carries its own romanisation (above) still shows - it costs a request
+    // nobody has to make.
+    if (!romajiService.enabled) {
+      if (_romaji != null) {
+        setState(() => _romaji = null);
+      }
       return;
     }
     // A finished conversion is kept in memory, so switching back to a known
@@ -326,12 +326,11 @@ class LyricsListViewState extends State<LyricsListView>
     WidgetsBinding.instance.addObserver(this);
     lines = widget.lines;
     currentLyricsIndexNotifier.addListener(scroll2CurrentIndex);
-    lyricsRomajiNotifier.addListener(_onRomajiSettingChanged);
+    romajiSwitchNotifier.addListener(_onRomajiSettingChanged);
+    romajiActiveServerIdNotifier.addListener(_onRomajiSettingChanged);
     currentSongNotifier.addListener(_onCurrentSongChanged);
     _trackSong();
-    if (lyricsRomajiNotifier.value) {
-      _loadRomaji();
-    }
+    _loadRomaji();
   }
 
   @override
@@ -348,7 +347,7 @@ class LyricsListViewState extends State<LyricsListView>
         // the new ones while the new conversion is running.
         _romaji = null;
         _romajiSignature = null;
-        if (lyricsRomajiNotifier.value) {
+        if (romajiService.enabled) {
           _loadRomaji();
         }
       }
@@ -359,7 +358,8 @@ class LyricsListViewState extends State<LyricsListView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     currentLyricsIndexNotifier.removeListener(scroll2CurrentIndex);
-    lyricsRomajiNotifier.removeListener(_onRomajiSettingChanged);
+    romajiSwitchNotifier.removeListener(_onRomajiSettingChanged);
+    romajiActiveServerIdNotifier.removeListener(_onRomajiSettingChanged);
     currentSongNotifier.removeListener(_onCurrentSongChanged);
     _trackedSongUpdate?.removeListener(_onSongInfoUpdated);
     _trackedSongUpdate = null;

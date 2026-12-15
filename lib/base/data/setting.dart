@@ -279,7 +279,6 @@ class Setting {
     lyricsFullscreenTextAlignNotifier.value = lyricsTextAlignFromName(
       json['lyricsFullscreenTextAlign'],
     );
-    lyricsRomajiNotifier.value = json['lyricsRomaji'] as bool? ?? false;
     lyricsAutoKaraokeNotifier.value =
         json['lyricsAutoKaraoke'] as bool? ?? false;
     lyricsCoverMotionNotifier.value =
@@ -424,6 +423,8 @@ class Setting {
         if (ttmlServersRaw is List)
           for (final raw in ttmlServersRaw) ?TtmlServer.fromJson(raw),
       ]);
+    ttmlSwitchNotifier.value =
+        json['ttmlSwitch'] as bool? ?? ttmlSwitchNotifier.value;
     final ttmlActiveId = json['ttmlActiveServerId']?.toString() ?? '';
     ttmlActiveServerIdNotifier.value = ttmlActiveId.isEmpty
         ? null
@@ -559,7 +560,6 @@ class Setting {
         'lyricsTextAlign': lyricsTextAlignNotifier.value.name,
         'lyricsFullscreenTextAlign':
             lyricsFullscreenTextAlignNotifier.value.name,
-        'lyricsRomaji': lyricsRomajiNotifier.value,
         'lyricsAutoKaraoke': lyricsAutoKaraokeNotifier.value,
         'lyricsCoverMotion': lyricsCoverMotionNotifier.value,
         'lyricsMeshGradient': lyricsMeshGradientNotifier.value,
@@ -635,6 +635,7 @@ class Setting {
         ],
         'commentActiveServerId': commentActiveServerIdNotifier.value,
 
+        'ttmlSwitch': ttmlSwitchNotifier.value,
         'ttmlServers': [for (final server in ttmlServers) server.toJson()],
         'ttmlActiveServerId': ttmlActiveServerIdNotifier.value,
 

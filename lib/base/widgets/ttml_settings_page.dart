@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/data/ttml_server.dart';
 import 'package:lain/base/data/ttml_setting.dart';
@@ -20,6 +21,9 @@ class TtmlSettingsPage extends StatelessWidget {
     return ServiceSettingsPage(
       title: l10n.ttmlServers,
       glyph: 'Tt',
+      switchNotifier: ttmlSwitchNotifier,
+      switchTitle: l10n.ttmlSwitch,
+      switchDescription: l10n.ttmlSwitchDesc,
       sectionTitle: l10n.ttmlServers,
       serverTitle: server?.name.isNotEmpty == true
           ? server!.name
@@ -77,6 +81,7 @@ class TtmlSettingsPage extends StatelessWidget {
     ttmlActiveServerIdNotifier.value = server.id;
     setting.save();
     showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    bumpServiceSettingsRevision();
     return null;
   }
 }

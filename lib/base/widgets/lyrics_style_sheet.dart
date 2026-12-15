@@ -7,7 +7,6 @@ import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
-import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
@@ -45,7 +44,6 @@ class _LyricsStyleSheet extends StatelessWidget {
           lyricsFullscreenFontWeightNotifier,
           lyricsTextAlignNotifier,
           lyricsFullscreenTextAlignNotifier,
-          lyricsRomajiNotifier,
           fontFamilyNotifier,
         ]),
         builder: (context, child) {
@@ -80,7 +78,6 @@ class _LyricsStyleSheet extends StatelessWidget {
                 _fontWeightRow(context, textColor),
                 _fontFamilyRow(context, l10n, textColor),
                 _alignmentRow(l10n, textColor),
-                _romajiRow(l10n, textColor),
                 const SizedBox(height: 12),
               ],
             ),
@@ -352,22 +349,6 @@ class _LyricsStyleSheet extends StatelessWidget {
     );
   }
 
-  Widget _romajiRow(AppLocalizations l10n, Color textColor) {
-    if (fullscreen) {
-      return const SizedBox.shrink();
-    }
-    return _LyricsRow(
-      label: l10n.lyricsRomaji,
-      textColor: textColor,
-      child: SizedBox(
-        width: 50,
-        child: MySwitch(
-          valueNotifier: lyricsRomajiNotifier,
-          onToggleCallBack: setting.save,
-        ),
-      ),
-    );
-  }
 }
 
 class _LyricsRow extends StatelessWidget {

@@ -60,11 +60,6 @@ final lyricsFullscreenFontSizeOffsetNotifier = ValueNotifier(0.0);
 final lyricsFullscreenFontWeightNotifier = ValueNotifier(FontWeight.bold);
 final lyricsFullscreenTextAlignNotifier = ValueNotifier(LyricsTextAlign.auto);
 
-/// Whether Japanese lyric lines get a romaji pronunciation line below them.
-/// A word-timed (karaoke) line shows one reading under each word instead, with
-/// the line-level reading used only for lines that are not currently playing.
-final lyricsRomajiNotifier = ValueNotifier(false);
-
 /// Whether line-synced lyrics without real word timings get synthesized
 /// word/character timings (the folia-major `buildTimedWords` behaviour).
 ///

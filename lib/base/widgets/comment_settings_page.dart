@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/comment_client.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -86,6 +87,7 @@ class CommentSettingsPage extends StatelessWidget {
     commentActiveServerIdNotifier.value = server.id;
     setting.save();
     showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    bumpServiceSettingsRevision();
     return null;
   }
 }

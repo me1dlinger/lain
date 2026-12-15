@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/cover_backfill.dart';
@@ -143,6 +144,7 @@ class CoverSettingsPage extends StatelessWidget {
     coverActiveServerIdNotifier.value = server.id;
     setting.save();
     showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    bumpServiceSettingsRevision();
     return null;
   }
 }

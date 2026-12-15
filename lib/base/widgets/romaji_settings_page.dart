@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lain/base/data/romaji_server.dart';
 import 'package:lain/base/data/romaji_setting.dart';
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/romaji_api_client.dart';
@@ -79,6 +80,7 @@ class RomajiSettingsPage extends StatelessWidget {
     romajiActiveServerIdNotifier.value = server.id;
     setting.save();
     showCenterMessage('${server.name}\n${l10n.connectSuccess}', duration: 3000);
+    bumpServiceSettingsRevision();
     return null;
   }
 }

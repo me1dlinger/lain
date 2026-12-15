@@ -72,6 +72,7 @@ import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/stats_page.dart';
+import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/data/stream_quality.dart';
 import 'package:lain/layer/layers_manager.dart';
@@ -594,7 +595,6 @@ class _SettingsListState extends State<SettingsList> {
           gaplessListTile(l10n),
           resumeOnSkipListTile(l10n),
           appleSectionTitle(l10n.settingsSectionLyrics),
-          lyricsRomajiListTile(l10n),
           lyricsAutoKaraokeListTile(l10n),
           appleSectionTitle(l10n.settingsSectionOutput),
           ListTile(
@@ -737,9 +737,18 @@ class _SettingsListState extends State<SettingsList> {
   /// services; its mark is the letters rather than a material glyph.
   Widget ttmlSettingsListTile(BuildContext context, AppLocalizations l10n) {
     return ListenableBuilder(
-      listenable: ttmlActiveServerIdNotifier,
+      listenable: Listenable.merge([
+        ttmlSwitchNotifier,
+        ttmlActiveServerIdNotifier,
+        serviceSettingsRevision,
+      ]),
       builder: (context, child) {
         final server = activeTtmlServer;
+        final status = !ttmlSwitchNotifier.value
+            ? l10n.commentOff
+            : server == null
+            ? l10n.ttmlServerNotConfigured
+            : l10n.commentOnWithServer(server.name);
         return ListTile(
           leading: Icon(
             Icons.timer_outlined,
@@ -747,9 +756,7 @@ class _SettingsListState extends State<SettingsList> {
             color: iconColor.value,
           ),
           title: Text(l10n.ttmlServers),
-          subtitle: Text(
-            server == null ? l10n.ttmlServerNotConfigured : server.currentUrl,
-          ),
+          subtitle: Text(status),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () {
             pushSettingsPage<void>(
@@ -770,6 +777,7 @@ class _SettingsListState extends State<SettingsList> {
       listenable: Listenable.merge([
         coverSwitchNotifier,
         coverActiveServerIdNotifier,
+        serviceSettingsRevision,
       ]),
       builder: (context, child) {
         final server = activeCoverServer;
@@ -804,6 +812,7 @@ class _SettingsListState extends State<SettingsList> {
       listenable: Listenable.merge([
         scrapeSwitchNotifier,
         scrapeActiveServerIdNotifier,
+        serviceSettingsRevision,
       ]),
       builder: (context, child) {
         final server = activeScrapeServer;
@@ -837,6 +846,7 @@ class _SettingsListState extends State<SettingsList> {
       listenable: Listenable.merge([
         romajiSwitchNotifier,
         romajiActiveServerIdNotifier,
+        serviceSettingsRevision,
       ]),
       builder: (context, child) {
         final server = activeRomajiServer;
@@ -873,6 +883,7 @@ class _SettingsListState extends State<SettingsList> {
       listenable: Listenable.merge([
         commentSwitchNotifier,
         commentActiveServerIdNotifier,
+        serviceSettingsRevision,
       ]),
       builder: (context, child) {
         final server = activeCommentServer;
@@ -2426,24 +2437,6 @@ class _SettingsListState extends State<SettingsList> {
             setting.save();
             unawaited(refreshAutoKaraokeForCurrentSong());
           },
-        ),
-      ),
-    );
-  }
-
-  Widget lyricsRomajiListTile(AppLocalizations l10n) {
-    return ListTile(
-      leading: Icon(
-        Icons.translate_rounded,
-        size: iconSize,
-        color: iconColor.value,
-      ),
-      title: Text(l10n.lyricsRomaji),
-      trailing: SizedBox(
-        width: 50,
-        child: MySwitch(
-          valueNotifier: lyricsRomajiNotifier,
-          onToggleCallBack: setting.save,
         ),
       ),
     );

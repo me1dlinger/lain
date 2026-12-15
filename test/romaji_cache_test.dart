@@ -359,10 +359,30 @@ void main() {
       }
     });
 
+    // The conversion itself runs on the service; the stub stands in for it so
+    // the cache, the word distribution and the invalidation rules can be
+    // checked without a network round trip.
+    RomajiService serviceWithCache() => RomajiService(
+      cache: cache,
+      convert:
+          ({
+            required cacheKey,
+            required songId,
+            required songInfo,
+            required preferJapanese,
+            required lines,
+          }) async => [
+            for (final line in lines)
+              line.contains('君') || line.contains('夜空')
+                  ? 'kimi no namae'
+                  : null,
+          ],
+    );
+
     test(
-      'produces a whole-line and a per-token reading, then hits cache',
+      'produces a whole-line and a per-token reading, then hits the cache',
       () async {
-        final service = RomajiService(cache: cache);
+        final service = serviceWithCache();
         final result = await service.convertSong(
           songId: 'song-1',
           lines: ['君の名前'],
@@ -381,10 +401,10 @@ void main() {
         expect(cache.misses, 1);
         expect(cache.stores, 1);
 
-        // Dropping the worker would fail a re-conversion; an unchanged song
-        // is served from the cache instead.
-        service.dispose();
-        final cached = await service.convertSong(
+        // A fresh service has no in-memory result, so this one is answered by
+        // the disk cache without asking the service a second time.
+        final reopened = serviceWithCache();
+        final cached = await reopened.convertSong(
           songId: 'song-1',
           lines: ['君の名前'],
           tokenTexts: [
@@ -403,8 +423,7 @@ void main() {
     test(
       'a changed song info or lyric invalidates the cached reading',
       () async {
-        final service = RomajiService(cache: cache);
-        addTearDown(service.dispose);
+        final service = serviceWithCache();
         final first = await service.convertSong(
           songId: 'song-1',
           lines: ['君の名前'],

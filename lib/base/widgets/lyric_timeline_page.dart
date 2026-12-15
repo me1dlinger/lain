@@ -580,7 +580,7 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
 
   Future<void> _searchTtml() async {
     final l10n = AppLocalizations.of(context);
-    if (activeTtmlServer == null) {
+    if (!ttmlServiceAvailable) {
       showCenterMessage(l10n.ttmlNoServer, duration: 4000);
       return;
     }

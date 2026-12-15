@@ -212,7 +212,7 @@ class _TtmlEditorPageState extends State<TtmlEditorPage> {
 
   Future<void> _searchAgain() async {
     final l10n = AppLocalizations.of(context);
-    if (activeTtmlServer == null) {
+    if (!ttmlServiceAvailable) {
       showCenterMessage(l10n.ttmlNoServer, duration: 4000);
       return;
     }
