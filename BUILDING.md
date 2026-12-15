@@ -11,8 +11,8 @@
 ```json
 {
   "versionName": "1.0.0-beta1",
-  "nextBuildNumber": 949273,
-  "lastVersionCode": 951272
+  "nextBuildNumber": 949274,
+  "lastVersionCode": 951273
 }
 ```
 
