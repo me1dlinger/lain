@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lain/base/data/cover_server.dart';
 import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/services/cover_client.dart';
 import 'package:lain/base/services/cover_service.dart';
 
 void main() {
@@ -41,9 +42,15 @@ void main() {
       filePath: cacheFile().path,
       saveDelay: Duration.zero,
     );
+    // The app wires this to the persisted settings; a test only needs the
+    // address memory.
+    CoverClient.rememberAddress = (server, baseUrl) {
+      server.lastGoodUrl = baseUrl;
+    };
   });
 
   tearDown(() async {
+    CoverClient.rememberAddress = null;
     await service.flush();
     coverActiveServerIdNotifier.value = null;
     coverServers.clear();
@@ -144,5 +151,74 @@ void main() {
       'https://cover.example.com/covers/abc.jpg',
     );
     await reopened.flush();
+  });
+
+  test('a remembered URL the server lost is uploaded again', () async {
+    final paths = <String>[];
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => http.close(force: true));
+    http.listen((request) async {
+      paths.add(request.uri.path);
+      final response = request.response;
+      if (request.uri.path == '/api/v1/covers/lookup') {
+        response.statusCode = HttpStatus.notFound;
+      } else if (request.uri.path == '/api/v1/covers') {
+        await request.drain<void>();
+        response.statusCode = HttpStatus.created;
+        response.write(
+          jsonEncode({
+            'ok': true,
+            'hash': 'newhash',
+            'url': 'http://127.0.0.1:${http.port}/covers/newhash.jpg?size=512',
+          }),
+        );
+      } else {
+        response.statusCode = HttpStatus.notFound;
+      }
+      await response.close();
+    });
+    useServer(
+      CoverServer(
+        id: 's1',
+        name: 'local',
+        scheme: 'http',
+        lanHost: '127.0.0.1',
+        lanPort: '${http.port}',
+        publicHost: 'cover.example.com',
+      ),
+    );
+    await seed({
+      's1': {
+        CoverService.keyFor('Artist', 'Album'): {
+          'u': '/covers/old.jpg?size=512',
+          't': DateTime.now().millisecondsSinceEpoch,
+        },
+      },
+    });
+    await service.ensureLoaded();
+    expect(service.cachedUrlFor('Artist', 'Album'), '/covers/old.jpg?size=512');
+
+    final path = await service.revalidate(
+      artist: 'Artist',
+      album: 'Album',
+      bytes: () async => <int>[
+        0xFF,
+        0xD8,
+        0xFF,
+        0xE0,
+        0,
+        0x10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+    );
+
+    expect(path, '/covers/newhash.jpg?size=512');
+    expect(service.cachedUrlFor('Artist', 'Album'), path);
+    expect(paths, containsAll(['/api/v1/covers/lookup', '/api/v1/covers']));
   });
 }

@@ -329,16 +329,79 @@ class CoverService {
     if (running != null) {
       return running;
     }
-    final future = _resolveOnce(
-      key: key,
+    final future =
+        _resolveOnce(
+          key: key,
+          artist: artist,
+          album: album,
+          localPath: localPath,
+          remoteUrl: remoteUrl,
+          bytes: bytes,
+        ).whenComplete(() {
+          // A block, not an arrow: an arrow returns the removed future, and
+          // whenComplete would wait for it - which is this same future.
+          _pending.remove(key);
+        });
+    _pending[key] = future;
+    return future;
+  }
+
+  /// Re-checks a remembered cover after it was already handed to the session.
+  ///
+  /// The remembered path is a guess made once: the server may have been
+  /// cleared since, in which case the car keeps fetching a URL that answers
+  /// 404. This runs *after* the cached URL has been published, so the track
+  /// still starts instantly; a miss drops the entry and resolves the cover
+  /// again (uploading it when the caller can supply the image). Returns the new
+  /// path, the old one when the server is simply unreachable, or null when
+  /// there was nothing remembered or the upload failed.
+  ///
+  /// Never throws, and never runs for an album without a remembered entry.
+  Future<String?> revalidate({
+    required String artist,
+    required String album,
+    String? localPath,
+    String? remoteUrl,
+    Future<List<int>?> Function()? bytes,
+  }) async {
+    if (!enabled) {
+      return null;
+    }
+    final server = activeCoverServer;
+    if (server == null) {
+      return null;
+    }
+    final key = keyFor(artist, album);
+    final entry = _servers[server.id]?[key];
+    if (entry == null) {
+      return null;
+    }
+    try {
+      final hit = await CoverClient(
+        server,
+      ).lookupUrl(artist: artist, album: album);
+      if (hit != null && hit.isNotEmpty) {
+        _remember(server.id, key, hit);
+        return coverPathOf(hit);
+      }
+    } catch (_) {
+      // Not being able to ask is not proof that the cover is gone; keep the
+      // URL the session already has.
+      return entry.path;
+    }
+    // The service answered that it does not have the cover any more.
+    _servers[server.id]?.remove(key);
+    _dirty = true;
+    _scheduleSave();
+    _failed.remove(key);
+    final url = await resolve(
       artist: artist,
       album: album,
       localPath: localPath,
       remoteUrl: remoteUrl,
       bytes: bytes,
-    ).whenComplete(() => _pending.remove(key));
-    _pending[key] = future;
-    return future;
+    );
+    return url == null ? null : coverPathOf(url);
   }
 
   /// Asks the service for a URL without uploading anything.
@@ -368,7 +431,6 @@ class CoverService {
     if (server == null) {
       return null;
     }
-    CoverClient.rememberAddress = markCoverServerAlive;
     try {
       final hit = await CoverClient(
         server,
@@ -393,7 +455,6 @@ class CoverService {
     if (server == null) {
       return null;
     }
-    CoverClient.rememberAddress = markCoverServerAlive;
     final client = CoverClient(server);
     try {
       final hit = await client.lookupUrl(artist: artist, album: album);

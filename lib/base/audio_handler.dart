@@ -302,6 +302,9 @@ class MyAudioHandler extends BaseAudioHandler {
   String? _pubCoverServiceUrl;
   String? _pubCoverServiceSongId;
 
+  /// Albums whose remembered cover URL was already re-checked this run.
+  final _coverRevalidations = <String>{};
+
   static const _mediaChannel = MethodChannel('com.meidlinger.lain.media');
   final Map<String, String> _contentUriCache = {};
   final Set<String> _contentUriInFlight = {};
@@ -3854,6 +3857,10 @@ class MyAudioHandler extends BaseAudioHandler {
     // albums of the same artist as cheap as replaying one.
     final cached = coverService.carUrlFor(artist, album);
     if (cached != null) {
+      // The remembered URL goes out immediately; the server may have lost the
+      // image since it was remembered, so check that in the background and
+      // republish if it has to be uploaded again.
+      _revalidateCoverArtworkInBackground(song, artist, album);
       return cached;
     }
     final coverPath = song.picture.path;
@@ -3900,13 +3907,15 @@ class MyAudioHandler extends BaseAudioHandler {
   /// file, so a cover that cannot be re-encoded still reaches the service.
   Future<List<int>?> _coverUploadBytes(String coverPath) async {
     try {
-      final sharp = mediaArt.readyPath(coverPath, maxSide: MediaArt.uploadSide) ??
+      final sharp =
+          mediaArt.readyPath(coverPath, maxSide: MediaArt.uploadSide) ??
           await mediaArt.smallFor(
             coverPath,
             maxSide: MediaArt.uploadSide,
             maxBytes: MediaArt.maxUploadBytes,
           );
-      final path = sharp ??
+      final path =
+          sharp ??
           mediaArt.readyPath(coverPath, maxSide: MediaArt.broadcastSide) ??
           coverPath;
       final file = File(path);
@@ -3917,6 +3926,45 @@ class MyAudioHandler extends BaseAudioHandler {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Re-checks a remembered cover URL after it has been published.
+  ///
+  /// Publishing first keeps the track instant; this only matters when the
+  /// service was cleared behind the app's back, where the cached URL answers
+  /// 404 for the car. Once per album per run, and silent on failure.
+  void _revalidateCoverArtworkInBackground(
+    MyAudioMetadata song,
+    String artist,
+    String album,
+  ) {
+    final key = '$artist\u0000$album';
+    if (_coverRevalidations.length > 500) {
+      _coverRevalidations.clear();
+    }
+    if (!_coverRevalidations.add(key)) {
+      return;
+    }
+    unawaited(() async {
+      final coverPath = song.picture.path;
+      final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
+      final path = await coverService.revalidate(
+        artist: artist,
+        album: album,
+        localPath: onDisk ? coverPath : null,
+        bytes: _useLocalBroadcast
+            ? (onDisk ? () => _coverUploadBytes(coverPath) : null)
+            : song.picture.remoteResolver,
+      );
+      if (path == null) {
+        return;
+      }
+      final url = coverService.carUrlFor(artist, album);
+      if (url == null) {
+        return;
+      }
+      _applyCoverServiceUrl(song, url);
+    }());
   }
 
   /// Hands [url] to the media session, unless it is already what the session
