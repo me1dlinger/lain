@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
@@ -207,13 +208,21 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                                 context,
                               ).copyWith(scrollbars: false),
                               child: currentSong == null
-                                  ? SizedBox()
-                                  : LyricsListView(
-                                      key: ValueKey(currentSong),
-                                      expanded: pageHight < 600 ? false : true,
-                                      lines: currentSong.parsedLyrics!.lines,
-                                      isKaraoke:
-                                          currentSong.parsedLyrics!.isKaraoke,
+                                  ? const SizedBox.shrink()
+                                  : ValueListenableBuilder<int>(
+                                      valueListenable: lyricsRevisionNotifier,
+                                      builder: (context, _, child) {
+                                        final parsed = currentSong.parsedLyrics;
+                                        return LyricsListView(
+                                          key: ValueKey(currentSong),
+                                          expanded: pageHight < 600
+                                              ? false
+                                              : true,
+                                          lines: parsed?.lines ?? const [],
+                                          isKaraoke:
+                                              parsed?.isKaraoke ?? false,
+                                        );
+                                      },
                                     ),
                             ),
                           ),

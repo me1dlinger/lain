@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:charset/charset.dart';
 import 'package:xml/xml.dart';
 import 'package:lain/base/app.dart';
@@ -78,6 +80,13 @@ class LyricLine {
     return lyricLine;
   }
 }
+
+/// Bumped whenever a song's [MyAudioMetadata.parsedLyrics] is (re)assigned.
+///
+/// The player opens as soon as the user taps, which for streamed sources can
+/// be before the lyric fetch has finished; views listening here fill in the
+/// lines when they land instead of building against a null.
+final lyricsRevisionNotifier = ValueNotifier<int>(0);
 
 class ParsedLyrics {
   bool isKaraoke = false;
@@ -397,6 +406,7 @@ Future<void> setParsedLyrics(MyAudioMetadata song) async {
   }
 
   song.parsedLyrics = result;
+  lyricsRevisionNotifier.value++;
 
   // Every source is offered to the auto word-timing switch: a line-level TTML
   // (Navidrome's line lyrics, a plain TTML sidecar) has no word spans either,

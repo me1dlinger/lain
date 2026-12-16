@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -112,13 +113,19 @@ class _MiniViewState extends State<MiniView> {
                                 context,
                               ).copyWith(scrollbars: false),
                               child: currentSong == null
-                                  ? SizedBox()
-                                  : LyricsListView(
-                                      key: ValueKey(currentSong),
-                                      expanded: false,
-                                      lines: currentSong.parsedLyrics!.lines,
-                                      isKaraoke:
-                                          currentSong.parsedLyrics!.isKaraoke,
+                                  ? const SizedBox.shrink()
+                                  : ValueListenableBuilder<int>(
+                                      valueListenable: lyricsRevisionNotifier,
+                                      builder: (context, _, child) {
+                                        final parsed = currentSong.parsedLyrics;
+                                        return LyricsListView(
+                                          key: ValueKey(currentSong),
+                                          expanded: false,
+                                          lines: parsed?.lines ?? const [],
+                                          isKaraoke:
+                                              parsed?.isKaraoke ?? false,
+                                        );
+                                      },
                                     ),
                             );
                           }

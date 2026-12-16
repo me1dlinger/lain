@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
@@ -63,6 +64,11 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
 
   Animation<double>? _routeAnimation;
 
+  /// The lyric area joins on the first frame after the route starts, not on
+  /// the very first one: the cover and background own that frame, and the
+  /// lines are in place long before the slide finishes.
+  final _showLyrics = ValueNotifier<bool>(false);
+
   /// The route transition is still moving the whole player. The blurred cover
   /// behind it is rastered out of that window: a full-screen Gaussian blur in
   /// the first frame is what made opening the player stall before it moved.
@@ -88,6 +94,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     _routeAnimation?.removeListener(_syncMeshPause);
     meshGradientPausedNotifier.value = false;
     _routeAnimatingNotifier.dispose();
+    _showLyrics.dispose();
     pageController.removeListener(_onPageOffset);
     pageController.dispose();
     pageOffsetNotifier.dispose();
@@ -127,6 +134,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     pageController.addListener(_onPageOffset);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _showLyrics.value = true;
       await Future.delayed(Duration(milliseconds: 500));
       if (Platform.isAndroid) {
         enableAllNotifier.value = true;
@@ -488,19 +496,27 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
           },
           blendMode: BlendMode.dstIn,
           // use key to force update
+          // The lyric area is built while the player is still sliding up, so
+          // the page is complete the moment it lands. It also waits on the
+          // revision: a lyric fetch that finishes after opening fills the
+          // lines in place instead of leaving the spot empty for good.
           child: currentSong == null
-              ? SizedBox()
-              : ValueListenableBuilder(
-                  valueListenable: enableAllNotifier,
-                  builder: (context, value, child) {
-                    if (!value) {
-                      return SizedBox.shrink();
+              ? const SizedBox.shrink()
+              : ListenableBuilder(
+                  listenable: Listenable.merge([
+                    _showLyrics,
+                    lyricsRevisionNotifier,
+                  ]),
+                  builder: (context, child) {
+                    if (!_showLyrics.value) {
+                      return const SizedBox.shrink();
                     }
+                    final parsed = currentSong.parsedLyrics;
                     return LyricsListView(
                       key: ValueKey(currentSong),
                       expanded: expanded,
-                      lines: currentSong.parsedLyrics!.lines,
-                      isKaraoke: currentSong.parsedLyrics!.isKaraoke,
+                      lines: parsed?.lines ?? const [],
+                      isKaraoke: parsed?.isKaraoke ?? false,
                     );
                   },
                 ),
