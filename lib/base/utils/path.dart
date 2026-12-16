@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
+import 'package:lain/base/data/config.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/webdav_client.dart';
 
@@ -139,8 +140,23 @@ String getLrcPath(SourceType sourceType) {
   return '${getCacheRootPath(sourceType)}/lyrics';
 }
 
+/// Where the library of the current source is kept. Two servers of the same
+/// kind hold completely different songs, so each server gets its own database,
+/// playlist sidecars and "synced" marker: switching back to a server then opens
+/// its cached library instead of downloading it again.
+String getLibraryScope(SourceType sourceType) {
+  if (sourceType == SourceType.local || sourceType == SourceType.webdav) {
+    return sourceType.name;
+  }
+  final id = config.activeServerId;
+  if (id == null || id.isEmpty) {
+    return sourceType.name;
+  }
+  return '${sourceType.name}/${id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+}
+
 String getSyncedFilePath(SourceType sourceType) {
-  return '${appSupportDir.path}/${sourceType.name}/synced.keep';
+  return '${appSupportDir.path}/${getLibraryScope(sourceType)}/synced.keep';
 }
 
 final _httpClient = http.Client();
@@ -148,12 +164,10 @@ final _httpClient = http.Client();
 Future<String?> covertToRedirectPathIfNeed(String path) async {
   // A decoded name with `#` or `?` would otherwise end the path at that
   // character and the HEAD request would look at the wrong resource.
-  final request = http.Request(
-    'HEAD',
-    Uri.parse(WebDavClient.encodeRemoteUrl(path)),
-  )
-    ..followRedirects = false
-    ..headers.addAll(webdavClient?.headers ?? {});
+  final request =
+      http.Request('HEAD', Uri.parse(WebDavClient.encodeRemoteUrl(path)))
+        ..followRedirects = false
+        ..headers.addAll(webdavClient?.headers ?? {});
 
   final response = await _httpClient.send(request);
 

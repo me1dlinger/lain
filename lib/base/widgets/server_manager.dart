@@ -388,11 +388,37 @@ class _ServerListPageState extends State<ServerListPage> {
       }
       return;
     }
-    await _reloadLibrary();
+    // A server that was visited before already has its library on disk: open
+    // that first, so the info comes at once. Only the very first switch has to
+    // download the library, and then the message says so.
+    final cached = Loader.hasCachedLibrary();
+    final address = server.usingLan ? l10n.lanAddress : l10n.publicAddress;
+    // Answer the tap at once: the address answered, only the library is still
+    // being read (cached) or downloaded (first visit).
     showCenterMessage(
-      '${server.name}\n${l10n.connectSuccess} · ${server.usingLan ? l10n.lanAddress : l10n.publicAddress}',
-      duration: 3000,
+      '${server.name}\n${cached ? l10n.connectSuccess : l10n.syncingLibrary} · $address',
+      duration: cached ? 3000 : 120000,
     );
+    var loaded = false;
+    if (cached) {
+      try {
+        await Loader.reload();
+        loaded = true;
+      } catch (e) {
+        logger.output('[switch] cached library failed: $e');
+      }
+    }
+    if (!loaded) {
+      loaded = await _reloadLibrary();
+    }
+    if (!loaded) {
+      showCenterMessage('${server.name}\n${l10n.syncFailed}', duration: 5000);
+    } else if (!cached) {
+      showCenterMessage(
+        '${server.name}\n${l10n.connectSuccess} · $address',
+        duration: 3000,
+      );
+    }
     if (mounted) {
       setState(() {});
     }
@@ -414,7 +440,7 @@ class _ServerListPageState extends State<ServerListPage> {
     }
   }
 
-  Future<void> _reloadLibrary() async {
+  Future<bool> _reloadLibrary() async {
     layersManager.clearDataLayers();
     audioHandler.clear(notifyUndo: false);
     // A library (and its database handle) belongs to one source, so it has to be
@@ -425,7 +451,7 @@ class _ServerListPageState extends State<ServerListPage> {
     if (isNotStreamSource) {
       await library.initFolders();
     }
-    await Loader.sync();
+    return Loader.sync();
   }
 }
 
@@ -532,7 +558,9 @@ class _ServerEditPageState extends State<ServerEditPage> {
                 // Leave room for the mini player: this page is pushed above the
                 // root layers, but the play bar still sits at the bottom of the
                 // screen and used to cover the test-and-save button.
-                padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
+                padding: EdgeInsets.only(
+                  bottom: contentBottomInset(context, base: 30),
+                ),
                 children: [
                   // A server's kind is part of its identity (and its database),
                   // so it is chosen when the server is created and not changed

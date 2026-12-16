@@ -134,6 +134,15 @@ class Loader {
       }
     }
 
+    // One cached library used to be shared by every server of a kind; give it
+    // to the server that is active now so the upgrade does not need a full
+    // download.
+    try {
+      await _adoptLegacyLibrary();
+    } catch (e) {
+      logger.output('[startup] library scope migration failed: $e');
+    }
+
     colorManager.updateColors();
 
     // Read the last session's home page here, before runApp. It is a tiny JSON
@@ -144,6 +153,43 @@ class Loader {
       await homeSnapshot.restore();
     } catch (e) {
       logger.output('[startup] home snapshot restore failed: $e');
+    }
+  }
+
+  /// Before libraries were kept per server, every server of a kind shared
+  /// one. Hand the old files to the active server, so the first launch after
+  /// the upgrade opens the cached library instead of downloading it again.
+  static Future<void> _adoptLegacyLibrary() async {
+    if (!isStreamSource || config.activeServerId == null) {
+      return;
+    }
+    final scope = getLibraryScope(sourceType);
+    if (scope == sourceType.name) {
+      return;
+    }
+    final legacyDir = Directory('${appSupportDir.path}/${sourceType.name}');
+    final scopeDir = Directory('${appSupportDir.path}/$scope');
+    if (await scopeDir.exists() || !await legacyDir.exists()) {
+      return;
+    }
+    if (!await File('${legacyDir.path}/metadata.db').exists()) {
+      return;
+    }
+    await scopeDir.create(recursive: true);
+    await for (final entity in legacyDir.list()) {
+      if (entity is! File) {
+        continue;
+      }
+      final name = entity.path.substring(
+        entity.path.lastIndexOf(Platform.pathSeparator) + 1,
+      );
+      final legacy =
+          name.startsWith('metadata.db') ||
+          name == 'created_times.json' ||
+          name == 'synced.keep';
+      if (legacy) {
+        await entity.rename('${scopeDir.path}/$name');
+      }
     }
   }
 
@@ -315,6 +361,17 @@ class Loader {
     unawaited(homeSnapshot.capture());
   }
 
+  /// True when the current source already has its library database on disk:
+  /// switching to it can open that copy at once and skip the download.
+  static bool hasCachedLibrary() {
+    if (!isStreamSource) {
+      return false;
+    }
+    return File(
+      '${appSupportDir.path}/${getLibraryScope(sourceType)}/metadata.db',
+    ).existsSync();
+  }
+
   static Future<void> reload() async {
     if (viewModeNotifier.value == .normal) {
       layersManager.clearDataLayers();
@@ -385,16 +442,11 @@ class Loader {
       // fills the cache (biographies, and whether each artist has an image) in
       // one go, so the artist lists are decided from the first frame.
       await loadArtistInfoCache();
-      // Artist pictures (and default detection) depend on this, so it finishes
-      // before the artist list is built.
-      await prefetchArtistInfo();
 
       artistAlbumManager.classify();
       lyricIndex.schedule();
 
       await history.load();
-
-      await playlistManager.sync();
 
       if (isStreamSource) {
         File syncedFile = File(getSyncedFilePath(sourceType));
@@ -407,6 +459,13 @@ class Loader {
           syncedFile.deleteSync(recursive: true);
         }
       }
+
+      // Everything below is a network refresh of data the lists can already
+      // show without it: artist pictures, then each playlist and its songs.
+      // Letting them run here made a source switch wait for them; they fill in
+      // as the pages rebuild.
+      unawaited(prefetchArtistInfo());
+      unawaited(playlistManager.sync());
 
       return true;
     } catch (e) {

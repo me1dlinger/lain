@@ -331,6 +331,7 @@
   "ignoreCert": "Ignore certificate",
   "recentlyAdded": "Recently Added",
   "connectSuccess": "Connected",
+  "syncingLibrary": "Syncing library",
   "connectionFailed": "Connection failed",
   "trackAscending": "Track Ascending",
   "trackDescending": "Track Descending",

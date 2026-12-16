@@ -206,7 +206,9 @@ class Library {
 
   Library() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    _metadataDB = MetadataDB(openMetadataDB('${sourceType.name}/metadata.db'));
+    _metadataDB = MetadataDB(
+      openMetadataDB('${getLibraryScope(sourceType)}/metadata.db'),
+    );
     if (isNotStreamSource) {
       _folderIdListFile = File(
         "${getFolderConfigPath(sourceType)}/folder_id_list.json",
@@ -495,8 +497,26 @@ class Library {
     // songs, the folder list and the servers' added times. Opening a list reads
     // these; the server is only asked during a sync.
     final sourceDir = Directory('${appSupportDir.path}/${sourceType.name}');
+    // The library files of a streamed source sit one directory deeper, in a
+    // folder per server (`<kind>/<server>/metadata.db`). Cache folders are
+    // already collected above and are not walked again here.
+    const cacheFolders = {'pictures', 'caches', 'lyrics'};
+    final sourceDirs = <Directory>[sourceDir];
     if (await sourceDir.exists()) {
-      await for (final file in sourceDir.list()) {
+      await for (final entity in sourceDir.list()) {
+        final name = entity.path.substring(
+          entity.path.lastIndexOf(Platform.pathSeparator) + 1,
+        );
+        if (entity is Directory && !cacheFolders.contains(name)) {
+          sourceDirs.add(entity);
+        }
+      }
+    }
+    for (final dir in sourceDirs) {
+      if (!await dir.exists()) {
+        continue;
+      }
+      await for (final file in dir.list()) {
         if (file is! File) {
           continue;
         }
@@ -680,11 +700,8 @@ class Library {
     if (await file.exists()) {
       final size = await file.length();
       await file.delete();
-      cacheSizeNotifier.value =
-          (cacheSizeNotifier.value - size / (1024 * 1024)).clamp(
-            0,
-            double.infinity,
-          );
+      cacheSizeNotifier.value = (cacheSizeNotifier.value - size / (1024 * 1024))
+          .clamp(0, double.infinity);
     }
     song.parsedLyrics = null;
     await _accumulateCache();
@@ -1012,7 +1029,9 @@ class Library {
       final row = rows.first;
       await db
           .into(db.metadataItems)
-          .insertOnConflictUpdate(row.toCompanion(true).copyWith(id: Value(toId)));
+          .insertOnConflictUpdate(
+            row.toCompanion(true).copyWith(id: Value(toId)),
+          );
       await (db.delete(
         db.metadataItems,
       )..where((t) => t.id.equals(fromId))).go();

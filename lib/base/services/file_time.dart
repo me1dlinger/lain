@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/services/logger.dart';
+import 'package:lain/base/utils/path.dart';
 
 const _fileTimeChannel = MethodChannel('com.meidlinger.lain.media');
 
@@ -90,11 +91,7 @@ class FileCreationTimes {
   ///
   /// The "added time" is keyed by path, so a renamed file would otherwise lose
   /// it and the album timeline (and the added-time sort) would drift.
-  Future<void> moveEntry(
-    String oldPath,
-    String newPath, {
-    int? millis,
-  }) async {
+  Future<void> moveEntry(String oldPath, String newPath, {int? millis}) async {
     await _load();
     final value = millis ?? _cache[oldPath];
     _cache.remove(oldPath);
@@ -160,6 +157,7 @@ class FileCreationTimes {
 }
 
 final fileCreationTimes = FileCreationTimes();
+
 /// The `created` field a server reports for a song, kept in a small json file:
 /// the metadata database has no column for it, so without this the added-time
 /// sort silently falls back to the modified time after a restart.
@@ -172,7 +170,9 @@ class ServerCreatedTimes {
     if (_file != null) {
       return;
     }
-    _file = File('${appSupportDir.path}/${sourceType.name}/created_times.json');
+    _file = File(
+      '${appSupportDir.path}/${getLibraryScope(sourceType)}/created_times.json',
+    );
     try {
       if (!_file!.existsSync()) {
         return;

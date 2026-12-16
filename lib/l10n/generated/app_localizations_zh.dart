@@ -815,6 +815,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectSuccess => '连接成功';
 
   @override
+  String get syncingLibrary => '正在同步曲库';
+
+  @override
   String get connectionFailed => '连接失败';
 
   @override

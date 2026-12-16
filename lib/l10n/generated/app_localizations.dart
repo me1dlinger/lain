@@ -1670,6 +1670,12 @@ abstract class AppLocalizations {
   /// **'Connected'**
   String get connectSuccess;
 
+  /// No description provided for @syncingLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing library'**
+  String get syncingLibrary;
+
   /// No description provided for @connectionFailed.
   ///
   /// In en, this message translates to:

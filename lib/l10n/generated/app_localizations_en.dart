@@ -820,6 +820,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectSuccess => 'Connected';
 
   @override
+  String get syncingLibrary => 'Syncing library';
+
+  @override
   String get connectionFailed => 'Connection failed';
 
   @override
