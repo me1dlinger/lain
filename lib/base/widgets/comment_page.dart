@@ -121,9 +121,30 @@ class _CommentPageViewState extends State<CommentPageView>
 
   bool get _hasPrevious => _page > 1;
 
-  /// Whether a next page exists: the server says so, or it is already loaded.
-  bool get _hasNext =>
-      _current?.page.hasMore == true || _pages.containsKey(_page + 1);
+  /// Whether a next page exists. A page that is already here always counts.
+  /// Otherwise the total is trusted over `hasMore`: some servers report a next
+  /// page on the last one (for example when hot comments are counted apart),
+  /// and an empty page must never leave the user without a way back.
+  bool get _hasNext {
+    if (_pages.containsKey(_page + 1)) {
+      return true;
+    }
+    final result = _current;
+    if (result == null) {
+      return false;
+    }
+    if (result.pageCount > 0) {
+      return _page < result.pageCount;
+    }
+    final total = result.total;
+    if (total > 0) {
+      final pages = (total + _commentPageSize - 1) ~/ _commentPageSize;
+      return _page < pages;
+    }
+    // A short page is the last one, whatever a flag says.
+    return result.page.hasMore &&
+        result.page.comments.length >= _commentPageSize;
+  }
 
   /// Whether the song the server matched is clearly not this track. Comments
   /// of another song are worse than none, so they are held back and the user
@@ -529,6 +550,9 @@ class _CommentPageViewState extends State<CommentPageView>
               ? l10n.commentTotalCount(result!.total)
               : null,
         ),
+        // An empty page can still be between two others: keep the pager so
+        // the user is not stranded there.
+        if (_hasPrevious || _hasNext) _pager(l10n),
       ];
     }
 
