@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/ui_motion_settings.dart';
+import 'package:lain/base/widgets/mesh_gradient_background.dart';
 
 /// A very slow breathing scale for cover art. It is subtle on purpose: the
 /// page is a reading surface, and a cover that visibly pumps is distracting.
@@ -33,11 +34,16 @@ class _BreathingCoverState extends State<BreathingCover>
       ..value = 0.5;
     isPlayingNotifier.addListener(_syncPlayback);
     lyricsCoverMotionNotifier.addListener(_syncPlayback);
+    meshGradientPausedNotifier.addListener(_syncPlayback);
     _syncPlayback();
   }
 
   void _syncPlayback() {
-    if (lyricsCoverMotionNotifier.value && isPlayingNotifier.value) {
+    // Paused while the player opens, closes or is dragged: a scaling raster
+    // competing with the route animation is what made the cover dip.
+    if (lyricsCoverMotionNotifier.value &&
+        isPlayingNotifier.value &&
+        !meshGradientPausedNotifier.value) {
       if (!_controller.isAnimating) {
         _controller.repeat();
       }
@@ -52,6 +58,7 @@ class _BreathingCoverState extends State<BreathingCover>
   void dispose() {
     isPlayingNotifier.removeListener(_syncPlayback);
     lyricsCoverMotionNotifier.removeListener(_syncPlayback);
+    meshGradientPausedNotifier.removeListener(_syncPlayback);
     _controller.dispose();
     super.dispose();
   }

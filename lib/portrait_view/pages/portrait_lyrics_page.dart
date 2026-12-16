@@ -63,6 +63,11 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
 
   Animation<double>? _routeAnimation;
 
+  /// The route transition is still moving the whole player. The blurred cover
+  /// behind it is rastered out of that window: a full-screen Gaussian blur in
+  /// the first frame is what made opening the player stall before it moved.
+  final _routeAnimatingNotifier = ValueNotifier<bool>(true);
+
   final enableAllNotifier = ValueNotifier(Platform.isAndroid ? false : true);
 
   /// PageView position, 0 on the controls and 1 on the full lyrics. The cover
@@ -82,6 +87,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     concealRouteTimer?.cancel();
     _routeAnimation?.removeListener(_syncMeshPause);
     meshGradientPausedNotifier.value = false;
+    _routeAnimatingNotifier.dispose();
     pageController.removeListener(_onPageOffset);
     pageController.dispose();
     pageOffsetNotifier.dispose();
@@ -96,8 +102,11 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
   /// moving (drag or route transition). Freezing it for that window is what
   /// lets the motion stay at screen rate instead of a repaint-bound 30 fps.
   void _syncMeshPause() {
-    meshGradientPausedNotifier.value =
-        draggingNotifier.value || (_routeAnimation?.isAnimating ?? false);
+    final animating = _routeAnimation?.isAnimating ?? false;
+    meshGradientPausedNotifier.value = draggingNotifier.value || animating;
+    if (_routeAnimatingNotifier.value != animating) {
+      _routeAnimatingNotifier.value = animating;
+    }
   }
 
   @override
@@ -267,13 +276,18 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                   // route pop as a grey sheet until the next repaint. Blurring
                   // our own cover keeps the same look and cannot outlive the
                   // player.
-                  Positioned.fill(
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                      child: CoverArtWidget(
-                        picture: currentSong?.picture,
-                        color: colorManager
-                            .getSpecificLyricsPageCoverArtBaseColor(),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _routeAnimatingNotifier,
+                    builder: (context, animating, child) =>
+                        animating ? const SizedBox.shrink() : child!,
+                    child: Positioned.fill(
+                      child: ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                        child: CoverArtWidget(
+                          picture: currentSong?.picture,
+                          color: colorManager
+                              .getSpecificLyricsPageCoverArtBaseColor(),
+                        ),
                       ),
                     ),
                   ),
@@ -303,7 +317,11 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                                     flightDirection,
                                     fromHeroContext,
                                     toHeroContext,
-                                  ) => FittedBox(child: toHeroContext.widget),
+                                  ) => FittedBox(
+                                    child: RepaintBoundary(
+                                      child: toHeroContext.widget,
+                                    ),
+                                  ),
                               child: CoverArtWidget(
                                 size: 80,
                                 borderRadius: 8,
@@ -550,7 +568,10 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                 // past the page edge and lose a slice of the circle.
                 return style == PlayerCoverStyle.vinyl
                     ? hero
-                    : BreathingCover(child: hero);
+                    // The layer is rastered once and only moved by the
+                    // breathing transform; without it every frame repaints a
+                    // large shadowed cover.
+                    : BreathingCover(child: RepaintBoundary(child: hero));
               },
             ),
           ),

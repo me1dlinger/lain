@@ -100,7 +100,12 @@ class PlayBar extends StatelessWidget {
                             animation: animation,
                           );
                         }
-                        return FittedBox(child: targetChild);
+                        // The target is rastered once; the flight only scales
+                        // that layer, instead of repainting a large cover with
+                        // its shadow on every frame.
+                        return FittedBox(
+                          child: RepaintBoundary(child: targetChild),
+                        );
                       },
                   child: CoverArtWidget(
                     size: 35,
