@@ -4,7 +4,9 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/metadata_write.dart';
 import 'package:lain/base/services/cover_service.dart';
 import 'package:lain/base/services/song_refresh.dart';
@@ -66,9 +68,31 @@ class _EditMetadataState extends State<EditMetadata> {
     _lyricsTextController.text = song.lyrics ?? '';
     _picturePathNotifier = ValueNotifier(song.picture.path);
     _originalPicturePath = song.picture.path;
-    if (coverService.enabled) {
-      _coverUrlFuture = _resolveCoverUrl();
+    if (sourceType == .local) {
+      // Only the local library has no URL of its own; the cover service is what
+      // gives its car broadcast the address a head unit can fetch.
+      if (coverService.enabled) {
+        _coverUrlFuture = _resolveCoverUrl();
+      }
+    } else {
+      _coverUrlFuture = Future<String?>.value(_streamCoverUrl());
     }
+  }
+
+  /// The artwork address the streamed source itself hands out.
+  ///
+  /// The cover service belongs to the local library, so a streamed song must
+  /// show - and publish - its own server's address instead.
+  String? _streamCoverUrl() {
+    final id = song.picture.id;
+    if (id.isEmpty) {
+      return null;
+    }
+    final remote = streamClient?.getPictureUrl(id);
+    if (remote == null || remote.isEmpty) {
+      return null;
+    }
+    return remote;
   }
 
   /// The URL the cover service hands a car for this song's artist and album.
@@ -237,7 +261,8 @@ class _EditMetadataState extends State<EditMetadata> {
                     appleFormRow(l10n.path, Text(song.path ?? '—')),
                   ],
                 ),
-                if (coverService.enabled) _coverServiceSection(context, l10n),
+                if (_coverUrlFuture != null)
+                  _coverServiceSection(context, l10n),
                 if (widget.readOnly) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
@@ -279,10 +304,11 @@ class _EditMetadataState extends State<EditMetadata> {
 
   Widget _coverServiceSection(BuildContext context, AppLocalizations l10n) {
     final textColor = colorManager.getSpecificTextColor();
+    final local = sourceType == .local;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        appleSectionTitle(l10n.coverService),
+        appleSectionTitle(local ? l10n.coverService : l10n.coverUrl),
         AppleFormSection(
           children: [
             FutureBuilder<String?>(
@@ -291,18 +317,22 @@ class _EditMetadataState extends State<EditMetadata> {
                 final url = snapshot.data;
                 final pending =
                     snapshot.connectionState == ConnectionState.waiting;
-                return appleFormRow(
-                  l10n.coverUrl,
-                  SelectableText(
-                    url ?? (pending ? '…' : '—'),
-                    maxLines: 3,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: textColor.withAlpha(180),
-                    ),
+                final value = SelectableText(
+                  url ?? (pending ? '…' : '—'),
+                  maxLines: 3,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: textColor.withAlpha(180),
                   ),
                 );
+                if (!local) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: value,
+                  );
+                }
+                return appleFormRow(l10n.coverUrl, value);
               },
             ),
           ],

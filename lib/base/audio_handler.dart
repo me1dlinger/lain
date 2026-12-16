@@ -868,14 +868,6 @@ class MyAudioHandler extends BaseAudioHandler {
   /// current one are sent. The track number/count extras still describe the
   /// full queue, so the unit reports the real position rather than the window.
   void _publishQueueWindow() {
-    if (_useLocalBroadcast) {
-      if (_queueWindowSignature != null) {
-        _queueWindowSignature = null;
-        _serviceQueueIndex = null;
-        queue.add(const <MediaItem>[]);
-      }
-      return;
-    }
     // A pure Bluetooth head unit reads the now-playing item over AVRCP; it has
     // no browse tree to fill. Some units do read the queue entry instead, and
     // the queue entry has no current lyric line - that is how the unit ended
@@ -3727,7 +3719,12 @@ class MyAudioHandler extends BaseAudioHandler {
       } catch (_) {}
     } finally {
       try {
-        await urlWarm.timeout(left());
+        final url = await urlWarm.timeout(left());
+        if (url != null && currentSongNotifier.value?.id == song.id) {
+          // Hand it to the item that follows instead of announcing it again:
+          // the first item is the one a smart head unit reads the URL from.
+          _pubCoverServiceUrl = url;
+        }
       } catch (_) {}
     }
   }
@@ -3847,6 +3844,12 @@ class MyAudioHandler extends BaseAudioHandler {
     if (!broadcastCoverNotifier.value || !coverService.enabled) {
       return null;
     }
+    // A streamed source already gives the head unit an artwork URL of its own,
+    // and that is the address it keeps. The cover service exists for the local
+    // library, which has no server to point the car at.
+    if (!_useLocalBroadcast) {
+      return null;
+    }
     final artist = getArtist(song);
     final album = getAlbum(song);
     if (artist.trim().isEmpty && album.trim().isEmpty) {
@@ -3857,6 +3860,10 @@ class MyAudioHandler extends BaseAudioHandler {
     // albums of the same artist as cheap as replaying one.
     final cached = coverService.carUrlFor(artist, album);
     if (cached != null) {
+      _mediaLog(
+        'cover service "${getArtist(song)} - ${getAlbum(song)}" cached '
+        'in 0ms',
+      );
       // The remembered URL goes out immediately; the server may have lost the
       // image since it was remembered, so check that in the background and
       // republish if it has to be uploaded again.
@@ -3867,28 +3874,19 @@ class MyAudioHandler extends BaseAudioHandler {
     final onDisk = coverPath.isNotEmpty && File(coverPath).existsSync();
     final started = DateTime.now();
     try {
-      if (_useLocalBroadcast) {
-        if (!onDisk) {
-          // The artwork is still being extracted: only ask whether the service
-          // already knows this album. A miss here must not look like a failed
-          // upload, or the album would be skipped for minutes.
-          await coverService.lookupOnly(artist: artist, album: album);
-        } else {
-          // Local covers are uploaded as the sharp 1280 px copy (a few hundred
-          // KB), not as the multi-megabyte original embedded in the file.
-          await coverService.resolve(
-            artist: artist,
-            album: album,
-            localPath: coverPath,
-            bytes: () => _coverUploadBytes(coverPath),
-          );
-        }
+      if (!onDisk) {
+        // The artwork is still being extracted: only ask whether the service
+        // already knows this album. A miss here must not look like a failed
+        // upload, or the album would be skipped for minutes.
+        await coverService.lookupOnly(artist: artist, album: album);
       } else {
+        // Local covers are uploaded as the sharp 1280 px copy (a few hundred
+        // KB), not as the multi-megabyte original embedded in the file.
         await coverService.resolve(
           artist: artist,
           album: album,
-          localPath: onDisk ? coverPath : null,
-          bytes: song.picture.remoteResolver,
+          localPath: coverPath,
+          bytes: () => _coverUploadBytes(coverPath),
         );
       }
     } catch (_) {
@@ -4029,6 +4027,17 @@ class MyAudioHandler extends BaseAudioHandler {
     );
     final bitmap = _localCoverBitmap(song);
     _resetCoverServiceUrl(song);
+    // A remembered URL has to be in the item that is built right here. The
+    // asynchronous resolve below writes it a microtask too late, which leaves
+    // the first item without it and a smart head unit waiting for seconds.
+    if (_pubCoverServiceUrl == null &&
+        broadcastCoverNotifier.value &&
+        coverService.enabled) {
+      _pubCoverServiceUrl = coverService.carUrlFor(
+        getArtist(song),
+        getAlbum(song),
+      );
+    }
     _prepareLocalCover(song);
     unawaited(_resolveCoverServiceUrl(song));
     _publishedLyric = pair.original;
@@ -4078,6 +4087,8 @@ class MyAudioHandler extends BaseAudioHandler {
         _mediaLog(
           'local publish id=$id kind=${kind.name}'
           ' bitmap=${bitmap == null ? 'none' : 'yes'}'
+          ' fetch=${_pubCoverServiceUrl ?? '-'}'
+          ' mode=bitmap cover=${_pubCoverServiceUrl != null ? 'true' : 'false'}'
           ' queue=$currentIndex/${playQueue.length}'
           ' lyric=${pair.original.isEmpty ? '-' : '"${pair.original}"'}'
           '${_sinceSwitch()}',
@@ -4093,6 +4104,15 @@ class MyAudioHandler extends BaseAudioHandler {
         immediate: kind == MediaUpdateKind.track,
       );
     }
+    // A smart-link unit may read the now-playing row out of the session queue
+    // instead of the session item itself. Giving that row the same artwork is
+    // what lets it show a local cover at once; classic units still get none
+    // (`_publishQueueWindow` clears it for that route).
+    _queueArtSongId = song.id;
+    _queueArtBitmap = bitmap;
+    _queueArtFileUri = null;
+    _queueArtFetchUri = _pubCoverServiceUrl;
+    _publishQueueWindow();
   }
 
   void updateServiceMediaItem(
@@ -4123,9 +4143,9 @@ class MyAudioHandler extends BaseAudioHandler {
     var bitmapPath = art.smallArtPath;
     var fileUri = art.fileUri;
     var fetchUri = art.fetchUri;
-    // The cover service answers with an address a car can open; when it has
-    // one for this album both source kinds announce the same URL.
-    if (!classic && _pubCoverServiceUrl != null) {
+    // The cover service answers with an address a car can open, but it only
+    // exists for the local library: a streamed source keeps its own cover URL.
+    if (!classic && _useLocalBroadcast && _pubCoverServiceUrl != null) {
       fetchUri = _pubCoverServiceUrl;
     }
     // The classic cover shapes belong to the classic Bluetooth route (or to

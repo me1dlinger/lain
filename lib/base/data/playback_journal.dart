@@ -116,7 +116,10 @@ class JournalSession {
   final String sourceType;
   final String? serverId;
   final String sourceKey;
-  final List<JournalTrack> queue;
+
+  /// Replaced wholesale on every queue capture; never cleared in place, because
+  /// a session restored or created with a const list is immutable.
+  List<JournalTrack> queue;
   int queueIndex;
   int playMode;
   int positionMs;
@@ -259,7 +262,7 @@ class PlaybackJournal {
         sourceType: sourceType.name,
         serverId: config.activeServerId,
         sourceKey: _key,
-        queue: const [],
+        queue: <JournalTrack>[],
         queueIndex: index,
         playMode: 0,
       );
@@ -280,9 +283,9 @@ class PlaybackJournal {
     if (current == null) {
       return;
     }
-    current.queue
-      ..clear()
-      ..addAll(queue.take(500).map(JournalTrack.fromSong));
+    current.queue = [
+      for (final song in queue.take(500)) JournalTrack.fromSong(song),
+    ];
     current.queueIndex = index;
     current.playMode = playMode;
     current.lastActivityAt = DateTime.now();
