@@ -832,17 +832,11 @@ extension _SongListPanel on _SongListState {
               iconColor.valueNotifier,
             ]),
             builder: (context, child) {
-              return RiveAnimatedIcon(
-                key: ValueKey(
-                  isPlayingNotifier.value.toString() +
-                      iconColor.value.toString(),
-                ),
-                riveIcon: .sound,
-                width: 30,
-                height: 30,
-                loopAnimation: isPlayingNotifier.value,
-                color: iconColor.value,
-              );
+              return Icon(
+  Icons.graphic_eq_rounded,
+  size: 24,
+  color: iconColor.value,
+);
             },
           );
         }

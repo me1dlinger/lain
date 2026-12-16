@@ -12,7 +12,7 @@
 
 ### 0.1 目标
 
-1. **减体积**：App 不再依赖 `kuroshiro` + `kuromoji`。当前这两个包把 23MB 的 IPADIC 词典（gzip+base64 内嵌于 Dart 源码，编译进 `libapp.so`）带进 APK，是 APK 接近 100MB 的三大重量级来源之一（另两个是 `libmpv.so` 31MB、`librive_native.so` 7.7MB）。抽出服务后预计减 6–10MB，需实测。
+1. **减体积**：App 不再依赖 `kuroshiro` + `kuromoji`。当前这两个包把 23MB 的 IPADIC 词典（gzip+base64 内嵌于 Dart 源码，编译进 `libapp.so`）带进 APK，是 APK 接近 100MB 的三大重量级来源之一（另两个当时是 `libmpv.so` 31MB 与 `librive_native.so` 7.7MB，后者已于 951276 随 Rive 依赖一起移除）。抽出服务后预计减 6–10MB，需实测。
 2. **行为等价**：服务端输出必须与现在 App 内 `lib/base/services/romaji.dart` 完全一致（同一词典、同一转换模式、同一行级/词级回退与分配算法），否则用户会看到注音变化。
 3. **快**：缓存命中 < 100ms；冷转换整首歌 1–3s；切歌不阻塞播放（服务端预取）。
 4. **可降级**：服务不可用时歌词照常显示原文，不白屏、不卡顿、不报错弹窗。
