@@ -113,7 +113,10 @@ Future<void> initAudioService() async {
       androidNotificationChannelName: 'Lain',
       // A dedicated monochrome glyph for the status-bar notification instead
       // of the launcher tile, whose opaque background would render as a solid
-      // square in the system's silhouette mask.
+      // square in the system's silhouette mask. The name is resolved at
+      // runtime, so `res/raw/keep.xml` keeps the drawable in release builds;
+      // without it the shrinker strips the resource and starting playback
+      // crashes with "invalid notification (no valid small icon)".
       androidNotificationIcon: 'drawable/ic_notification',
       // A local track whose broadcast copy is not ready yet is published with
       // the original cover file so the first item still carries artwork; this
