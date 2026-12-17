@@ -111,6 +111,10 @@ Future<void> initAudioService() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.meidlinger.lain',
       androidNotificationChannelName: 'Lain',
+      // A dedicated monochrome glyph for the status-bar notification instead
+      // of the launcher tile, whose opaque background would render as a solid
+      // square in the system's silhouette mask.
+      androidNotificationIcon: 'drawable/ic_notification',
       // A local track whose broadcast copy is not ready yet is published with
       // the original cover file so the first item still carries artwork; this
       // makes the Android session decode that file at a bounded size instead of
