@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Resources looked up by name at runtime are invisible to the resource shrinker.
+  AudioServiceConfig.androidNotificationIcon resolves "drawable/ic_notification"
+  with getIdentifier(), so keep it explicitly or release builds strip it and the
+  foreground notification fails with "no valid small icon".
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />
