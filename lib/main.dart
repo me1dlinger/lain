@@ -500,7 +500,7 @@ Future<void> _setupTray() async {
   );
 
   if (!Platform.isLinux) {
-    await trayManager.setToolTip('Sylvaru');
+    await trayManager.setToolTip('临音');
   }
 
   Locale systemLocale = PlatformDispatcher.instance.locale;
