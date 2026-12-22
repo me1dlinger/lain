@@ -7,6 +7,8 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F92 | 暗色主题配色回调 | `70c2a54` | `lib/base/services/color_manager.dart` | 暗色页面背景 `#2d2c2f`、文字与图标 `#c0bfc0`（此前一次改动把暗色前景提到近白，夜间过亮）；浅色仍 `#ffffff`。回滚把 `darkSurfaceColor`/`darkForegroundColor` 常量改回旧值 |
+| F91 | 歌词原文弹窗与分享卡重做，移除设置菜单排序 | `70c2a54` | `lib/base/widgets/lyric_timeline_page.dart`（`_LyricSourceDialog`）、`lib/base/widgets/lyric_share_dialog.dart`、`lib/base/widgets/settings_list.dart`（删 `settingsOrderButton`/`showSettingsOrderDialog`/`_uniqueOrder`）、`lib/base/data/settings_category.dart`（删 `settingsCategoryOrderNotifier`）、`lib/base/data/setting.dart`（删 `settingsCategoryOrder` 读写）、`lib/layer/settings_layer.dart`、`lib/l10n/app_*.arb`（删 `customizeSettingsOrder`，加 `lyricSourceHint`/`lyricSourceStats`） | 弹窗与排序移除彼此独立，可单独回滚；分享卡顶部文字复用既有 `shareCardTopText` 设置键。回滚排序需恢复 notifier、读写与两个按钮 |
 | F90 | 修复播放闪退（通知图标被资源优化剥离） | `b30571c` | `android/app/src/main/res/raw/keep.xml`（新增，`tools:keep` 保活 `ic_notification`）、`lib/base/audio_handler.dart`（`androidNotificationIcon` 处注释） | AGP 9 release 的资源优化会剥离只在运行时按名字查找的资源，`drawable/ic_notification` 因此不在 APK 中，播放开始即因 small icon 为 0 崩溃。keep.xml 显式保活后资源回到 APK。回滚需删除 keep.xml（但会重新触发闪退） |
 | F89 | 自适应图标比例对齐关于页 | `b6c5888` | `android/app/src/main/res/mipmap-*/ic_launcher_foreground.png`、`app_icons/android.png` | 按关于页图标中图形约占画布 41% 的比例计算前景缩放（0.41×72/108=0.427），自适应图标可见区中图形占比 41%，桌面观感与关于页一致。回滚需改回 0.666 并重跑脚本 |
 | F88 | 修正自适应图标留白 | `c405a6f` | `android/app/src/main/res/mipmap-*/ic_launcher_foreground.png`、`app_icons/android.png` | Android 会裁掉自适应前景画布（108→72dp），0.92 缩放让图形占到可见区 88%，源图 18% 的留白消失；改为 0.666（图形 437px），可见区占比 64%，与源 PNG 一致。生成逻辑在 `icon_tmp/gen_icons.py`（不入库）。回滚需恢复 0.92 并重跑脚本 |
