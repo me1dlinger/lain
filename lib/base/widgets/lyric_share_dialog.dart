@@ -51,10 +51,26 @@ class _LyricShareDialogState extends State<LyricShareDialog> {
   bool _ready = false;
   bool _sharing = false;
 
+  /// The card's top line is part of the design, not of the song, so it is
+  /// edited right under the card instead of on the settings page.
+  late final TextEditingController _topText = TextEditingController(
+    text: shareCardTopTextNotifier.value,
+  );
+  late final String _initialTopText = shareCardTopTextNotifier.value;
+
   @override
   void initState() {
     super.initState();
     _prepareCover();
+  }
+
+  @override
+  void dispose() {
+    if (_topText.text != _initialTopText) {
+      setting.save();
+    }
+    _topText.dispose();
+    super.dispose();
   }
 
   Future<void> _prepareCover() async {
@@ -86,6 +102,9 @@ class _LyricShareDialogState extends State<LyricShareDialog> {
       return;
     }
     final l10n = AppLocalizations.of(context);
+    if (_topText.text != _initialTopText) {
+      setting.save();
+    }
     setState(() => _sharing = true);
     try {
       final boundary =
@@ -125,56 +144,188 @@ class _LyricShareDialogState extends State<LyricShareDialog> {
     }
   }
 
+  /// The three settings that change the card itself, kept next to the card
+  /// rather than on another page: a size is judged by looking at it.
+  Widget _styleControls(AppLocalizations l10n) {
+    final textColor = colorManager.getSpecificTextColor();
+    final accent = colorManager.getSpecificIconColor();
+    final muted = textColor.withAlpha(110);
+    final hasTranslation = (widget.translation ?? '').trim().isNotEmpty;
+    final theme = SliderTheme.of(context).copyWith(
+      trackHeight: 2,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+      activeTrackColor: accent,
+      inactiveTrackColor: textColor.withAlpha(50),
+      thumbColor: accent,
+    );
+    return Row(
+      children: [
+        Tooltip(
+          message: l10n.shareCardTextSize,
+          child: Icon(Icons.format_size_rounded, size: 15, color: muted),
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: theme,
+            child: Slider(
+              min: 14,
+              max: 32,
+              value: shareCardTextSizeNotifier.value.clamp(14.0, 32.0),
+              onChanged: (value) => shareCardTextSizeNotifier.value = value,
+              onChangeEnd: (_) => setting.save(),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Tooltip(
+          message: l10n.shareCardCoverSize,
+          child: Icon(Icons.photo_size_select_large_rounded, size: 15, color: muted),
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: theme,
+            child: Slider(
+              min: 100,
+              max: 220,
+              value: shareCardCoverSizeNotifier.value.clamp(100.0, 220.0),
+              onChanged: (value) => shareCardCoverSizeNotifier.value = value,
+              onChangeEnd: (_) => setting.save(),
+            ),
+          ),
+        ),
+        if (hasTranslation) ...[
+          const SizedBox(width: 2),
+          Tooltip(
+            message: l10n.shareCardShowTranslation,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () {
+                shareCardShowTranslationNotifier.value =
+                    !shareCardShowTranslationNotifier.value;
+                setting.save();
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.translate_rounded,
+                  size: 16,
+                  color: shareCardShowTranslationNotifier.value ? accent : muted,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
+    final size = MediaQuery.sizeOf(context);
+    // Pills, sliders, the top-text field and the buttons take roughly this
+    // much; what is left decides how much of the 498-high card fits.
+    final fit = ((size.height - 292) / 498).clamp(0.6, 1.0);
     return SizedBox(
-      width: 300,
+      width: (size.width - 24).clamp(300.0, 420.0),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
         child: ListenableBuilder(
-          listenable: shareCardBackgroundNotifier,
+          listenable: Listenable.merge([
+            shareCardBackgroundNotifier,
+            shareCardTextSizeNotifier,
+            shareCardCoverSizeNotifier,
+            shareCardShowTranslationNotifier,
+            shareCardTopTextNotifier,
+          ]),
           builder: (context, child) => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                alignment: WrapAlignment.center,
+              Row(
                 children: [
-                  for (final mode in ShareCardBackground.values)
-                    applePill(
-                      _backgroundLabel(l10n, mode),
-                      selected: shareCardBackgroundNotifier.value == mode,
-                      showCheck: true,
-                      compact: true,
-                      onTap: () {
-                        shareCardBackgroundNotifier.value = mode;
-                        setting.save();
-                      },
+                  for (final mode in ShareCardBackground.values) ...[
+                    Expanded(
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: applePill(
+                            _backgroundLabel(l10n, mode),
+                            selected: shareCardBackgroundNotifier.value == mode,
+                            showCheck: true,
+                            compact: true,
+                            onTap: () {
+                              shareCardBackgroundNotifier.value = mode;
+                              setting.save();
+                            },
+                          ),
+                        ),
+                      ),
                     ),
+                    if (mode != ShareCardBackground.values.last)
+                      const SizedBox(width: 6),
+                  ],
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
+              _styleControls(l10n),
+              const SizedBox(height: 6),
               if (!_ready)
                 const SizedBox(
                   height: 498,
                   child: Center(child: CircularProgressIndicator()),
                 )
               else
-                RepaintBoundary(
-                  key: _cardKey,
-                  child: LyricShareCard(
-                    title: getTitle(widget.song),
-                    artist: getArtist(widget.song),
-                    album: getAlbum(widget.song),
-                    lyric: _lyric,
-                    translation: widget.translation ?? '',
-                    picture: widget.song.picture,
+                SizedBox(
+                  width: 280 * fit,
+                  height: 498 * fit,
+                  child: FittedBox(
+                    child: RepaintBoundary(
+                      key: _cardKey,
+                      child: LyricShareCard(
+                        title: getTitle(widget.song),
+                        artist: getArtist(widget.song),
+                        album: getAlbum(widget.song),
+                        lyric: _lyric,
+                        translation: widget.translation ?? '',
+                        picture: widget.song.picture,
+                      ),
+                    ),
                   ),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    Icons.label_outline_rounded,
+                    size: 14,
+                    color: textColor.withAlpha(120),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: TextField(
+                      controller: _topText,
+                      cursorColor: colorManager.getSpecificIconColor(),
+                      style: TextStyle(fontSize: 12, color: textColor),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                        hintText: 'LAIN · 临音',
+                        hintStyle: TextStyle(
+                          fontSize: 12,
+                          color: textColor.withAlpha(90),
+                        ),
+                      ),
+                      onChanged: (value) =>
+                          shareCardTopTextNotifier.value = value,
+                      onSubmitted: (_) => setting.save(),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               appleFilledButton(
                 l10n.share,
                 _ready && !_sharing ? _share : null,

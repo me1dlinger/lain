@@ -31,6 +31,13 @@ ColorScheme grayColorScheme(Brightness brightness) {
 
 final colorManager = ColorManager();
 
+/// The light surface is pure white, the dark one nearly black, and dark-theme
+/// text/icons almost white. These replace the old grey approximations requested
+/// for the palette (#f5f4f6 / #333233 / #bebcbe).
+const Color lightSurfaceColor = Color(0xFFFFFFFF);
+const Color darkSurfaceColor = Color(0xFF2D2C2F);
+const Color darkForegroundColor = Color(0xFFC0BFC0);
+
 MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
 Color currentCoverArtColor = Colors.grey;
@@ -72,20 +79,20 @@ void updateHoverFocusColor() {
 
 final MyColor pageBackgroundColor = MyColor(
   vividModeValue: Color.fromARGB(100, 245, 245, 245),
-  lightModeValue: Colors.grey.shade100,
-  darkModeValue: Color.fromARGB(255, 50, 50, 50),
+  lightModeValue: lightSurfaceColor,
+  darkModeValue: darkSurfaceColor,
 );
 
 final MyColor iconColor = MyColor(
   vividModeValue: Colors.black,
   lightModeValue: Colors.black,
-  darkModeValue: Colors.grey.shade400,
+  darkModeValue: darkForegroundColor,
 );
 
 final MyColor textColor = MyColor(
   vividModeValue: Colors.grey.shade900,
   lightModeValue: Colors.grey.shade900,
-  darkModeValue: Colors.grey.shade400,
+  darkModeValue: darkForegroundColor,
 );
 
 final MyColor highlightTextColor = MyColor(
@@ -109,18 +116,18 @@ final MyColor glassColor = MyColor(
 final MyColor panelColor = MyColor(
   vividModeValue: Color.fromARGB(100, 245, 245, 245),
   lightModeValue: Colors.white,
-  darkModeValue: Color.fromARGB(255, 50, 50, 50),
+  darkModeValue: darkSurfaceColor,
 );
 
 final MyColor sidebarColor = MyColor(
   vividModeValue: Color.fromARGB(100, 238, 238, 238),
-  lightModeValue: Colors.grey.shade50,
+  lightModeValue: lightSurfaceColor,
   darkModeValue: Color.fromARGB(255, 55, 55, 55),
 );
 
 final MyColor bottomColor = MyColor(
   vividModeValue: Color.fromARGB(100, 250, 250, 250),
-  lightModeValue: Colors.grey.shade100,
+  lightModeValue: lightSurfaceColor,
   darkModeValue: Color.fromARGB(255, 60, 60, 60),
 );
 
@@ -164,7 +171,7 @@ final MyColor selectedItemColor = MyColor(
 
 final MyColor menuColor = MyColor(
   vividModeValue: Colors.white54,
-  lightModeValue: Colors.grey.shade50,
+  lightModeValue: lightSurfaceColor,
   darkModeValue: Colors.grey.shade800,
 );
 
@@ -183,7 +190,7 @@ final MyColor volumeBarColor = MyColor(
 final MyColor lyricsPageBackgroundColor = MyColor(
   vividModeValue: Colors.transparent,
   lightModeValue: Colors.grey.shade200,
-  darkModeValue: Color.fromARGB(255, 50, 50, 50),
+  darkModeValue: darkSurfaceColor,
   pageType: 1,
 );
 
@@ -234,7 +241,7 @@ final MyColor lyricsPageSelectedItemColor = MyColor(
 
 final MyColor lyricsPageMenuColor = MyColor(
   vividModeValue: Colors.white10,
-  lightModeValue: Colors.grey.shade50,
+  lightModeValue: lightSurfaceColor,
   darkModeValue: Colors.grey.shade800,
   pageType: 1,
 );

@@ -61,7 +61,6 @@
   "settingsCacheDownloads": "Cache & Downloads",
   "settingsHelpFeedback": "Help & Feedback",
   "feedback": "Feedback",
-  "customizeSettingsOrder": "Customize Menu Order",
   "offlineMode": "Offline Mode",
   "offlineModeDescription": "Local music only; online sources are locked",
   "offlineModeBlocked": "Offline mode is on; online music sources are locked",
@@ -864,6 +863,19 @@
   "syncingWait": "Syncing; please try again shortly",
   "lyricTimeline": "Edit Lyrics",
   "lyricTimelineHint": "Adjust LRC timestamps line by line",
+  "editLyricSource": "Edit Text",
+  "lyricSourceHint": "Paste or edit the whole lyric text, one line per lyric",
+  "lyricSourceStats": "{lines} lines · {chars} chars",
+  "@lyricSourceStats": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      },
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
   "progress": "Progress",
   "stamp": "Stamp",
   "playbackOffset": "Playback Offset",

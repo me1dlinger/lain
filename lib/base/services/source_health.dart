@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/music_server.dart';
+import 'package:lain/base/services/cert_policy.dart';
 import 'package:lain/base/services/emby_client.dart';
 import 'package:lain/base/services/feiniu_client.dart';
 import 'package:lain/base/services/logger.dart';
@@ -71,6 +72,11 @@ class SourceHealth {
 /// intentionally manual or low-frequency: a NAS that is asleep must not be
 /// woken by a dashboard the user is not looking at.
 class SourceHealthService {
+  /// One address gets a full connect, TLS handshake and login round trip; the
+  /// client's own connect timeout alone is ten seconds, so a shorter cap
+  /// reported healthy servers as unreachable on slow mobile networks.
+  static const _probeTimeout = Duration(seconds: 10);
+
   final entries = ValueNotifier<List<SourceHealth>>([]);
   File? _file;
   bool _loaded = false;
@@ -158,39 +164,81 @@ class SourceHealthService {
     }
   }
 
+  /// A source answers if *any* of its addresses does. Probing only the
+  /// remembered address reports a phone that is away from home as unreachable
+  /// whenever the LAN address happens to be the remembered one - the same
+  /// server activates fine, because activation tries every address.
   Future<bool> _probe(MusicServer server) async {
-    final address = server.currentUrl;
-    if (address.isEmpty) {
+    final addresses = server.addresses;
+    if (addresses.isEmpty) {
       return false;
     }
-    if (server.type == .webdav) {
-      return WebDavClient(
-        baseUrl: address,
-        username: server.username,
-        password: server.password,
-      ).ping();
-    }
-    final StreamClient client = switch (server.type) {
-      .emby => EmbyClient(
-        baseUrl: address,
-        username: server.username,
-        password: server.password,
-      ),
-      .feiniu => FeiniuClient(
-        baseUrl: address,
-        username: server.username,
-        password: server.password,
-      ),
-      _ => NavidromeClient(
-        baseUrl: address,
-        username: server.username,
-        password: server.password,
-      ),
-    };
+    // Activation turns certificate tolerance on before it probes, so a
+    // self-signed https source that connects fine there must not fail here
+    // only because it is not the active server. Probes run one source at a
+    // time, so borrowing the flag is safe; it is put back either way.
+    final previousCert = ignoreServerCert;
+    ignoreServerCert = server.ignoresCert;
     try {
-      return await client.ping();
+      if (addresses.length == 1) {
+        return await _probeAddress(server, addresses.first);
+      }
+      // Every address is asked at once: waiting out a dead LAN address before
+      // the public one is tried is what made the label stick on "unreachable".
+      final completer = Completer<bool>();
+      var pending = addresses.length;
+      for (final address in addresses) {
+        unawaited(() async {
+          final ok = await _probeAddress(server, address);
+          if (ok) {
+            if (!completer.isCompleted) {
+              completer.complete(true);
+            }
+            return;
+          }
+          pending--;
+          if (pending == 0 && !completer.isCompleted) {
+            completer.complete(false);
+          }
+        }());
+      }
+      // Awaited, so the borrowed flag is put back after the last probe this
+      // call depends on has answered.
+      return await completer.future;
+    } finally {
+      ignoreServerCert = previousCert;
+    }
+  }
+
+  Future<bool> _probeAddress(MusicServer server, String address) async {
+    try {
+      if (server.type == .webdav) {
+        return await WebDavClient(
+          baseUrl: address,
+          username: server.username,
+          password: server.password,
+        ).ping().timeout(_probeTimeout, onTimeout: () => false);
+      }
+      final StreamClient client = switch (server.type) {
+        .emby => EmbyClient(
+          baseUrl: address,
+          username: server.username,
+          password: server.password,
+        ),
+        .feiniu => FeiniuClient(
+          baseUrl: address,
+          username: server.username,
+          password: server.password,
+        ),
+        _ => NavidromeClient(
+          baseUrl: address,
+          username: server.username,
+          password: server.password,
+        ),
+      };
+      return await client.ping().timeout(_probeTimeout, onTimeout: () => false);
     } catch (e) {
-      logger.output('[health] ${server.name}: $e');
+      logger.output('[health] ${server.name} $address: $e');
       return false;
     }
   }

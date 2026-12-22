@@ -177,9 +177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedback => 'Feedback';
 
   @override
-  String get customizeSettingsOrder => 'Customize Menu Order';
-
-  @override
   String get offlineMode => 'Offline Mode';
 
   @override
@@ -2003,6 +2000,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lyricTimelineHint => 'Adjust LRC timestamps line by line';
+
+  @override
+  String get editLyricSource => 'Edit Text';
+
+  @override
+  String get lyricSourceHint =>
+      'Paste or edit the whole lyric text, one line per lyric';
+
+  @override
+  String lyricSourceStats(int lines, int chars) {
+    return '$lines lines · $chars chars';
+  }
 
   @override
   String get progress => 'Progress';

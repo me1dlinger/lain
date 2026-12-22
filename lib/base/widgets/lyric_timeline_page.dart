@@ -505,6 +505,36 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
     setState(() {});
   }
 
+  /// Replaces the whole document from a plain text box. Everything the line
+  /// editor shows is derived from this text, so applying it re-parses and
+  /// rebuilds the rows; an empty box is a valid document with no lines.
+  Future<void> _editSource() async {
+    final document = _document;
+    if (document == null || _saving) {
+      return;
+    }
+    final current = document.serialize();
+    final text = await showAnimationDialog<String>(
+      context: context,
+      child: _LyricSourceDialog(initialText: current),
+    );
+    if (!mounted || text == null || text == current) {
+      return;
+    }
+    if (looksLikeTtml(text)) {
+      showCenterMessage(AppLocalizations.of(context).ttmlNotEditable);
+      return;
+    }
+    _disposeControllers();
+    _markDirty();
+    setState(() {
+      _document = LrcDocument.parse(text);
+      _activeIndex = null;
+    });
+    _buildControllers();
+    setState(() {});
+  }
+
   Future<void> _searchLyrics() async {
     final text = await showAnimationDialog<String>(
       context: context,
@@ -781,9 +811,11 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
   Widget _toolbar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
+    // The badge describes what is on screen, including a raw-text edit made
+    // on this page; the original text is only what "restore" goes back to.
     final format = _ttml
         ? LyricsFormat.ttml
-        : detectLyricsFormat(_originalText);
+        : detectLyricsFormat(_document?.serialize() ?? _originalText);
     final label = switch (format) {
       LyricsFormat.plain => l10n.lyricsFormatPlain,
       LyricsFormat.lrc => l10n.lyricsFormatLrc,
@@ -826,6 +858,13 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
             icon: const Icon(Icons.timer_outlined, size: 18),
             label: Text(l10n.ttmlSearch),
           ),
+          if (!_ttml)
+            TextButton.icon(
+              style: style,
+              onPressed: _saving ? null : _editSource,
+              icon: const Icon(Icons.notes_rounded, size: 18),
+              label: Text(l10n.editLyricSource),
+            ),
           TextButton.icon(
             style: style,
             onPressed: _saving ? null : _reset,
@@ -1188,6 +1227,202 @@ class _LyricTimelinePageState extends State<LyricTimelinePage> {
                   ),
                 ];
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The whole lyric file in one text box, for pasting a better version, fixing
+/// a broken tag or clearing the lyrics outright.
+class _LyricSourceDialog extends StatefulWidget {
+  const _LyricSourceDialog({required this.initialText});
+
+  final String initialText;
+
+  @override
+  State<_LyricSourceDialog> createState() => _LyricSourceDialogState();
+}
+
+class _LyricSourceDialogState extends State<_LyricSourceDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // The line/character counter follows the text, so the header tells how
+    // much was pasted without scrolling to the end.
+    _controller.addListener(_refreshStats);
+  }
+
+  void _refreshStats() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_refreshStats);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  int get _lineCount {
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      return 0;
+    }
+    return '\n'.allMatches(text).length + 1;
+  }
+
+  int get _characterCount =>
+      _controller.text.replaceAll(RegExp(r'\s'), '').length;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final textColor = colorManager.getSpecificTextColor();
+    final accent = colorManager.getSpecificIconColor();
+    final size = MediaQuery.sizeOf(context);
+    final editorHeight = (size.height * 0.48).clamp(200.0, 440.0);
+    return SizedBox(
+      width: (size.width - 40).clamp(300.0, 560.0),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: accent.withAlpha(24),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.notes_rounded, size: 18, color: accent),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.editLyricSource,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        l10n.lyricSourceHint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.3,
+                          color: textColor.withAlpha(120),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    l10n.lyricSourceStats(_lineCount, _characterCount),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: textColor.withAlpha(110),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              height: editorHeight,
+              decoration: BoxDecoration(
+                color: textColor.withAlpha(8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: textColor.withAlpha(30)),
+              ),
+              child: TextField(
+                controller: _controller,
+                expands: true,
+                maxLines: null,
+                minLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                keyboardType: TextInputType.multiline,
+                cursorColor: accent,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.6,
+                  letterSpacing: 0.1,
+                  color: textColor,
+                  fontFamily: 'monospace',
+                  fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
+                ),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  isCollapsed: true,
+                  contentPadding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  hintText: '[00:12.34]',
+                  hintStyle: TextStyle(
+                    fontSize: 13,
+                    height: 1.6,
+                    color: textColor.withAlpha(70),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: textColor.withAlpha(160),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancel, style: const TextStyle(fontSize: 14)),
+                ),
+                const SizedBox(width: 6),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: accent.withAlpha(20),
+                    foregroundColor: accent,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context, _controller.text),
+                  child: Text(
+                    l10n.apply,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

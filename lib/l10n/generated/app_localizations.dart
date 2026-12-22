@@ -428,12 +428,6 @@ abstract class AppLocalizations {
   /// **'Feedback'**
   String get feedback;
 
-  /// No description provided for @customizeSettingsOrder.
-  ///
-  /// In en, this message translates to:
-  /// **'Customize Menu Order'**
-  String get customizeSettingsOrder;
-
   /// No description provided for @offlineMode.
   ///
   /// In en, this message translates to:
@@ -3883,6 +3877,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Adjust LRC timestamps line by line'**
   String get lyricTimelineHint;
+
+  /// No description provided for @editLyricSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Text'**
+  String get editLyricSource;
+
+  /// No description provided for @lyricSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or edit the whole lyric text, one line per lyric'**
+  String get lyricSourceHint;
+
+  /// No description provided for @lyricSourceStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{lines} lines · {chars} chars'**
+  String lyricSourceStats(int lines, int chars);
 
   /// No description provided for @progress.
   ///

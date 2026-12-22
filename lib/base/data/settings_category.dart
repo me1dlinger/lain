@@ -116,12 +116,6 @@ List<String> settingsCategoryKeywords(SettingsCategory category) {
   }
 }
 
-/// The persisted first-level order. Missing categories are appended on load,
-/// so a new one always appears instead of being lost.
-final settingsCategoryOrderNotifier = ValueNotifier<List<SettingsCategory>>(
-  List.of(SettingsCategory.values),
-);
-
 String settingsCategoryTitle(AppLocalizations l10n, SettingsCategory category) {
   switch (category) {
     case SettingsCategory.musicSource:

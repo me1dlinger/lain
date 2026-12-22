@@ -35,7 +35,6 @@ import 'package:lain/base/data/player_cover_style.dart';
 import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/data/recommendation_weights.dart';
 import 'package:lain/base/data/share_card_settings.dart';
-import 'package:lain/base/data/settings_category.dart';
 import 'package:lain/base/data/stream_quality.dart';
 import 'package:lain/base/data/transition_settings.dart';
 import 'package:lain/base/data/ui_motion_settings.dart';
@@ -194,24 +193,6 @@ class Setting {
     autoScanIntervalMinutesNotifier.value =
         json['autoScanIntervalMinutes'] as int? ??
         autoScanIntervalMinutesNotifier.value;
-
-    final savedCategories = json['settingsCategoryOrder'];
-    if (savedCategories is List) {
-      final order = <SettingsCategory>[];
-      for (final name in savedCategories) {
-        final category = SettingsCategory.values.asNameMap()[name.toString()];
-        if (category != null && !order.contains(category)) {
-          order.add(category);
-        }
-      }
-      // A category added by a later build still shows up.
-      for (final category in SettingsCategory.values) {
-        if (!order.contains(category)) {
-          order.add(category);
-        }
-      }
-      settingsCategoryOrderNotifier.value = order;
-    }
 
     final languageCode = json['language'] as String? ?? '';
 
@@ -535,10 +516,6 @@ class Setting {
         'minAudioSeconds': minAudioSecondsNotifier.value,
         'autoScan': autoScanNotifier.value,
         'autoScanIntervalMinutes': autoScanIntervalMinutesNotifier.value,
-        'settingsCategoryOrder': [
-          for (final category in settingsCategoryOrderNotifier.value)
-            category.name,
-        ],
         'language': localeNotifier.value?.languageCode,
 
         'immersiveWideLayout': immersiveWideLayoutNotifier.value,

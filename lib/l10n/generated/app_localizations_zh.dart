@@ -176,9 +176,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedback => '反馈';
 
   @override
-  String get customizeSettingsOrder => '自定义菜单顺序';
-
-  @override
   String get offlineMode => '离线模式';
 
   @override
@@ -1966,6 +1963,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lyricTimelineHint => '逐行调整 LRC 时间戳';
+
+  @override
+  String get editLyricSource => '编辑原文';
+
+  @override
+  String get lyricSourceHint => '粘贴或编辑完整歌词文本，一行一句';
+
+  @override
+  String lyricSourceStats(int lines, int chars) {
+    return '$lines 行 · $chars 字';
+  }
 
   @override
   String get progress => '进度';

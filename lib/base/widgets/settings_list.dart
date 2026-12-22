@@ -88,103 +88,6 @@ import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 
-/// The top-right button that opens the first-level order window.
-Widget settingsOrderButton(BuildContext context) {
-  return IconButton(
-    tooltip: AppLocalizations.of(context).customizeSettingsOrder,
-    icon: const Icon(Icons.tune_rounded),
-    onPressed: () => showSettingsOrderDialog(context),
-  );
-}
-
-Future<void> showSettingsOrderDialog(BuildContext context) async {
-  final l10n = AppLocalizations.of(context);
-  final order = List<SettingsCategory>.of(settingsCategoryOrderNotifier.value);
-  await showAnimationDialog<void>(
-    context: context,
-    child: StatefulBuilder(
-      builder: (context, setState) {
-        return SizedBox(
-          width: 340,
-          height: 480,
-          child: Material(
-            shape: SmoothRectangleBorder(
-              smoothness: 1,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            color: Color.alphaBlend(
-              colorManager.getSpecificBgColor(),
-              colorManager.getSpecificBgBaseColor(),
-            ),
-            clipBehavior: Clip.antiAliasWithSaveLayer,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Column(
-                children: [
-                  Text(
-                    l10n.customizeSettingsOrder,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: ReorderableListView.builder(
-                      onReorderStart: (_) => vibrateGestureFeedback(),
-                      itemCount: order.length,
-                      // The default proxy is an opaque Material, which shows
-                      // up as a white box against this themed window.
-                      proxyDecorator: (child, index, animation) {
-                        return Material(
-                          type: MaterialType.transparency,
-                          child: child,
-                        );
-                      },
-                      onReorderItem: (oldIndex, newIndex) {
-                        setState(() {
-                          final item = order.removeAt(oldIndex);
-                          order.insert(newIndex, item);
-                        });
-                        settingsCategoryOrderNotifier.value = List.of(order);
-                        setting.save();
-                      },
-                      itemBuilder: (context, index) {
-                        final category = order[index];
-                        return ListTile(
-                          key: ValueKey(category),
-                          tileColor: Colors.transparent,
-                          selectedTileColor: Colors.transparent,
-                          hoverColor: Colors.transparent,
-                          focusColor: Colors.transparent,
-                          splashColor: Colors.transparent,
-                          leading: Icon(settingsCategoryIcon(category)),
-                          title: Text(settingsCategoryTitle(l10n, category)),
-                          trailing: ReorderableDelayedDragStartListener(
-                            index: index,
-                            child: const Icon(Icons.drag_handle_rounded),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(l10n.confirm),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
-
 class SettingsCategoryPage extends StatelessWidget {
   final SettingsCategory category;
 
@@ -266,16 +169,6 @@ class _SettingsListState extends State<SettingsList> {
       }
     }
     return false;
-  }
-
-  /// The order is persisted, so an old file or a bad merge could repeat an
-  /// entry; the menu shows each category once.
-  List<SettingsCategory> _uniqueOrder(List<SettingsCategory> order) {
-    final seen = <SettingsCategory>{};
-    return [
-      for (final category in order)
-        if (seen.add(category)) category,
-    ];
   }
 
   Widget _settingsSearchField(BuildContext context, AppLocalizations l10n) {
@@ -386,13 +279,11 @@ class _SettingsListState extends State<SettingsList> {
       );
     }
 
-    return ValueListenableBuilder<List<SettingsCategory>>(
-      valueListenable: settingsCategoryOrderNotifier,
-      builder: (context, order, child) {
+    Widget buildMenu(List<SettingsCategory> order) {
         final query = _searchController.text.trim().toLowerCase();
-        final filtered = _uniqueOrder(
-          order,
-        ).where((category) => _categoryMatches(category, l10n, query)).toList();
+        final filtered = order
+            .where((category) => _categoryMatches(category, l10n, query))
+            .toList();
         final categorySlivers = <Widget>[];
         final grouped = <SettingsGroup, List<SettingsCategory>>{};
         for (final category in filtered) {
@@ -408,8 +299,8 @@ class _SettingsListState extends State<SettingsList> {
               .putIfAbsent(settingsCategoryGroup(category), () => [])
               .add(category);
         }
-        // The headings keep a fixed order; the user's order is applied inside
-        // each heading, so moving a category does not reshuffle the page.
+        // The headings keep a fixed order, so a category's place tells what
+        // it affects.
         for (final group in SettingsGroup.values) {
           final categories = grouped[group];
           if (categories == null || categories.isEmpty) {
@@ -442,12 +333,12 @@ class _SettingsListState extends State<SettingsList> {
               sliverBox(const SizedBox(height: 75)),
           ],
         );
-      },
-    );
+    }
+
+    return buildMenu(SettingsCategory.values);
   }
 
-  /// Header of the landscape/desktop settings panel. The portrait app bar
-  /// carries the same order button.
+  /// Header of the landscape/desktop settings panel.
   Widget _settingsHeader(BuildContext context, AppLocalizations l10n) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -461,10 +352,6 @@ class _SettingsListState extends State<SettingsList> {
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ),
-          // Big-picture pages already have the app bar action; the panel view
-          // has no app bar, so the header carries it here.
-          if (viewModeNotifier.value != .bigPicture)
-            settingsOrderButton(context),
         ],
       ),
     );
