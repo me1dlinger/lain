@@ -21,6 +21,44 @@
 - Emby
 - 飞牛音乐
 
+## 截图
+
+<div>
+  <img src="./screenshots/mobile1.jpg" width="270" />
+  <img src="./screenshots/mobile2.jpg" width="270" />
+  <img src="./screenshots/mobile3.jpg" width="270" />
+</div>
+
+<div>
+  <img src="./screenshots/mobile4.jpg" width="270" />
+  <img src="./screenshots/mobile5.jpg" width="270" />
+  <img src="./screenshots/mobile6.jpg" width="270" />
+</div>
+
+<div>
+  <img src="./screenshots/mobile7.jpg" width="270" />
+  <img src="./screenshots/mobile8.jpg" width="270" />
+  <img src="./screenshots/mobile9.jpg" width="270" />
+</div>
+
+<div>
+  <img src="./screenshots/mobile10.jpg" width="270" />
+  <img src="./screenshots/mobile11.jpg" width="270" />
+  <img src="./screenshots/mobile12.jpg" width="270" />
+</div>
+
+<div>
+  <img src="./screenshots/mobile13.jpg" width="270" />
+  <img src="./screenshots/mobile14.jpg" width="270" />
+  <img src="./screenshots/mobile15.jpg" width="270" />
+</div>
+
+<div>
+  <img src="./screenshots/mobile16.jpg" width="270" />
+  <img src="./screenshots/mobile17.jpg" width="270" />
+  <img src="./screenshots/mobile18.jpg" width="270" />
+</div>
+
 ## 功能
 
 ### 曲库与音源
@@ -162,45 +200,6 @@ flutter build apk --dart-define=TV=true
 ```
 
 Android 侧的工具链要求与低内存机器的 Gradle 配置见 [BUILDING.md](./BUILDING.md)。
-
-## 截图
-
-<div>
-  <img src="./screenshots/mobile1.jpg" width="270" />
-  <img src="./screenshots/mobile2.jpg" width="270" />
-  <img src="./screenshots/mobile3.jpg" width="270" />
-</div>
-
-<div>
-  <img src="./screenshots/mobile4.jpg" width="270" />
-  <img src="./screenshots/mobile5.jpg" width="270" />
-  <img src="./screenshots/mobile6.jpg" width="270" />
-</div>
-
-<div>
-  <img src="./screenshots/mobile7.jpg" width="270" />
-  <img src="./screenshots/mobile8.jpg" width="270" />
-  <img src="./screenshots/mobile9.jpg" width="270" />
-</div>
-
-<div>
-  <img src="./screenshots/mobile10.jpg" width="270" />
-  <img src="./screenshots/mobile11.jpg" width="270" />
-  <img src="./screenshots/mobile12.jpg" width="270" />
-</div>
-
-<div>
-  <img src="./screenshots/mobile13.jpg" width="270" />
-  <img src="./screenshots/mobile14.jpg" width="270" />
-  <img src="./screenshots/mobile15.jpg" width="270" />
-</div>
-
-<div>
-  <img src="./screenshots/mobile16.jpg" width="270" />
-  <img src="./screenshots/mobile17.jpg" width="270" />
-  <img src="./screenshots/mobile18.jpg" width="270" />
-</div>
-
 ## 许可证
 
 [Apache License 2.0](./LICENSE)。临音是基于 [AfalpHy](https://github.com/AfalpHy) 的 [Sylvakru](https://github.com/AfalpHy/sylvakru) 的二次开发工程，上游版权声明见 [NOTICE](./NOTICE)。
