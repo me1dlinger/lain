@@ -16,6 +16,7 @@ import 'package:lain/base/services/romaji.dart';
 import 'package:lain/base/services/romaji_cache.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:lain/base/services/lyric_scroll.dart';
+import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 
 export 'package:lain/base/data/lyrics_display_settings.dart';
@@ -700,7 +701,13 @@ class KaraokeTextState extends State<KaraokeText>
   late Color textColor;
 
   void _playStateListener() {
-    if (isPlayingNotifier.value) {
+    final shouldRun = isPlayingNotifier.value && !meshGradientPausedNotifier.value;
+    if (shouldRun) {
+      // The player may have been sliding/dragging while the ticker was muted;
+      // the track kept playing, so pick the real position back up instead of
+      // continuing from where the highlight froze.
+      displayPosition = audioHandler.getPosition();
+      positionNotifier.value = displayPosition;
       lastSyncTime = DateTime.now();
       if (!ticker.isActive) {
         ticker.start();
@@ -727,10 +734,8 @@ class KaraokeTextState extends State<KaraokeText>
     });
 
     isPlayingNotifier.addListener(_playStateListener);
-
-    if (isPlayingNotifier.value) {
-      ticker.start();
-    }
+    meshGradientPausedNotifier.addListener(_playStateListener);
+    _playStateListener();
 
     textColor = widget.isDesktopLyrics
         ? Colors.white
@@ -755,6 +760,7 @@ class KaraokeTextState extends State<KaraokeText>
   @override
   void dispose() {
     isPlayingNotifier.removeListener(_playStateListener);
+    meshGradientPausedNotifier.removeListener(_playStateListener);
     ticker.dispose();
     positionNotifier.dispose();
     super.dispose();

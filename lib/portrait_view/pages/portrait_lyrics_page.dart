@@ -85,11 +85,6 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     _expandedLyricsKey = GlobalKey();
   }
 
-  /// The route transition is still moving the whole player. Cheaper drawing is
-  /// used while this is true: the lyric fade mask is left out and the flowing
-  /// mesh is paused, so the slide only moves cached layers.
-  final _routeAnimatingNotifier = ValueNotifier<bool>(true);
-
   final enableAllNotifier = ValueNotifier(Platform.isAndroid ? false : true);
 
   /// PageView position, 0 on the controls and 1 on the full lyrics. The cover
@@ -109,7 +104,6 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     concealRouteTimer?.cancel();
     _routeAnimation?.removeListener(_syncMeshPause);
     meshGradientPausedNotifier.value = false;
-    _routeAnimatingNotifier.dispose();
     currentSongNotifier.removeListener(_syncLyricsKeys);
     pageController.removeListener(_onPageOffset);
     pageController.dispose();
@@ -127,9 +121,6 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
   void _syncMeshPause() {
     final animating = _routeAnimation?.isAnimating ?? false;
     meshGradientPausedNotifier.value = draggingNotifier.value || animating;
-    if (_routeAnimatingNotifier.value != animating) {
-      _routeAnimatingNotifier.value = animating;
-    }
   }
 
   @override
@@ -496,42 +487,37 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
             },
           );
 
-    // Isolate the lyric strip: adding/removing the fade mask around the route
-    // transition then repaints only this block, not the whole player.
+    // Isolate the lyric strip: the fade mask stays on from the first frame
+    // (so the lines never appear plain and then receive their fade), while the
+    // strip's own animations (karaoke fill, line scroll) are muted during the
+    // route transition and drag so the sliding page only moves cached layers.
     return Expanded(
       child: RepaintBoundary(
         child: Padding(
           padding: padding,
-          child: ValueListenableBuilder<bool>(
-            valueListenable: _routeAnimatingNotifier,
-            builder: (context, animating, child) {
-              // The mask is a saveLayer with a gradient shader. During the
-              // route animation the page is already sliding; skipping the mask
-              // keeps those first frames cheap, and it comes back the moment
-              // the page lands. The list keeps its state (and scroll offset)
-              // through the swap, so no wrong line flashes in.
-              if (animating) {
-                return child!;
-              }
-              return ShaderMask(
-                shaderCallback: (rect) {
-                  return LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent, // fade out at top
-                      Colors.grey.shade50, // fully visible
-                      Colors.grey.shade50, // fully visible
-                      Colors.transparent, // fade out at bottom
-                    ],
-                    stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
-                  ).createShader(rect);
-                },
-                blendMode: BlendMode.dstIn,
-                child: child!,
-              );
+          child: ShaderMask(
+            shaderCallback: (rect) {
+              return LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent, // fade out at top
+                  Colors.grey.shade50, // fully visible
+                  Colors.grey.shade50, // fully visible
+                  Colors.transparent, // fade out at bottom
+                ],
+                stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
+              ).createShader(rect);
             },
-            child: lyricBody,
+            blendMode: BlendMode.dstIn,
+            child: ListenableBuilder(
+              listenable: meshGradientPausedNotifier,
+              builder: (context, child) => TickerMode(
+                enabled: !meshGradientPausedNotifier.value,
+                child: child!,
+              ),
+              child: lyricBody,
+            ),
           ),
         ),
       ),
