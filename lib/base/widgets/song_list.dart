@@ -11,6 +11,7 @@ import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/keyboard.dart';
 import 'package:lain/base/services/picture_service.dart';
@@ -40,12 +41,12 @@ import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/library_organize_page.dart';
+import 'package:lain/base/widgets/metadata_batch_deck_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/sort_sheet.dart';
 import 'package:lain/base/widgets/themed_route.dart';
 import 'package:lain/base/widgets/play_next_button.dart';
 import 'package:lain/base/widgets/playlist_widgets.dart';
-import 'package:lain/base/widgets/selectable_song_list_page.dart';
 import 'package:lain/base/widgets/song_info.dart';
 import 'package:lain/base/widgets/skeleton.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
@@ -204,6 +205,382 @@ class _SongListState extends State<SongList> {
   Map<MyAudioMetadata, ValueNotifier<bool>> isSelectedNotifierMap = {};
 
   int continuousSelectBeginIndex = 0;
+
+  /// In-place multi-select. The list itself becomes the selection surface, so
+  /// no second page is pushed: each row swaps its actions for a circle, tapping
+  /// a row toggles it, and holding then sliding keeps selecting every row the
+  /// finger passes over.
+  final selectionModeNotifier = ValueNotifier<bool>(false);
+  final selectedCountNotifier = ValueNotifier<int>(0);
+  final dragSelectingNotifier = ValueNotifier<bool>(false);
+  int _dragAnchorIndex = -1;
+  double _dragAnchorY = 0;
+
+  /// Height of one row while dragging over the list. Rows with a stats line are
+  /// taller, so drag selection uses the current list's extent.
+  double get _selectionRowExtent =>
+      (isRediscovery ||
+          isFrequently ||
+          isRecently ||
+          isRecentlyAdded ||
+          sortTypeNotifier.value == 17 ||
+          sortTypeNotifier.value == 18)
+      ? 74
+      : 60;
+
+  List<MyAudioMetadata> get selectionSongs => currentSongListNotifier.value;
+
+  bool isSelected(MyAudioMetadata song) =>
+      isSelectedNotifierMap[song]?.value ?? false;
+
+  void updateSelectedCount() {
+    var count = 0;
+    for (final song in selectionSongs) {
+      if (isSelected(song)) {
+        count++;
+      }
+    }
+    selectedCountNotifier.value = count;
+  }
+
+  List<MyAudioMetadata> get selectedSongs => [
+    for (final song in selectionSongs)
+      if (isSelected(song)) song,
+  ];
+
+  void enterSelectionMode({MyAudioMetadata? song}) {
+    tryVibrate();
+    for (final notifier in isSelectedNotifierMap.values) {
+      notifier.value = false;
+    }
+    if (song != null) {
+      isSelectedNotifierMap[song]?.value = true;
+    }
+    selectionModeNotifier.value = true;
+    updateSelectedCount();
+  }
+
+  void exitSelectionMode() {
+    selectionModeNotifier.value = false;
+    for (final notifier in isSelectedNotifierMap.values) {
+      notifier.value = false;
+    }
+    selectedCountNotifier.value = 0;
+    _dragAnchorIndex = -1;
+    dragSelectingNotifier.value = false;
+  }
+
+  void toggleSelected(MyAudioMetadata song) {
+    final notifier = isSelectedNotifierMap[song];
+    if (notifier == null) {
+      return;
+    }
+    notifier.value = !notifier.value;
+    if (notifier.value) {
+      tryVibrateLight();
+    }
+    updateSelectedCount();
+  }
+
+  void toggleSelectAll() {
+    final songs = selectionSongs;
+    final select =
+        !(songs.isNotEmpty && selectedCountNotifier.value == songs.length);
+    for (final song in songs) {
+      isSelectedNotifierMap[song]?.value = select;
+    }
+    updateSelectedCount();
+  }
+
+  void _selectRange(int anchor, int index) {
+    final songs = selectionSongs;
+    if (songs.isEmpty) {
+      return;
+    }
+    final left = math.min(anchor, index);
+    final right = math.max(anchor, index);
+    for (var i = left; i <= right && i < songs.length; i++) {
+      if (i >= 0) {
+        isSelectedNotifierMap[songs[i]]?.value = true;
+      }
+    }
+    updateSelectedCount();
+  }
+
+  /// While a long press is held, every row the finger passes over is selected.
+  /// The anchor is the row where the press started; the delta is converted to a
+  /// row offset with the list's own row height, so it also works on the taller
+  /// stats rows.
+  void _dragSelectTo(double dy) {
+    if (_dragAnchorIndex < 0) {
+      return;
+    }
+    final songs = selectionSongs;
+    if (songs.isEmpty) {
+      return;
+    }
+    final moved = ((dy - _dragAnchorY) / _selectionRowExtent).round();
+    final target = (_dragAnchorIndex + moved).clamp(0, songs.length - 1);
+    _selectRange(_dragAnchorIndex, target);
+  }
+
+  /// A row's long-press entry into selection, and the drag that follows it.
+  Widget selectionDragDetector(Widget child, MyAudioMetadata song, int index) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (details) {
+        if (!selectionModeNotifier.value) {
+          enterSelectionMode(song: song);
+        } else {
+          isSelectedNotifierMap[song]?.value = true;
+          updateSelectedCount();
+        }
+        _dragAnchorIndex = index;
+        _dragAnchorY = details.globalPosition.dy;
+        dragSelectingNotifier.value = true;
+      },
+      onLongPressMoveUpdate: (details) => _dragSelectTo(details.globalPosition.dy),
+      onLongPressEnd: (_) {
+        _dragAnchorIndex = -1;
+        dragSelectingNotifier.value = false;
+      },
+      onLongPressCancel: () {
+        _dragAnchorIndex = -1;
+        dragSelectingNotifier.value = false;
+      },
+      child: child,
+    );
+  }
+
+  /// The circle that replaces a row's actions while selecting.
+  Widget selectionCircle(MyAudioMetadata song) {
+    return ValueListenableBuilder(
+      valueListenable: isSelectedNotifierMap[song]!,
+      builder: (context, selected, child) {
+        return IconButton(
+          onPressed: () => toggleSelected(song),
+          icon: Icon(
+            selected
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 23,
+            color: selected ? iconColor.value : iconColor.value.withAlpha(130),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _bulkActionLabel(String label, Color color) {
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 11, color: color),
+    );
+  }
+
+  /// Select-all / count / done row shown above the list while selecting.
+  Widget selectionHeader(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
+      child: Row(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: selectedCountNotifier,
+            builder: (context, selected, child) {
+              final all = selectionSongs.isNotEmpty &&
+                  selected == selectionSongs.length;
+              return IconButton(
+                onPressed: toggleSelectAll,
+                icon: Icon(
+                  all ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  size: 22,
+                  color:
+                      all ? iconColor.value : iconColor.value.withAlpha(150),
+                ),
+              );
+            },
+          ),
+          Text(l10n.selectAll, style: const TextStyle(fontSize: 15)),
+          const Spacer(),
+          ValueListenableBuilder(
+            valueListenable: selectedCountNotifier,
+            builder: (context, count, child) {
+              return Text(
+                l10n.selectedCount(count),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: colorManager.getSpecificTextColor().withAlpha(150),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 12),
+          if (isLocalLibrary)
+            TextButton(
+              onPressed: () => showSelectionLocalActions(context),
+              child: Text(l10n.actions, style: const TextStyle(fontSize: 15)),
+            ),
+          TextButton(
+            onPressed: exitSelectionMode,
+            child: Text(l10n.complete, style: const TextStyle(fontSize: 15)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The bulk actions under the list while selecting. The same actions the old
+  /// selection page had, minus the page.
+  Widget selectionActionBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder(
+      valueListenable: selectedCountNotifier,
+      builder: (context, count, child) {
+        final valid = count > 0;
+        final color = valid ? iconColor.value : iconColor.value.withAlpha(120);
+        Widget action(IconData icon, String label, VoidCallback onTap) {
+          return Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  onPressed: valid ? onTap : null,
+                  icon: Icon(icon),
+                  color: color,
+                ),
+                _bulkActionLabel(label, color),
+              ],
+            ),
+          );
+        }
+
+        return Material(
+          color: pageBackgroundColor.value,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 78,
+              child: Row(
+                children: [
+                  action(Icons.navigate_next_rounded, l10n.playNext, () {
+                    tryVibrate();
+                    for (final song in selectedSongs.reversed) {
+                      audioHandler.insert2Next(song);
+                    }
+                    showCenterMessage('Added to Play Queue');
+                    if (audioHandler.currentIndex == -1) {
+                      unawaited(audioHandler.skipToNext());
+                      audioHandler.play();
+                    }
+                    audioHandler.saveAllStates();
+                  }),
+                  action(Icons.playlist_add_rounded, l10n.add2Queue, () {
+                    tryVibrate();
+                    for (final song in selectedSongs) {
+                      audioHandler.add2Last(song);
+                    }
+                    showCenterMessage('Added to Play Queue');
+                    if (audioHandler.currentIndex == -1) {
+                      unawaited(audioHandler.skipToNext());
+                      audioHandler.play();
+                    }
+                    audioHandler.saveAllStates();
+                  }),
+                  action(Icons.add_rounded, l10n.add2Playlist, () {
+                    tryVibrate();
+                    showAddPlaylistDialog(
+                      context,
+                      selectedSongs.reversed.toList(),
+                    );
+                  }),
+                  if (isLocalLibrary)
+                    action(Icons.search_rounded, l10n.batchSearchTags, () {
+                      Navigator.of(context).push(
+                        settingsPageRoute<void>(
+                          () => MetadataBatchDeckPage(songs: selectedSongs),
+                        ),
+                      );
+                    }),
+                  if (playlist != null)
+                    action(Icons.delete_rounded, l10n.delete, () async {
+                      tryVibrate();
+                      if (await showConfirmDialog(context, l10n.delete)) {
+                        playlist!.remove(selectedSongs);
+                        exitSelectionMode();
+                      }
+                    }),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void showSelectionLocalActions(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final selected = selectedSongs;
+    if (selected.isEmpty) {
+      return;
+    }
+    showAnimationDialog<void>(
+      context: context,
+      child: SizedBox(
+        width: 300,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(
+                Icons.drive_file_move_rounded,
+                color: iconColor.value,
+              ),
+              title: Text(l10n.organizeSelected),
+              onTap: () {
+                Navigator.of(context, rootNavigator: true).pop();
+                Navigator.of(context).push(
+                  settingsPageRoute<void>(
+                    () => LibraryOrganizePage(songs: selected),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.search_rounded, color: iconColor.value),
+              title: Text(l10n.batchSearchTags),
+              onTap: () {
+                Navigator.of(context, rootNavigator: true).pop();
+                Navigator.of(context).push(
+                  settingsPageRoute<void>(
+                    () => MetadataBatchDeckPage(songs: selected),
+                  ),
+                );
+              },
+            ),
+            if (isStreamSource || sourceType == .webdav)
+              ListTile(
+                leading: Icon(Icons.download_rounded, color: iconColor.value),
+                title: Text(l10n.downloadSelected),
+                onTap: () async {
+                  Navigator.of(context, rootNavigator: true).pop();
+                  await downloadManager.startDownloads(selected);
+                },
+              ),
+            ListTile(
+              title: Text(l10n.cancel, textAlign: TextAlign.center),
+              onTap: () {
+                Navigator.of(context, rootNavigator: true).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   final showPlayButtonNotifierMap = <MyAudioMetadata, ValueNotifier<bool>>{};
 
@@ -735,6 +1112,9 @@ class _SongListState extends State<SongList> {
       sortSongList(sortType, currentSongList, addedOrder: playlistAddedOrder);
     }
     currentSongListNotifier.value = currentSongList;
+    if (selectionModeNotifier.value) {
+      updateSelectedCount();
+    }
 
     if (searchValue.isEmpty) {
       // The cover is the first song of the chosen order, so changing the sort

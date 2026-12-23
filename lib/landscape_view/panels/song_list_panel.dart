@@ -43,7 +43,25 @@ extension _SongListPanel on _SongListState {
             },
           ),
         ),
+        ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            if (!selecting) {
+              return const SizedBox.shrink();
+            }
+            return selectionHeader(context);
+          },
+        ),
         Expanded(child: panelContent(context)),
+        ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            if (!selecting) {
+              return const SizedBox.shrink();
+            }
+            return selectionActionBar(context);
+          },
+        ),
       ],
     );
   }
@@ -52,10 +70,16 @@ extension _SongListPanel on _SongListState {
     return ValueListenableBuilder<int>(
       valueListenable: sortTypeNotifier,
       builder: (context, sortType, child) {
-        return AutoRevealScrollbar(
-          controller: scrollController,
-          enabled: wantsAutoRevealScrollbar(sortType),
-          child: child!,
+        return ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            return AutoRevealScrollbar(
+              controller: scrollController,
+              enabled: wantsAutoRevealScrollbar(sortType) || selecting,
+              child: child!,
+            );
+          },
+          child: child,
         );
       },
       // The scroll view stays the same instance across sort changes, so
@@ -244,36 +268,7 @@ extension _SongListPanel on _SongListState {
                             if (isMobile) ...[
                               SizedBox(width: 15),
                               ElevatedButton(
-                                onPressed: () {
-                                  for (var e in isSelectedNotifierMap.values) {
-                                    e.value = false;
-                                  }
-                                  Navigator.of(
-                                    context,
-                                    rootNavigator: true,
-                                  ).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => ValueListenableBuilder(
-                                        valueListenable:
-                                            currentSongListNotifier,
-                                        builder:
-                                            (context, currentSongList, child) {
-                                              return SelectableSongListPage(
-                                                songList: currentSongList,
-                                                playlist: playlist,
-                                                folder: folder,
-                                                isFrequently: isFrequently,
-                                                isRecently: isRecently,
-                                                isLibrary: isLibrary,
-                                                reorderable: reorderable,
-                                                isSelectedNotifierMap:
-                                                    isSelectedNotifierMap,
-                                              );
-                                            },
-                                      ),
-                                    ),
-                                  );
-                                },
+                                onPressed: () => enterSelectionMode(),
                                 style: buttonStyle,
                                 child: Text(l10n.select),
                               ),
@@ -666,9 +661,12 @@ extension _SongListPanel on _SongListState {
           builder: (context) {
             return GestureDetector(
               child: InkWell(
-                child: ValueListenableBuilder(
-                  valueListenable: song.updateNotifier,
-                  builder: (_, _, _) {
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    song.updateNotifier,
+                    selectionModeNotifier,
+                  ]),
+                  builder: (_, _) {
                     return Row(
                       children: [
                         SizedBox(
@@ -694,64 +692,79 @@ extension _SongListPanel on _SongListState {
                           ),
                         ),
 
-                        SizedBox(
-                          width: 60,
-                          child: Center(
-                            child: IconButton(
-                              onPressed: () {
-                                toggleFavoriteState(song);
-                              },
-                              icon: ValueListenableBuilder(
-                                valueListenable: song.isFavoriteNotifier,
-                                builder: (context, value, child) {
-                                  return value
-                                      ? Icon(
-                                          Icons.favorite_rounded,
-                                          color: Colors.red,
-                                          size: 22,
-                                        )
-                                      : Icon(
-                                          Icons.favorite_border_rounded,
-                                          size: 22,
-                                        );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(
-                          width: 80,
-                          child: Text(
-                            formatDuration(getDuration(song)),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-
                         ValueListenableBuilder(
-                          valueListenable: sortTypeNotifier,
-                          builder: (context, sortType, child) {
-                            if (!widget.isFrequently &&
-                                sortType != 17 &&
-                                sortType != 18) {
-                              return const SizedBox.shrink();
+                          valueListenable: selectionModeNotifier,
+                          builder: (context, selecting, child) {
+                            if (selecting) {
+                              return selectionCircle(song);
                             }
                             return SizedBox(
-                              width: 50,
-                              child: Text(
-                                song.playCount.toString(),
-                                overflow: TextOverflow.ellipsis,
+                              width: 60,
+                              child: Center(
+                                child: IconButton(
+                                  onPressed: () {
+                                    toggleFavoriteState(song);
+                                  },
+                                  icon: ValueListenableBuilder(
+                                    valueListenable: song.isFavoriteNotifier,
+                                    builder: (context, value, child) {
+                                      return value
+                                          ? Icon(
+                                              Icons.favorite_rounded,
+                                              color: Colors.red,
+                                              size: 22,
+                                            )
+                                          : Icon(
+                                              Icons.favorite_border_rounded,
+                                              size: 22,
+                                            );
+                                    },
+                                  ),
+                                ),
                               ),
                             );
                           },
                         ),
 
-                        playNextButton(context, song, size: 18),
+                        if (!selectionModeNotifier.value)
+                          SizedBox(
+                            width: 80,
+                            child: Text(
+                              formatDuration(getDuration(song)),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+
+                        if (!selectionModeNotifier.value)
+                          ValueListenableBuilder(
+                            valueListenable: sortTypeNotifier,
+                            builder: (context, sortType, child) {
+                              if (!widget.isFrequently &&
+                                  sortType != 17 &&
+                                  sortType != 18) {
+                                return const SizedBox.shrink();
+                              }
+                              return SizedBox(
+                                width: 50,
+                                child: Text(
+                                  song.playCount.toString(),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            },
+                          ),
+
+                        if (!selectionModeNotifier.value)
+                          playNextButton(context, song, size: 18),
                       ],
                     );
                   },
                 ),
                 onTap: () async {
+                  if (selectionModeNotifier.value) {
+                    toggleSelected(song);
+                    return;
+                  }
                   if (ctrlIsPressed) {
                     isSelectedNotifier.value = !isSelectedNotifier.value;
                     continuousSelectBeginIndex = index;
@@ -805,10 +818,17 @@ extension _SongListPanel on _SongListState {
                 }
               },
               onLongPressStart: (details) {
-                if (Platform.isAndroid) {
-                  tryVibrate();
-                  popContextMenu(context, index, details.globalPosition);
-                }
+                enterSelectionMode(song: song);
+                _dragAnchorIndex = index;
+                _dragAnchorY = details.globalPosition.dy;
+                dragSelectingNotifier.value = true;
+              },
+              onLongPressMoveUpdate: (details) {
+                _dragSelectTo(details.globalPosition.dy);
+              },
+              onLongPressEnd: (_) {
+                _dragAnchorIndex = -1;
+                dragSelectingNotifier.value = false;
               },
             );
           },

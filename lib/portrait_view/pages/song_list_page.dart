@@ -91,28 +91,7 @@ extension _SongListPage on _SongListState {
             visualDensity: const VisualDensity(horizontal: 0, vertical: -4),
             onTap: () {
               Navigator.pop(context);
-              for (var e in isSelectedNotifierMap.values) {
-                e.value = false;
-              }
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ValueListenableBuilder(
-                    valueListenable: currentSongListNotifier,
-                    builder: (context, currentSongList, child) {
-                      return SelectableSongListPage(
-                        songList: currentSongList,
-                        playlist: playlist,
-                        folder: folder,
-                        isFrequently: isFrequently,
-                        isRecently: isRecently,
-                        isLibrary: isLibrary,
-                        reorderable: reorderable,
-                        isSelectedNotifierMap: isSelectedNotifierMap,
-                      );
-                    },
-                  ),
-                ),
-              );
+              enterSelectionMode();
             },
           ),
           // A local artist's albums can be organized as a whole from here;
@@ -328,6 +307,20 @@ extension _SongListPage on _SongListState {
           ),
         ),
 
+        ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            if (!selecting) {
+              return const SizedBox.shrink();
+            }
+            return Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: selectionActionBar(context),
+            );
+          },
+        ),
         if (isLibrary)
           Positioned(
             right: 1,
@@ -826,10 +819,16 @@ extension _SongListPage on _SongListState {
     return ValueListenableBuilder<int>(
       valueListenable: sortTypeNotifier,
       builder: (context, sortType, child) {
-        return AutoRevealScrollbar(
-          controller: scrollController,
-          enabled: wantsAutoRevealScrollbar(sortType),
-          child: child!,
+        return ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            return AutoRevealScrollbar(
+              controller: scrollController,
+              enabled: wantsAutoRevealScrollbar(sortType) || selecting,
+              child: child!,
+            );
+          },
+          child: child,
         );
       },
       // The scroll view stays the same instance across sort changes, so
@@ -843,6 +842,15 @@ extension _SongListPage on _SongListState {
       controller: scrollController,
       slivers: [
         SliverToBoxAdapter(child: pageHeader()),
+        ValueListenableBuilder(
+          valueListenable: selectionModeNotifier,
+          builder: (context, selecting, child) {
+            if (!selecting) {
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            }
+            return SliverToBoxAdapter(child: selectionHeader(context));
+          },
+        ),
         ValueListenableBuilder(
           valueListenable: currentSongListNotifier,
           builder: (context, currentSongList, child) {
@@ -1003,8 +1011,9 @@ extension _SongListPage on _SongListState {
     return ValueListenableBuilder(
       valueListenable: song.updateNotifier,
       builder: (context, value, child) {
-        return ListTile(
-          contentPadding: EdgeInsets.fromLTRB(20, 0, 0, 0),
+        return selectionDragDetector(
+          ListTile(
+            contentPadding: EdgeInsets.fromLTRB(20, 0, 0, 0),
           // Inside an album, and in an artist's album grouping, the track
           // number is part of the identity of a song.
           leading: Row(
@@ -1101,15 +1110,31 @@ extension _SongListPage on _SongListState {
                   ],
                 ),
           visualDensity: const VisualDensity(horizontal: 0, vertical: -4),
-          onTap: () =>
-              audioHandler.setPlayQueue(currentSongList, 0, targetIndex: index),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              playNextButton(context, song),
-              songOptionsButton(index, song),
-            ],
+          onTap: () {
+            if (selectionModeNotifier.value) {
+              toggleSelected(song);
+              return;
+            }
+            audioHandler.setPlayQueue(currentSongList, 0, targetIndex: index);
+          },
+          trailing: ValueListenableBuilder(
+            valueListenable: selectionModeNotifier,
+            builder: (context, selecting, child) {
+              if (selecting) {
+                return selectionCircle(song);
+              }
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  playNextButton(context, song),
+                  songOptionsButton(index, song),
+                ],
+              );
+            },
+            ),
           ),
+          song,
+          index,
         );
       },
     );

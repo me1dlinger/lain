@@ -3,6 +3,7 @@ import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/daily_recommendation.dart';
 import 'package:lain/base/data/library.dart';
+import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -10,6 +11,7 @@ import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
+import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
@@ -359,6 +361,28 @@ class _DailyRecommendationPageState extends State<DailyRecommendationPage> {
                     fontSize: 11,
                     color: textColor.withAlpha(105),
                   ),
+                ),
+              if (song != null)
+                ValueListenableBuilder(
+                  valueListenable: song.isFavoriteNotifier,
+                  builder: (context, favorite, child) {
+                    return IconButton(
+                      visualDensity: const VisualDensity(
+                        horizontal: -4,
+                        vertical: -4,
+                      ),
+                      onPressed: () {
+                        tryVibrate();
+                        toggleFavoriteState(song);
+                      },
+                      icon: MorphFavoriteIcon(
+                        active: favorite,
+                        size: 20,
+                        activeColor: Colors.red,
+                        inactiveColor: textColor.withAlpha(120),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),
