@@ -23,6 +23,7 @@ import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/alphabet_index.dart';
 import 'package:lain/base/widgets/auto_reveal_scrollbar.dart';
+import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/rediscovery_stats.dart';
 import 'package:lain/base/data/folder.dart';
@@ -448,6 +449,7 @@ class _SongListState extends State<SongList> {
   /// above the play bar when it is on screen, so it is always reachable.
   Widget selectionActionBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final tint = surfaceTintOf(context);
     return ValueListenableBuilder(
       valueListenable: selectedCountNotifier,
       builder: (context, count, child) {
@@ -469,8 +471,29 @@ class _SongListState extends State<SongList> {
           );
         }
 
-        return Material(
-          color: pageBackgroundColor.value,
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            mainPageThemeNotifier,
+            layersManager.backgroundChangeNotifier,
+            pageBackgroundColor.valueNotifier,
+            panelColor.valueNotifier,
+            ?tint,
+          ]),
+          builder: (context, bar) {
+            // Opaque on every theme: in vivid mode the page colour is a
+            // translucent wash over the cover, and a floating bar painted with
+            // it was unreadable over the song list. Blend it with the page's
+            // cover tint the way the bottom sheets do.
+            final coverTint = tint?.value;
+            final background =
+                mainPageThemeNotifier.value == .vivid && coverTint != null
+                ? Color.alphaBlend(
+                    colorManager.getSpecificBgColor(),
+                    coverTint,
+                  )
+                : colorManager.getSpecificOpaqueBgColor();
+            return Material(color: background, child: bar);
+          },
           child: SafeArea(
             top: false,
             child: SizedBox(
