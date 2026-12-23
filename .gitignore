@@ -67,3 +67,6 @@ PROJECT_CONTEXT.md
 
 # Local icon artwork and its generator (never committed)
 icon_tmp/
+
+# Local agent handbook, intentionally not published
+AGENTS.md
