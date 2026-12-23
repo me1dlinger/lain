@@ -37,6 +37,7 @@ import 'package:lain/base/services/taskbar_service.dart';
 import 'package:lain/base/services/webdav_client.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/cover_service.dart';
+import 'package:lain/base/services/cover_backdrop_cache.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/lyric.dart';
@@ -1541,6 +1542,9 @@ class MyAudioHandler extends BaseAudioHandler {
   /// lyrics so the stream never waits for the artwork to be downloaded first:
   /// the colour is cosmetic and can land whenever it is ready.
   Future<void> _updateColorsFor(MyAudioMetadata song) async {
+    // Prepare the vivid player's blurred cover while the colour is computed,
+    // so opening the player paints it on the first frame without a blur pass.
+    unawaited(CoverBackdropCache.instance.prepare(song.picture));
     final color = await computeColor(song.picture);
     if (currentSongNotifier.value?.id != song.id) {
       // The song moved on while the colour was being computed.

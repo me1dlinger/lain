@@ -331,6 +331,11 @@ class LyricsListViewState extends State<LyricsListView>
     currentSongNotifier.addListener(_onCurrentSongChanged);
     _trackSong();
     _loadRomaji();
+    if (currentLyricsIndexNotifier.value >= 0) {
+      // The list is created aligned to the current line below, so it never
+      // paints the top of the lyrics first and jumps back.
+      _initialScrollDone = true;
+    }
   }
 
   @override
@@ -412,6 +417,12 @@ class LyricsListViewState extends State<LyricsListView>
           }
         });
 
+        final currentIndex = currentLyricsIndexNotifier.value;
+        final alignment = widget.expanded ? 0.25 : 0.4;
+        final initialIndex = currentIndex >= 0
+            ? min(currentIndex + 1, lines.length + 1)
+            : 0;
+
         return NotificationListener<UserScrollNotification>(
           onNotification: (notification) {
             if (notification.direction != ScrollDirection.idle) {
@@ -427,8 +438,14 @@ class LyricsListViewState extends State<LyricsListView>
             return false;
           },
           child: ScrollablePositionedList.builder(
+            // A new lyric list (late parse or a new track) starts a fresh
+            // positioned list so initialScrollIndex lands on the current line
+            // on its first layout.
+            key: ObjectKey(lines),
             physics: ClampingScrollPhysics(),
             itemCount: lines.length + 2,
+            initialScrollIndex: initialIndex,
+            initialAlignment: alignment,
             itemScrollController: itemScrollController,
             itemBuilder: (context, index) {
               if (index == 0) {

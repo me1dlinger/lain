@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/my_audio_metadata.dart';
+import 'package:lain/base/services/cover_backdrop_cache.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -34,6 +37,9 @@ class PlayBar extends StatelessWidget {
       valueListenable: currentSongNotifier,
       builder: (_, currentSong, _) {
         if (currentSong == null) return const SizedBox.shrink();
+        // Keep the vivid player's blurred backdrop ready before it opens, so
+        // the first frame paints a bitmap instead of running a blur.
+        unawaited(CoverBackdropCache.instance.prepare(currentSong.picture));
 
         return ValueListenableBuilder<bool>(
           valueListenable: songListSelectionPanelActive,
@@ -48,8 +54,14 @@ class PlayBar extends StatelessWidget {
             listenable: Listenable.merge([
               layersManager.backgroundChangeNotifier,
               glassColor.valueNotifier,
+              currentSong.picture.changeNotifier,
             ]),
             builder: (context, child) {
+              // A cover that was fetched after the track started becomes ready
+              // here; by the time the player opens its backdrop is prepared.
+              unawaited(
+                CoverBackdropCache.instance.prepare(currentSong.picture),
+              );
               return GlassContainer(
                 height: playBarHeight,
                 settings: LiquidGlassSettings(glassColor: glassColor.value),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +20,7 @@ import 'package:lain/base/widgets/buttons.dart';
 import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/breathing_cover.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/cover_backdrop.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:lain/base/widgets/vinyl_disc.dart';
 import 'package:lain/base/widgets/playlist_widgets.dart';
@@ -64,14 +64,29 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
 
   Animation<double>? _routeAnimation;
 
-  /// The lyric area joins on the first frame after the route starts, not on
-  /// the very first one: the cover and background own that frame, and the
-  /// lines are in place long before the slide finishes.
-  final _showLyrics = ValueNotifier<bool>(false);
+  /// The two lyric views (cover page and full lyric page) keep their list
+  /// state across the route transition. Toggling the fade mask used to swap the
+  /// subtree, recreating the list, which painted the first line for a frame
+  /// before jumping to the current one; fresh keys per song still start a new
+  /// list for a new track.
+  MyAudioMetadata? _lyricsKeySong;
+  GlobalKey _coverLyricsKey = GlobalKey();
+  GlobalKey _expandedLyricsKey = GlobalKey();
 
-  /// The route transition is still moving the whole player. The blurred cover
-  /// behind it is rastered out of that window: a full-screen Gaussian blur in
-  /// the first frame is what made opening the player stall before it moved.
+  void _syncLyricsKeys() {
+    final song = currentSongNotifier.value;
+    if (identical(song, _lyricsKeySong)) {
+      return;
+    }
+    _lyricsKeySong = song;
+    _coverLyricsKey = GlobalKey();
+    _expandedLyricsKey = GlobalKey();
+  }
+
+  /// The route transition is still moving the whole player. Cheaper drawing is
+  /// used while this is true: the lyric fade mask and the cover's 300px shadow
+  /// are left out and the flowing mesh is paused, so the slide only moves
+  /// cached layers.
   final _routeAnimatingNotifier = ValueNotifier<bool>(true);
 
   final enableAllNotifier = ValueNotifier(Platform.isAndroid ? false : true);
@@ -94,7 +109,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     _routeAnimation?.removeListener(_syncMeshPause);
     meshGradientPausedNotifier.value = false;
     _routeAnimatingNotifier.dispose();
-    _showLyrics.dispose();
+    currentSongNotifier.removeListener(_syncLyricsKeys);
     pageController.removeListener(_onPageOffset);
     pageController.dispose();
     pageOffsetNotifier.dispose();
@@ -132,9 +147,10 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
   void initState() {
     super.initState();
     pageController.addListener(_onPageOffset);
+    currentSongNotifier.addListener(_syncLyricsKeys);
+    _syncLyricsKeys();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      _showLyrics.value = true;
       await Future.delayed(Duration(milliseconds: 500));
       if (Platform.isAndroid) {
         enableAllNotifier.value = true;
@@ -278,29 +294,13 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                           .getSpecificLyricsPageCoverArtBaseColor(),
                     ),
                   ),
-                  // Blur the cover itself instead of the page behind it. A
-                  // full-screen BackdropFilter samples the route underneath,
-                  // and on a vivid settings page its layer could survive the
-                  // route pop as a grey sheet until the next repaint. Blurring
-                  // our own cover keeps the same look and cannot outlive the
-                  // player.
-                  //
-                  // Painted from the first frame: hiding it until the route
-                  // settled showed only the flat cover colour while the page
-                  // slid in, then swapped to the cover, which read as a
-                  // loading step. Its own RepaintBoundary rasterises the blur
-                  // once so the slide only translates that layer.
+                  // A pre-blurred copy of the cover (prepared while the song
+                  // is playing) is stretched over the page: it is there on the
+                  // first frame without a full-screen Gaussian blur stalling
+                  // the slide, and without waiting for the route to settle
+                  // (which showed a flat colour first).
                   Positioned.fill(
-                    child: RepaintBoundary(
-                      child: ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                        child: CoverArtWidget(
-                          picture: currentSong?.picture,
-                          color: colorManager
-                              .getSpecificLyricsPageCoverArtBaseColor(),
-                        ),
-                      ),
-                    ),
+                    child: CoverBackdrop(picture: currentSong?.picture),
                   ),
                   RepaintBoundary(
                     child: AnimatedContainer(
@@ -483,14 +483,11 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     final lyricBody = currentSong == null
         ? const SizedBox.shrink()
         : ListenableBuilder(
-            listenable: Listenable.merge([_showLyrics, lyricsRevisionNotifier]),
+            listenable: lyricsRevisionNotifier,
             builder: (context, child) {
-              if (!_showLyrics.value) {
-                return const SizedBox.shrink();
-              }
               final parsed = currentSong.parsedLyrics;
               return LyricsListView(
-                key: ValueKey(currentSong),
+                key: expanded ? _expandedLyricsKey : _coverLyricsKey,
                 expanded: expanded,
                 lines: parsed?.lines ?? const [],
                 isKaraoke: parsed?.isKaraoke ?? false,
@@ -498,38 +495,43 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
             },
           );
 
+    // Isolate the lyric strip: adding/removing the fade mask around the route
+    // transition then repaints only this block, not the whole player.
     return Expanded(
-      child: Padding(
-        padding: padding,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _routeAnimatingNotifier,
-          builder: (context, animating, child) {
-            // The mask is a saveLayer with a gradient shader. During the route
-            // animation the page is already sliding; skipping the mask keeps
-            // those first frames cheap, and it comes back the moment the page
-            // lands.
-            if (animating) {
-              return child!;
-            }
-            return ShaderMask(
-              shaderCallback: (rect) {
-                return LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent, // fade out at top
-                    Colors.grey.shade50, // fully visible
-                    Colors.grey.shade50, // fully visible
-                    Colors.transparent, // fade out at bottom
-                  ],
-                  stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
-                ).createShader(rect);
-              },
-              blendMode: BlendMode.dstIn,
-              child: child!,
-            );
-          },
-          child: lyricBody,
+      child: RepaintBoundary(
+        child: Padding(
+          padding: padding,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _routeAnimatingNotifier,
+            builder: (context, animating, child) {
+              // The mask is a saveLayer with a gradient shader. During the
+              // route animation the page is already sliding; skipping the mask
+              // keeps those first frames cheap, and it comes back the moment
+              // the page lands. The list keeps its state (and scroll offset)
+              // through the swap, so no wrong line flashes in.
+              if (animating) {
+                return child!;
+              }
+              return ShaderMask(
+                shaderCallback: (rect) {
+                  return LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent, // fade out at top
+                      Colors.grey.shade50, // fully visible
+                      Colors.grey.shade50, // fully visible
+                      Colors.transparent, // fade out at bottom
+                    ],
+                    stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
+                  ).createShader(rect);
+                },
+                blendMode: BlendMode.dstIn,
+                child: child!,
+              );
+            },
+            child: lyricBody,
+          ),
         ),
       ),
     );
