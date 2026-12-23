@@ -5,10 +5,10 @@ import 'package:lain/base/utils/media_query.dart';
 
 /// How far the floating play bar reaches up from the window's bottom edge.
 ///
-/// The bar is a 50px glass container placed 40px above the bottom edge
+/// The bar is a 64px glass container placed 24px above the bottom edge
 /// (see `PlayBar` in `portrait_view.dart` and `themed_route.dart`), so its top
-/// edge is exactly 90px above the bottom of the window.
-const double playBarOverlayHeight = 90;
+/// edge is exactly 88px above the bottom of the window.
+const double playBarOverlayHeight = 88;
 
 /// Publishes whether the floating play bar is currently on screen, together
 /// with the window's own bottom safe-area inset (before any page-level

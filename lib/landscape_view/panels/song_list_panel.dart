@@ -224,196 +224,220 @@ extension _SongListPanel on _SongListState {
                         ),
                         padding: EdgeInsets.all(10),
                       );
-                      return SizedBox(
-                        height: isMobile ? 40 : 35,
-                        child: ListView(
-                          scrollDirection: .horizontal,
-                          children: [
-                            SizedBox(width: 10),
-                            ElevatedButton(
-                              onPressed: () {
-                                if (currentSongListNotifier.value.isEmpty) {
-                                  return;
-                                }
-                                audioHandler.setPlayQueue(
-                                  currentSongListNotifier.value,
-                                  0,
-                                );
-                              },
-                              style: buttonStyle,
-                              child: Text(l10n.playAll),
-                            ),
-
-                            SizedBox(width: 15),
-                            ElevatedButton(
-                              onPressed: () {
-                                if (currentSongListNotifier.value.isEmpty) {
-                                  return;
-                                }
-
-                                audioHandler.setPlayQueue(
-                                  currentSongListNotifier.value,
-                                  1,
-                                );
-                              },
-                              style: buttonStyle,
-                              child: Text(l10n.shuffle),
-                            ),
-
-                            if (canFavorite) ...[
-                              SizedBox(width: 15),
-                              favoriteButton(),
-                            ],
-
-                            if (isMobile) ...[
-                              SizedBox(width: 15),
-                              ElevatedButton(
-                                onPressed: () => enterSelectionMode(),
-                                style: buttonStyle,
-                                child: Text(l10n.select),
-                              ),
-                            ],
-
-                            if (isLibrary ||
-                                folder != null ||
-                                playlist != null) ...[
-                              SizedBox(width: 15),
+                      return ValueListenableBuilder(
+                        valueListenable: selectionModeNotifier,
+                        builder: (context, selecting, child) {
+                          if (selecting) {
+                            return const SizedBox.shrink();
+                          }
+                          return child!;
+                        },
+                        child: SizedBox(
+                          height: isMobile ? 40 : 35,
+                          child: ListView(
+                            scrollDirection: .horizontal,
+                            children: [
+                              SizedBox(width: 10),
                               ElevatedButton(
                                 onPressed: () {
-                                  showAnimationDialog(
-                                    context: context,
-                                    child: SizedBox(
-                                      width: 300,
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(10),
-                                        child: Builder(
-                                          builder: (context) {
-                                            return ListView(
-                                              shrinkWrap: true,
-                                              children: [
-                                                ListTile(
-                                                  title: Text(l10n.defaultText),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    sortTypeNotifier.value = 0;
-                                                  },
-                                                  trailing:
-                                                      sortTypeNotifier.value ==
-                                                          0
-                                                      ? Icon(Icons.check)
-                                                      : null,
-                                                ),
-                                                ListTile(
-                                                  title: Text(
-                                                    l10n.addedTimeAscending,
-                                                  ),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    sortTypeNotifier.value = 13;
-                                                  },
-                                                  trailing:
-                                                      sortTypeNotifier.value ==
-                                                          13
-                                                      ? Icon(Icons.check)
-                                                      : null,
-                                                ),
-                                                ListTile(
-                                                  title: Text(
-                                                    l10n.addedTimeDescending,
-                                                  ),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    sortTypeNotifier.value = 14;
-                                                  },
-                                                  trailing:
-                                                      sortTypeNotifier.value ==
-                                                          14
-                                                      ? Icon(Icons.check)
-                                                      : null,
-                                                ),
-                                                ListTile(
-                                                  title: Text(l10n.mostPlayed),
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    sortTypeNotifier.value = 17;
-                                                  },
-                                                  trailing:
-                                                      sortTypeNotifier.value ==
-                                                          17
-                                                      ? Icon(Icons.check)
-                                                      : null,
-                                                ),
-
-                                                if (isLibrary &&
-                                                        isNotStreamSource ||
-                                                    folder != null) ...[
-                                                  ListTile(
-                                                    title: Text(
-                                                      l10n.modifiedTimeAscending,
-                                                    ),
-                                                    onTap: () {
-                                                      Navigator.pop(context);
-                                                      sortTypeNotifier.value =
-                                                          9;
-                                                    },
-                                                    trailing:
-                                                        sortTypeNotifier
-                                                                .value ==
-                                                            9
-                                                        ? Icon(Icons.check)
-                                                        : null,
-                                                  ),
-                                                  ListTile(
-                                                    title: Text(
-                                                      l10n.modifiedTimedescending,
-                                                    ),
-                                                    onTap: () {
-                                                      Navigator.pop(context);
-                                                      sortTypeNotifier.value =
-                                                          10;
-                                                    },
-                                                    trailing:
-                                                        sortTypeNotifier
-                                                                .value ==
-                                                            10
-                                                        ? Icon(Icons.check)
-                                                        : null,
-                                                  ),
-                                                  ListTile(
-                                                    title: Text(l10n.randomize),
-                                                    onTap: () {
-                                                      Navigator.pop(context);
-                                                      if (sortTypeNotifier
-                                                              .value ==
-                                                          11) {
-                                                        _reseedRandom();
-                                                        updateSongList();
-                                                      } else {
-                                                        sortTypeNotifier.value =
-                                                            11;
-                                                      }
-                                                    },
-                                                    trailing:
-                                                        sortTypeNotifier
-                                                                .value ==
-                                                            11
-                                                        ? Icon(Icons.check)
-                                                        : null,
-                                                  ),
-                                                ],
-                                              ],
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
+                                  if (currentSongListNotifier.value.isEmpty) {
+                                    return;
+                                  }
+                                  audioHandler.setPlayQueue(
+                                    currentSongListNotifier.value,
+                                    0,
                                   );
                                 },
                                 style: buttonStyle,
-                                child: Icon(Icons.sort),
+                                child: Text(l10n.playAll),
                               ),
+
+                              SizedBox(width: 15),
+                              ElevatedButton(
+                                onPressed: () {
+                                  if (currentSongListNotifier.value.isEmpty) {
+                                    return;
+                                  }
+
+                                  audioHandler.setPlayQueue(
+                                    currentSongListNotifier.value,
+                                    1,
+                                  );
+                                },
+                                style: buttonStyle,
+                                child: Text(l10n.shuffle),
+                              ),
+
+                              if (canFavorite) ...[
+                                SizedBox(width: 15),
+                                favoriteButton(),
+                              ],
+
+                              if (isMobile) ...[
+                                SizedBox(width: 15),
+                                ElevatedButton(
+                                  onPressed: () => enterSelectionMode(),
+                                  style: buttonStyle,
+                                  child: Text(l10n.select),
+                                ),
+                              ],
+
+                              if (isLibrary ||
+                                  folder != null ||
+                                  playlist != null) ...[
+                                SizedBox(width: 15),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    showAnimationDialog(
+                                      context: context,
+                                      child: SizedBox(
+                                        width: 300,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(10),
+                                          child: Builder(
+                                            builder: (context) {
+                                              return ListView(
+                                                shrinkWrap: true,
+                                                children: [
+                                                  ListTile(
+                                                    title: Text(
+                                                      l10n.defaultText,
+                                                    ),
+                                                    onTap: () {
+                                                      Navigator.pop(context);
+                                                      sortTypeNotifier.value =
+                                                          0;
+                                                    },
+                                                    trailing:
+                                                        sortTypeNotifier
+                                                                .value ==
+                                                            0
+                                                        ? Icon(Icons.check)
+                                                        : null,
+                                                  ),
+                                                  ListTile(
+                                                    title: Text(
+                                                      l10n.addedTimeAscending,
+                                                    ),
+                                                    onTap: () {
+                                                      Navigator.pop(context);
+                                                      sortTypeNotifier.value =
+                                                          13;
+                                                    },
+                                                    trailing:
+                                                        sortTypeNotifier
+                                                                .value ==
+                                                            13
+                                                        ? Icon(Icons.check)
+                                                        : null,
+                                                  ),
+                                                  ListTile(
+                                                    title: Text(
+                                                      l10n.addedTimeDescending,
+                                                    ),
+                                                    onTap: () {
+                                                      Navigator.pop(context);
+                                                      sortTypeNotifier.value =
+                                                          14;
+                                                    },
+                                                    trailing:
+                                                        sortTypeNotifier
+                                                                .value ==
+                                                            14
+                                                        ? Icon(Icons.check)
+                                                        : null,
+                                                  ),
+                                                  ListTile(
+                                                    title: Text(
+                                                      l10n.mostPlayed,
+                                                    ),
+                                                    onTap: () {
+                                                      Navigator.pop(context);
+                                                      sortTypeNotifier.value =
+                                                          17;
+                                                    },
+                                                    trailing:
+                                                        sortTypeNotifier
+                                                                .value ==
+                                                            17
+                                                        ? Icon(Icons.check)
+                                                        : null,
+                                                  ),
+
+                                                  if (isLibrary &&
+                                                          isNotStreamSource ||
+                                                      folder != null) ...[
+                                                    ListTile(
+                                                      title: Text(
+                                                        l10n.modifiedTimeAscending,
+                                                      ),
+                                                      onTap: () {
+                                                        Navigator.pop(context);
+                                                        sortTypeNotifier.value =
+                                                            9;
+                                                      },
+                                                      trailing:
+                                                          sortTypeNotifier
+                                                                  .value ==
+                                                              9
+                                                          ? Icon(Icons.check)
+                                                          : null,
+                                                    ),
+                                                    ListTile(
+                                                      title: Text(
+                                                        l10n.modifiedTimedescending,
+                                                      ),
+                                                      onTap: () {
+                                                        Navigator.pop(context);
+                                                        sortTypeNotifier.value =
+                                                            10;
+                                                      },
+                                                      trailing:
+                                                          sortTypeNotifier
+                                                                  .value ==
+                                                              10
+                                                          ? Icon(Icons.check)
+                                                          : null,
+                                                    ),
+                                                    ListTile(
+                                                      title: Text(
+                                                        l10n.randomize,
+                                                      ),
+                                                      onTap: () {
+                                                        Navigator.pop(context);
+                                                        if (sortTypeNotifier
+                                                                .value ==
+                                                            11) {
+                                                          _reseedRandom();
+                                                          updateSongList();
+                                                        } else {
+                                                          sortTypeNotifier
+                                                                  .value =
+                                                              11;
+                                                        }
+                                                      },
+                                                      trailing:
+                                                          sortTypeNotifier
+                                                                  .value ==
+                                                              11
+                                                          ? Icon(Icons.check)
+                                                          : null,
+                                                    ),
+                                                  ],
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  style: buttonStyle,
+                                  child: Icon(Icons.sort),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       );
                     },
@@ -602,7 +626,13 @@ extension _SongListPanel on _SongListState {
     final song = songs[index];
     final textColor = colorManager.getSpecificTextColor();
     return InkWell(
-      onTap: () => audioHandler.setPlayQueue(songs, 0, targetIndex: index),
+      onTap: () {
+        if (selectionModeNotifier.value) {
+          toggleSelected(song);
+          return;
+        }
+        audioHandler.setPlayQueue(songs, 0, targetIndex: index);
+      },
       child: SizedBox(
         height: 60,
         child: Row(
@@ -853,10 +883,10 @@ extension _SongListPanel on _SongListState {
             ]),
             builder: (context, child) {
               return Icon(
-  Icons.graphic_eq_rounded,
-  size: 24,
-  color: iconColor.value,
-);
+                Icons.graphic_eq_rounded,
+                size: 24,
+                color: iconColor.value,
+              );
             },
           );
         }

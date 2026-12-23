@@ -149,7 +149,7 @@ class _PortraitViewState extends State<PortraitView>
             },
           ),
 
-          Positioned(left: 20, right: 20, bottom: 40, child: PlayBar()),
+          Positioned(left: 20, right: 20, bottom: 24, child: PlayBar()),
         ],
       ),
     );

@@ -15,6 +15,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/emby_client.dart';
 import 'package:lain/base/services/feiniu_client.dart';
 import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/widgets/song_list.dart';
 import 'package:lain/base/services/keyboard.dart';
 import 'package:lain/base/services/navidrome_client.dart';
 import 'package:lain/base/services/stream_client.dart';
@@ -104,6 +105,14 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
       key: ValueKey(keyValue),
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop || isTyping || isTV) {
+          return;
+        }
+
+        // Leaving selection is the first step back: the list stays where it is,
+        // and only a second back leaves the page.
+        final exitSelection = songListSelectionExit.value;
+        if (exitSelection != null) {
+          exitSelection();
           return;
         }
 

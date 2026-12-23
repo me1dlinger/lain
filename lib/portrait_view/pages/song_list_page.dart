@@ -4,7 +4,21 @@ extension _SongListPage on _SongListState {
   Widget pageView(BuildContext context) {
     return myScaffold(
       context: context,
-      body: contentWithStack(),
+      body: ValueListenableBuilder(
+        valueListenable: selectionModeNotifier,
+        builder: (context, selecting, child) {
+          return PopScope(
+            canPop: !selecting,
+            onPopInvokedWithResult: (didPop, result) {
+              if (!didPop) {
+                exitSelectionMode();
+              }
+            },
+            child: child!,
+          );
+        },
+        child: contentWithStack(),
+      ),
       label: rootLabel,
       actions: [
         ValueListenableBuilder(
@@ -313,10 +327,20 @@ extension _SongListPage on _SongListState {
             if (!selecting) {
               return const SizedBox.shrink();
             }
-            return Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
+            // Above the floating play bar when it is on screen; flush with
+            // the bottom when nothing is playing and the bar is gone.
+            return ListenableBuilder(
+              listenable: currentSongNotifier,
+              builder: (context, child) {
+                return Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: currentSongNotifier.value == null
+                      ? 0
+                      : playBarOverlayHeight,
+                  child: child!,
+                );
+              },
               child: selectionActionBar(context),
             );
           },
@@ -407,16 +431,24 @@ extension _SongListPage on _SongListState {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Row(
-                        children: [
-                          playAllButton(),
-                          const SizedBox(width: 10),
-                          shuffleButton(),
-                          if (canFavorite) ...[
-                            const SizedBox(width: 10),
-                            favoriteButton(),
-                          ],
-                        ],
+                      child: ValueListenableBuilder(
+                        valueListenable: selectionModeNotifier,
+                        builder: (context, selecting, child) {
+                          if (selecting) {
+                            return const SizedBox.shrink();
+                          }
+                          return Row(
+                            children: [
+                              playAllButton(),
+                              const SizedBox(width: 10),
+                              shuffleButton(),
+                              if (canFavorite) ...[
+                                const SizedBox(width: 10),
+                                favoriteButton(),
+                              ],
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -491,37 +523,48 @@ extension _SongListPage on _SongListState {
         const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Row(
-            children: [
-              Expanded(
-                child: _pillButton(
-                  icon: Icons.play_arrow_rounded,
-                  label: l10n.playAll,
-                  filled: true,
-                  onTap: () {
-                    tryVibrate();
-                    audioHandler.setPlayQueue(songs, 0);
-                  },
-                  onLongPress: () {
-                    vibrateGestureFeedback();
-                    audioHandler.setPlayQueue(songs, 1);
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _pillButton(
-                  icon: Icons.shuffle_rounded,
-                  label: l10n.shuffle,
-                  filled: false,
-                  onTap: () {
-                    tryVibrate();
-                    audioHandler.setPlayQueue(songs, 1);
-                  },
-                ),
-              ),
-              if (canFavorite) ...[const SizedBox(width: 8), favoriteButton()],
-            ],
+          child: ValueListenableBuilder(
+            valueListenable: selectionModeNotifier,
+            builder: (context, selecting, child) {
+              if (selecting) {
+                return const SizedBox.shrink();
+              }
+              return Row(
+                children: [
+                  Expanded(
+                    child: _pillButton(
+                      icon: Icons.play_arrow_rounded,
+                      label: l10n.playAll,
+                      filled: true,
+                      onTap: () {
+                        tryVibrate();
+                        audioHandler.setPlayQueue(songs, 0);
+                      },
+                      onLongPress: () {
+                        vibrateGestureFeedback();
+                        audioHandler.setPlayQueue(songs, 1);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _pillButton(
+                      icon: Icons.shuffle_rounded,
+                      label: l10n.shuffle,
+                      filled: false,
+                      onTap: () {
+                        tryVibrate();
+                        audioHandler.setPlayQueue(songs, 1);
+                      },
+                    ),
+                  ),
+                  if (canFavorite) ...[
+                    const SizedBox(width: 8),
+                    favoriteButton(),
+                  ],
+                ],
+              );
+            },
           ),
         ),
         const SizedBox(height: 20),
@@ -958,8 +1001,7 @@ extension _SongListPage on _SongListState {
         picture: artist?.picture,
         // A credited artist without an image (or before its image loads) shows
         // the album cover instead of a music note.
-        fallbackPicture:
-            artist?.albumCoverPicture ?? album?.albumCoverPicture,
+        fallbackPicture: artist?.albumCoverPicture ?? album?.albumCoverPicture,
       ),
       title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -1014,123 +1056,131 @@ extension _SongListPage on _SongListState {
         return selectionDragDetector(
           ListTile(
             contentPadding: EdgeInsets.fromLTRB(20, 0, 0, 0),
-          // Inside an album, and in an artist's album grouping, the track
-          // number is part of the identity of a song.
-          leading: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (album != null || artist != null)
-                SizedBox(
-                  width: 24,
-                  child: Text(
-                    song.track == null ? '' : '${song.track}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: colorManager.getSpecificTextColor().withAlpha(150),
-                    ),
-                  ),
-                ),
-              CoverArtWidget(size: 40, borderRadius: 4, picture: song.picture),
-            ],
-          ),
-          title: ValueListenableBuilder(
-            valueListenable: currentSongNotifier,
-            builder: (_, currentSong, _) {
-              return ValueListenableBuilder(
-                valueListenable: highlightTextColor.valueNotifier,
-                builder: (context, value, child) {
-                  return Text(
-                    getTitle(song),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: song == currentSong ? value : null,
-                      fontWeight: song == currentSong ? FontWeight.bold : null,
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-
-          subtitle: showStatsLine
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        SongBadges(song: song),
-                        Expanded(
-                          child: Text(
-                            "${getArtist(song)} - ${getAlbum(song)}",
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12),
-                          ),
+            // Inside an album, and in an artist's album grouping, the track
+            // number is part of the identity of a song.
+            leading: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (album != null || artist != null)
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      song.track == null ? '' : '${song.track}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colorManager.getSpecificTextColor().withAlpha(
+                          150,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (showPlayCount)
-                          PlayCountStat(song: song, fontSize: 10.5),
-                        if (showLastPlayed) ...[
-                          if (showPlayCount) const SizedBox(width: 9),
-                          LibraryTimeStat(
-                            date: song.lastPlayed,
-                            icon: Icons.schedule_rounded,
-                            fontSize: 10.5,
-                          ),
-                        ],
-                        if (showAddedTime) ...[
-                          if (showPlayCount || showLastPlayed)
-                            const SizedBox(width: 9),
-                          LibraryTimeStat(
-                            date: song.created ?? song.modified,
-                            icon: Icons.library_add_rounded,
-                            fontSize: 10.5,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    SongBadges(song: song),
-                    Expanded(
-                      child: Text(
-                        "${getArtist(song)} - ${getAlbum(song)}",
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12),
                       ),
                     ),
-                  ],
+                  ),
+                CoverArtWidget(
+                  size: 40,
+                  borderRadius: 4,
+                  picture: song.picture,
                 ),
-          visualDensity: const VisualDensity(horizontal: 0, vertical: -4),
-          onTap: () {
-            if (selectionModeNotifier.value) {
-              toggleSelected(song);
-              return;
-            }
-            audioHandler.setPlayQueue(currentSongList, 0, targetIndex: index);
-          },
-          trailing: ValueListenableBuilder(
-            valueListenable: selectionModeNotifier,
-            builder: (context, selecting, child) {
-              if (selecting) {
-                return selectionCircle(song);
+              ],
+            ),
+            title: ValueListenableBuilder(
+              valueListenable: currentSongNotifier,
+              builder: (_, currentSong, _) {
+                return ValueListenableBuilder(
+                  valueListenable: highlightTextColor.valueNotifier,
+                  builder: (context, value, child) {
+                    return Text(
+                      getTitle(song),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: song == currentSong ? value : null,
+                        fontWeight: song == currentSong
+                            ? FontWeight.bold
+                            : null,
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+
+            subtitle: showStatsLine
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          SongBadges(song: song),
+                          Expanded(
+                            child: Text(
+                              "${getArtist(song)} - ${getAlbum(song)}",
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (showPlayCount)
+                            PlayCountStat(song: song, fontSize: 10.5),
+                          if (showLastPlayed) ...[
+                            if (showPlayCount) const SizedBox(width: 9),
+                            LibraryTimeStat(
+                              date: song.lastPlayed,
+                              icon: Icons.schedule_rounded,
+                              fontSize: 10.5,
+                            ),
+                          ],
+                          if (showAddedTime) ...[
+                            if (showPlayCount || showLastPlayed)
+                              const SizedBox(width: 9),
+                            LibraryTimeStat(
+                              date: song.created ?? song.modified,
+                              icon: Icons.library_add_rounded,
+                              fontSize: 10.5,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      SongBadges(song: song),
+                      Expanded(
+                        child: Text(
+                          "${getArtist(song)} - ${getAlbum(song)}",
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+            visualDensity: const VisualDensity(horizontal: 0, vertical: -4),
+            onTap: () {
+              if (selectionModeNotifier.value) {
+                toggleSelected(song);
+                return;
               }
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  playNextButton(context, song),
-                  songOptionsButton(index, song),
-                ],
-              );
+              audioHandler.setPlayQueue(currentSongList, 0, targetIndex: index);
             },
+            trailing: ValueListenableBuilder(
+              valueListenable: selectionModeNotifier,
+              builder: (context, selecting, child) {
+                if (selecting) {
+                  return selectionCircle(song);
+                }
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    playNextButton(context, song),
+                    songOptionsButton(index, song),
+                  ],
+                );
+              },
             ),
           ),
           song,

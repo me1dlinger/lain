@@ -14,6 +14,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/keyboard.dart';
+import 'package:lain/base/services/local_song_actions.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/utils/common_utils.dart';
@@ -97,6 +98,10 @@ void pushPlaylistDetail(Playlist playlist) {
 void _pushSongListRoute(WidgetBuilder builder, MyPicture? picture) {
   globalNavigatorKey.currentState?.push(themedRoute(builder, picture: picture));
 }
+
+/// Set while a list is selecting songs. The Android back handler checks it so a
+/// back gesture leaves selection instead of leaving the page.
+final songListSelectionExit = ValueNotifier<VoidCallback?>(null);
 
 class SongList extends StatefulWidget {
   final Playlist? playlist;
@@ -257,10 +262,14 @@ class _SongListState extends State<SongList> {
       isSelectedNotifierMap[song]?.value = true;
     }
     selectionModeNotifier.value = true;
+    songListSelectionExit.value = exitSelectionMode;
     updateSelectedCount();
   }
 
   void exitSelectionMode() {
+    if (songListSelectionExit.value == exitSelectionMode) {
+      songListSelectionExit.value = null;
+    }
     selectionModeNotifier.value = false;
     for (final notifier in isSelectedNotifierMap.values) {
       notifier.value = false;
@@ -339,7 +348,8 @@ class _SongListState extends State<SongList> {
         _dragAnchorY = details.globalPosition.dy;
         dragSelectingNotifier.value = true;
       },
-      onLongPressMoveUpdate: (details) => _dragSelectTo(details.globalPosition.dy),
+      onLongPressMoveUpdate: (details) =>
+          _dragSelectTo(details.globalPosition.dy),
       onLongPressEnd: (_) {
         _dragAnchorIndex = -1;
         dragSelectingNotifier.value = false;
@@ -383,26 +393,34 @@ class _SongListState extends State<SongList> {
   /// Select-all / count / done row shown above the list while selecting.
   Widget selectionHeader(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final textColor = colorManager.getSpecificTextColor();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
       child: Row(
         children: [
           ValueListenableBuilder(
             valueListenable: selectedCountNotifier,
             builder: (context, selected, child) {
-              final all = selectionSongs.isNotEmpty &&
+              final all =
+                  selectionSongs.isNotEmpty &&
                   selected == selectionSongs.length;
-              return IconButton(
-                onPressed: toggleSelectAll,
-                icon: Icon(
-                  all ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  size: 22,
-                  color:
-                      all ? iconColor.value : iconColor.value.withAlpha(150),
+              return InkResponse(
+                onTap: toggleSelectAll,
+                radius: 22,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Icon(
+                    all
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 22,
+                    color: all ? iconColor.value : textColor.withAlpha(140),
+                  ),
                 ),
               );
             },
           ),
+          const SizedBox(width: 8),
           Text(l10n.selectAll, style: const TextStyle(fontSize: 15)),
           const Spacer(),
           ValueListenableBuilder(
@@ -410,30 +428,24 @@ class _SongListState extends State<SongList> {
             builder: (context, count, child) {
               return Text(
                 l10n.selectedCount(count),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: colorManager.getSpecificTextColor().withAlpha(150),
-                ),
+                style: TextStyle(fontSize: 13, color: textColor.withAlpha(150)),
               );
             },
           ),
-          const SizedBox(width: 12),
-          if (isLocalLibrary)
-            TextButton(
-              onPressed: () => showSelectionLocalActions(context),
-              child: Text(l10n.actions, style: const TextStyle(fontSize: 15)),
-            ),
-          TextButton(
+          const SizedBox(width: 4),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: l10n.complete,
             onPressed: exitSelectionMode,
-            child: Text(l10n.complete, style: const TextStyle(fontSize: 15)),
+            icon: Icon(Icons.done_rounded, size: 24, color: iconColor.value),
           ),
         ],
       ),
     );
   }
 
-  /// The bulk actions under the list while selecting. The same actions the old
-  /// selection page had, minus the page.
+  /// The bulk actions under the list while selecting. The bar floats just
+  /// above the play bar when it is on screen, so it is always reachable.
   Widget selectionActionBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ValueListenableBuilder(
@@ -465,29 +477,15 @@ class _SongListState extends State<SongList> {
               height: 78,
               child: Row(
                 children: [
-                  action(Icons.navigate_next_rounded, l10n.playNext, () {
-                    tryVibrate();
-                    for (final song in selectedSongs.reversed) {
-                      audioHandler.insert2Next(song);
-                    }
-                    showCenterMessage('Added to Play Queue');
-                    if (audioHandler.currentIndex == -1) {
-                      unawaited(audioHandler.skipToNext());
-                      audioHandler.play();
-                    }
-                    audioHandler.saveAllStates();
-                  }),
                   action(Icons.playlist_add_rounded, l10n.add2Queue, () {
                     tryVibrate();
-                    for (final song in selectedSongs) {
+                    final songs = selectedSongs;
+                    for (final song in songs) {
                       audioHandler.add2Last(song);
                     }
                     showCenterMessage('Added to Play Queue');
-                    if (audioHandler.currentIndex == -1) {
-                      unawaited(audioHandler.skipToNext());
-                      audioHandler.play();
-                    }
                     audioHandler.saveAllStates();
+                    exitSelectionMode();
                   }),
                   action(Icons.add_rounded, l10n.add2Playlist, () {
                     tryVibrate();
@@ -495,20 +493,53 @@ class _SongListState extends State<SongList> {
                       context,
                       selectedSongs.reversed.toList(),
                     );
+                    exitSelectionMode();
                   }),
                   if (isLocalLibrary)
                     action(Icons.search_rounded, l10n.batchSearchTags, () {
+                      tryVibrate();
+                      final songs = selectedSongs;
+                      exitSelectionMode();
                       Navigator.of(context).push(
                         settingsPageRoute<void>(
-                          () => MetadataBatchDeckPage(songs: selectedSongs),
+                          () => MetadataBatchDeckPage(songs: songs),
                         ),
                       );
                     }),
+                  if (isLocalLibrary)
+                    action(
+                      Icons.delete_forever_rounded,
+                      l10n.deleteFile,
+                      () async {
+                        tryVibrate();
+                        final songs = selectedSongs;
+                        final confirmed = await showConfirmDialog(
+                          context,
+                          l10n.deleteFileConfirm,
+                        );
+                        if (!confirmed) {
+                          return;
+                        }
+                        var deleted = 0;
+                        for (final song in songs) {
+                          try {
+                            if (await localSongActions.deleteFile(song)) {
+                              deleted++;
+                            }
+                          } catch (e) {
+                            debugPrint('[delete] ${song.path}: $e');
+                          }
+                        }
+                        showCenterMessage('${l10n.fileDeleted} ($deleted)');
+                        exitSelectionMode();
+                      },
+                    ),
                   if (playlist != null)
                     action(Icons.delete_rounded, l10n.delete, () async {
                       tryVibrate();
+                      final songs = selectedSongs;
                       if (await showConfirmDialog(context, l10n.delete)) {
-                        playlist!.remove(selectedSongs);
+                        playlist!.remove(songs);
                         exitSelectionMode();
                       }
                     }),

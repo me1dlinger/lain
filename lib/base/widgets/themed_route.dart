@@ -13,10 +13,7 @@ import 'package:lain/portrait_view/play_bar.dart';
 /// backdrop (the blurred cover on a vivid theme, the themed colour otherwise),
 /// and on a phone the play bar is drawn over it, since the root route covers
 /// the one in the portrait view.
-Route<T> themedRoute<T>(
-  WidgetBuilder builder, {
-  MyPicture? picture,
-}) {
+Route<T> themedRoute<T>(WidgetBuilder builder, {MyPicture? picture}) {
   return PageRouteBuilder<T>(
     opaque: false,
     barrierColor: Colors.transparent,
@@ -30,10 +27,7 @@ Route<T> themedRoute<T>(
       unawaited(layersManager.styleRouteLayer(child, picture));
       // Everything opened with this route is a main-page surface, even when
       // the player (and its lyrics palette) is the route underneath.
-      final page = PagePaletteScope(
-        palette: PagePalette.main,
-        child: themed,
-      );
+      final page = PagePaletteScope(palette: PagePalette.main, child: themed);
       if (!isTooNarrow(context)) {
         return page;
       }
@@ -45,11 +39,8 @@ Route<T> themedRoute<T>(
           const Positioned(
             left: 20,
             right: 20,
-            bottom: 40,
-            child: Material(
-              type: MaterialType.transparency,
-              child: PlayBar(),
-            ),
+            bottom: 24,
+            child: Material(type: MaterialType.transparency, child: PlayBar()),
           ),
         ],
       );

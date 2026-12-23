@@ -477,49 +477,56 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
     EdgeInsetsGeometry padding,
     bool expanded,
   ) {
+    final lyricBody = currentSong == null
+        ? const SizedBox.shrink()
+        : ListenableBuilder(
+            listenable: Listenable.merge([_showLyrics, lyricsRevisionNotifier]),
+            builder: (context, child) {
+              if (!_showLyrics.value) {
+                return const SizedBox.shrink();
+              }
+              final parsed = currentSong.parsedLyrics;
+              return LyricsListView(
+                key: ValueKey(currentSong),
+                expanded: expanded,
+                lines: parsed?.lines ?? const [],
+                isKaraoke: parsed?.isKaraoke ?? false,
+              );
+            },
+          );
+
     return Expanded(
       child: Padding(
         padding: padding,
-        child: ShaderMask(
-          shaderCallback: (rect) {
-            return LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.transparent, // fade out at top
-                Colors.grey.shade50, // fully visible
-                Colors.grey.shade50, // fully visible
-                Colors.transparent, // fade out at bottom
-              ],
-              stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
-            ).createShader(rect);
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _routeAnimatingNotifier,
+          builder: (context, animating, child) {
+            // The mask is a saveLayer with a gradient shader. During the route
+            // animation the page is already sliding; skipping the mask keeps
+            // those first frames cheap, and it comes back the moment the page
+            // lands.
+            if (animating) {
+              return child!;
+            }
+            return ShaderMask(
+              shaderCallback: (rect) {
+                return LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent, // fade out at top
+                    Colors.grey.shade50, // fully visible
+                    Colors.grey.shade50, // fully visible
+                    Colors.transparent, // fade out at bottom
+                  ],
+                  stops: [0.0, 0.1, 0.8, 1.0], // adjust fade height
+                ).createShader(rect);
+              },
+              blendMode: BlendMode.dstIn,
+              child: child!,
+            );
           },
-          blendMode: BlendMode.dstIn,
-          // use key to force update
-          // The lyric area is built while the player is still sliding up, so
-          // the page is complete the moment it lands. It also waits on the
-          // revision: a lyric fetch that finishes after opening fills the
-          // lines in place instead of leaving the spot empty for good.
-          child: currentSong == null
-              ? const SizedBox.shrink()
-              : ListenableBuilder(
-                  listenable: Listenable.merge([
-                    _showLyrics,
-                    lyricsRevisionNotifier,
-                  ]),
-                  builder: (context, child) {
-                    if (!_showLyrics.value) {
-                      return const SizedBox.shrink();
-                    }
-                    final parsed = currentSong.parsedLyrics;
-                    return LyricsListView(
-                      key: ValueKey(currentSong),
-                      expanded: expanded,
-                      lines: parsed?.lines ?? const [],
-                      isKaraoke: parsed?.isKaraoke ?? false,
-                    );
-                  },
-                ),
+          child: lyricBody,
         ),
       ),
     );
@@ -570,14 +577,23 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                           picture: currentSong?.picture,
                           size: mobileWidth * 0.84,
                         )
-                      : CoverArtWidget(
-                          size: mobileWidth * 0.84,
-                          borderRadius: mobileWidth * 0.04,
-                          picture: currentSong?.picture,
-                          elevation: 15,
-                          color: colorManager
-                              .getSpecificLyricsPageCoverArtBaseColor(),
-                          useResize: false,
+                      : ValueListenableBuilder<bool>(
+                          valueListenable: _routeAnimatingNotifier,
+                          builder: (context, animating, child) {
+                            // A 300px drop shadow is rastered on the first
+                            // painted frame; leaving it out while the page is
+                            // still sliding keeps the expansion smooth and
+                            // brings the shadow back when it lands.
+                            return CoverArtWidget(
+                              size: mobileWidth * 0.84,
+                              borderRadius: mobileWidth * 0.04,
+                              picture: currentSong?.picture,
+                              elevation: animating ? 0 : 15,
+                              color: colorManager
+                                  .getSpecificLyricsPageCoverArtBaseColor(),
+                              useResize: false,
+                            );
+                          },
                         ),
                 );
                 // A vinyl disc must not breathe: at its largest it would grow
