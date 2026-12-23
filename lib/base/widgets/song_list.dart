@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 import 'package:lain/base/app.dart';
@@ -60,6 +61,7 @@ import 'package:lain/layer/home_layer.dart';
 import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/layer/playlists_layer.dart';
 import 'package:lain/portrait_view/my_search_field.dart';
+import 'package:lain/portrait_view/play_bar.dart';
 import 'package:text_scroll/text_scroll.dart';
 
 part '../../landscape_view/panels/song_list_panel.dart';
@@ -264,6 +266,7 @@ class _SongListState extends State<SongList> {
     }
     selectionModeNotifier.value = true;
     songListSelectionExit.value = exitSelectionMode;
+    songListSelectionPanelActive.value = true;
     updateSelectedCount();
   }
 
@@ -272,6 +275,7 @@ class _SongListState extends State<SongList> {
       songListSelectionExit.value = null;
     }
     selectionModeNotifier.value = false;
+    songListSelectionPanelActive.value = false;
     for (final notifier in isSelectedNotifierMap.values) {
       notifier.value = false;
     }
@@ -445,11 +449,33 @@ class _SongListState extends State<SongList> {
     );
   }
 
-  /// The bulk actions under the list while selecting. The bar floats just
-  /// above the play bar when it is on screen, so it is always reachable.
-  Widget selectionActionBar(BuildContext context) {
+  /// Opaque surface of the selection bars: in vivid mode the page colour is a
+  /// translucent wash over the cover, and a floating bar painted with it was
+  /// unreadable over the song list. Blend it with the page's cover tint the
+  /// way the bottom sheets do.
+  Color _selectionBarColor(ValueListenable<Color?>? tint) {
+    final coverTint = tint?.value;
+    return mainPageThemeNotifier.value == .vivid && coverTint != null
+        ? Color.alphaBlend(colorManager.getSpecificBgColor(), coverTint)
+        : colorManager.getSpecificOpaqueBgColor();
+  }
+
+  /// What the selection surface redraws for: theme, page backdrop and the
+  /// page's own cover tint.
+  Listenable _selectionSurfaceListenable(ValueListenable<Color?>? tint) {
+    return Listenable.merge([
+      mainPageThemeNotifier,
+      layersManager.backgroundChangeNotifier,
+      pageBackgroundColor.valueNotifier,
+      panelColor.valueNotifier,
+      ?tint,
+    ]);
+  }
+
+  /// The bulk actions row, without a surface of its own. Shared by the
+  /// standalone bar and the merged bottom panel.
+  Widget _selectionActionRow(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tint = surfaceTintOf(context);
     return ValueListenableBuilder(
       valueListenable: selectedCountNotifier,
       builder: (context, count, child) {
@@ -471,104 +497,133 @@ class _SongListState extends State<SongList> {
           );
         }
 
-        return ListenableBuilder(
-          listenable: Listenable.merge([
-            mainPageThemeNotifier,
-            layersManager.backgroundChangeNotifier,
-            pageBackgroundColor.valueNotifier,
-            panelColor.valueNotifier,
-            ?tint,
-          ]),
-          builder: (context, bar) {
-            // Opaque on every theme: in vivid mode the page colour is a
-            // translucent wash over the cover, and a floating bar painted with
-            // it was unreadable over the song list. Blend it with the page's
-            // cover tint the way the bottom sheets do.
-            final coverTint = tint?.value;
-            final background =
-                mainPageThemeNotifier.value == .vivid && coverTint != null
-                ? Color.alphaBlend(
-                    colorManager.getSpecificBgColor(),
-                    coverTint,
-                  )
-                : colorManager.getSpecificOpaqueBgColor();
-            return Material(color: background, child: bar);
-          },
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 78,
-              child: Row(
-                children: [
-                  action(Icons.playlist_add_rounded, l10n.add2Queue, () {
+        return SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 78,
+            child: Row(
+              children: [
+                action(Icons.playlist_add_rounded, l10n.add2Queue, () {
+                  tryVibrate();
+                  final songs = selectedSongs;
+                  for (final song in songs) {
+                    audioHandler.add2Last(song);
+                  }
+                  showCenterMessage('Added to Play Queue');
+                  audioHandler.saveAllStates();
+                  exitSelectionMode();
+                }),
+                action(Icons.add_rounded, l10n.add2Playlist, () {
+                  tryVibrate();
+                  showAddPlaylistDialog(
+                    context,
+                    selectedSongs.reversed.toList(),
+                  );
+                  exitSelectionMode();
+                }),
+                if (isLocalLibrary)
+                  action(Icons.search_rounded, l10n.batchSearchTags, () {
                     tryVibrate();
                     final songs = selectedSongs;
-                    for (final song in songs) {
-                      audioHandler.add2Last(song);
-                    }
-                    showCenterMessage('Added to Play Queue');
-                    audioHandler.saveAllStates();
                     exitSelectionMode();
-                  }),
-                  action(Icons.add_rounded, l10n.add2Playlist, () {
-                    tryVibrate();
-                    showAddPlaylistDialog(
-                      context,
-                      selectedSongs.reversed.toList(),
+                    Navigator.of(context).push(
+                      settingsPageRoute<void>(
+                        () => MetadataBatchDeckPage(songs: songs),
+                      ),
                     );
-                    exitSelectionMode();
                   }),
-                  if (isLocalLibrary)
-                    action(Icons.search_rounded, l10n.batchSearchTags, () {
+                if (isLocalLibrary)
+                  action(
+                    Icons.delete_forever_rounded,
+                    l10n.deleteFile,
+                    () async {
                       tryVibrate();
                       final songs = selectedSongs;
-                      exitSelectionMode();
-                      Navigator.of(context).push(
-                        settingsPageRoute<void>(
-                          () => MetadataBatchDeckPage(songs: songs),
-                        ),
+                      final confirmed = await showConfirmDialog(
+                        context,
+                        l10n.deleteFileConfirm,
                       );
-                    }),
-                  if (isLocalLibrary)
-                    action(
-                      Icons.delete_forever_rounded,
-                      l10n.deleteFile,
-                      () async {
-                        tryVibrate();
-                        final songs = selectedSongs;
-                        final confirmed = await showConfirmDialog(
-                          context,
-                          l10n.deleteFileConfirm,
-                        );
-                        if (!confirmed) {
-                          return;
-                        }
-                        var deleted = 0;
-                        for (final song in songs) {
-                          try {
-                            if (await localSongActions.deleteFile(song)) {
-                              deleted++;
-                            }
-                          } catch (e) {
-                            debugPrint('[delete] ${song.path}: $e');
-                          }
-                        }
-                        showCenterMessage('${l10n.fileDeleted} ($deleted)');
-                        exitSelectionMode();
-                      },
-                    ),
-                  if (playlist != null)
-                    action(Icons.delete_rounded, l10n.delete, () async {
-                      tryVibrate();
-                      final songs = selectedSongs;
-                      if (await showConfirmDialog(context, l10n.delete)) {
-                        playlist!.remove(songs);
-                        exitSelectionMode();
+                      if (!confirmed) {
+                        return;
                       }
-                    }),
-                ],
-              ),
+                      var deleted = 0;
+                      for (final song in songs) {
+                        try {
+                          if (await localSongActions.deleteFile(song)) {
+                            deleted++;
+                          }
+                        } catch (e) {
+                          debugPrint('[delete] ${song.path}: $e');
+                        }
+                      }
+                      showCenterMessage('${l10n.fileDeleted} ($deleted)');
+                      exitSelectionMode();
+                    },
+                  ),
+                if (playlist != null)
+                  action(Icons.delete_rounded, l10n.delete, () async {
+                    tryVibrate();
+                    final songs = selectedSongs;
+                    if (await showConfirmDialog(context, l10n.delete)) {
+                      playlist!.remove(songs);
+                      exitSelectionMode();
+                    }
+                  }),
+              ],
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The bulk actions under the list while selecting, on their own opaque
+  /// strip (landscape and other views that have no floating play bar to merge
+  /// with).
+  Widget selectionActionBar(BuildContext context) {
+    final tint = surfaceTintOf(context);
+    return ListenableBuilder(
+      listenable: _selectionSurfaceListenable(tint),
+      builder: (context, child) => Material(
+        color: _selectionBarColor(tint),
+        child: child,
+      ),
+      child: _selectionActionRow(context),
+    );
+  }
+
+  /// The merged bottom panel shown while selecting in the portrait list: the
+  /// play row (when a song is loaded) sits above the bulk actions, sharing one
+  /// opaque panel with rounded top corners instead of a floating pill plus a
+  /// square strip.
+  Widget selectionBottomPanel(BuildContext context) {
+    final tint = surfaceTintOf(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _selectionSurfaceListenable(tint),
+        currentSongNotifier,
+      ]),
+      builder: (context, _) {
+        final song = currentSongNotifier.value;
+        return Material(
+          color: _selectionBarColor(tint),
+          clipBehavior: Clip.antiAlias,
+          shape: SmoothRectangleBorder(
+            smoothness: 1,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (song != null) ...[
+                SizedBox(height: 60, child: PlayBarBody(song: song)),
+                Container(
+                  height: 0.5,
+                  color: colorManager.getSpecificDividerColor().withAlpha(40),
+                ),
+              ],
+              _selectionActionRow(context),
+            ],
           ),
         );
       },
@@ -1390,6 +1445,10 @@ class _SongListState extends State<SongList> {
 
   @override
   void dispose() {
+    if (songListSelectionExit.value == exitSelectionMode) {
+      songListSelectionExit.value = null;
+      songListSelectionPanelActive.value = false;
+    }
     rootVisibleNotifier?.removeListener(updateHideOthers);
 
     sortTypeNotifier.removeListener(resetSelectedAndUpdateSongList);

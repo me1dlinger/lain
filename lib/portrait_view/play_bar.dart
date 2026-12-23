@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
+import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -14,18 +15,18 @@ import 'package:lain/layer/lyrics_page_layer.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:text_scroll/text_scroll.dart';
 
+void _openQueue(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      return PlayQueueSheet();
+    },
+  );
+}
+
 class PlayBar extends StatelessWidget {
   const PlayBar({super.key});
-
-  void _openQueue(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return PlayQueueSheet();
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,229 +35,251 @@ class PlayBar extends StatelessWidget {
       builder: (_, currentSong, _) {
         if (currentSong == null) return const SizedBox.shrink();
 
-        return ListenableBuilder(
-          listenable: Listenable.merge([
-            layersManager.backgroundChangeNotifier,
-            glassColor.valueNotifier,
-          ]),
-          builder: (context, child) {
-            return GlassContainer(
-              height: playBarHeight,
-              settings: LiquidGlassSettings(glassColor: glassColor.value),
-              // Half the height so both ends stay full semicircles.
-              shape: LiquidRoundedSuperellipse(
-                borderRadius: playBarHeight / 2,
-              ),
-              clipBehavior: .antiAlias,
-              child: child,
-            );
+        return ValueListenableBuilder<bool>(
+          valueListenable: songListSelectionPanelActive,
+          builder: (context, selecting, child) {
+            // A selecting song list draws the play controls inside its own
+            // bottom panel (see selectionBottomPanel); a floating bar on top
+            // would leave two bars stacked on each other.
+            if (selecting) return const SizedBox.shrink();
+            return child!;
           },
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragEnd: (details) {
-              // A quick upward flick is the queue gesture; a slow drag is
-              // left to the page behind, so scrolling near the bar still
-              // works.
-              if ((details.primaryVelocity ?? 0) < -250) {
-                tryVibrateLight();
-                _openQueue(context);
-              }
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              layersManager.backgroundChangeNotifier,
+              glassColor.valueNotifier,
+            ]),
+            builder: (context, child) {
+              return GlassContainer(
+                height: playBarHeight,
+                settings: LiquidGlassSettings(glassColor: glassColor.value),
+                // Half the height so both ends stay full semicircles.
+                shape: LiquidRoundedSuperellipse(
+                  borderRadius: playBarHeight / 2,
+                ),
+                clipBehavior: .antiAlias,
+                child: child,
+              );
             },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      DynamicLyricsPageRoute(
-                        pageBuilder: (_, _, _) => LyricsPageLayer(),
-                      ),
-                    );
-                  },
-
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 15),
-                      Hero(
-                        tag: 'cover',
-                        flightShuttleBuilder:
-                            (
-                              flightContext,
-                              animation,
-                              flightDirection,
-                              fromHeroContext,
-                              toHeroContext,
-                            ) {
-                              final source = fromHeroContext.widget;
-                              final sourceChild = source is Hero
-                                  ? source.child
-                                  : source;
-                              final target = toHeroContext.widget;
-                              final targetChild = target is Hero
-                                  ? target.child
-                                  : target;
-                              // Closing a vinyl player: keep the disc during the
-                              // flight and crossfade into the square mini cover near
-                              // the end, instead of popping from a disc to a square
-                              // cover for the whole transition.
-                              if (flightDirection == HeroFlightDirection.pop &&
-                                  sourceChild is VinylDisc) {
-                                return _VinylToMiniFlight(
-                                  vinyl: sourceChild,
-                                  cover: targetChild,
-                                  animation: animation,
-                                );
-                              }
-                              // The target is rastered once; the flight only scales
-                              // that layer, instead of repainting a large cover with
-                              // its shadow on every frame.
-                              return FittedBox(
-                                child: RepaintBoundary(child: targetChild),
-                              );
-                            },
-                        child: CoverArtWidget(
-                          size: 35,
-                          borderRadius: 3,
-                          picture: currentSong.picture,
-                          useResize: false,
-                        ),
-                      ),
-
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextScroll(
-                              getTitle(currentSong),
-                              key: ValueKey(
-                                currentSong.hashCode +
-                                    MediaQuery.widthOf(context),
-                              ),
-                              velocity: const Velocity(
-                                pixelsPerSecond: Offset(40, 0),
-                              ),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                height: 1.15,
-                              ),
-                              intervalSpaces: 10,
-                              pauseBetween: Duration(seconds: 2),
-                            ),
-                            const SizedBox(height: 3),
-                            // The current lyric line, so the collapsed bar still
-                            // shows what is being sung; the row above keeps the song
-                            // itself legible while the lyric is long or absent.
-                            SizedBox(
-                              height: 15,
-                              child: ValueListenableBuilder(
-                                valueListenable: currentLyricsIndexNotifier,
-                                builder: (context, index, child) {
-                                  final lines = currentSong.parsedLyrics?.lines;
-                                  final text =
-                                      (lines != null &&
-                                          index >= 0 &&
-                                          index < lines.length)
-                                      ? lines[index].text
-                                      : '';
-                                  if (text.trim().isEmpty) {
-                                    return const SizedBox.shrink();
-                                  }
-                                  return Text(
-                                    text,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      height: 1.1,
-                                      color: colorManager
-                                          .getSpecificTextColor()
-                                          .withAlpha(150),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Play/Pause Button
-                      SizedBox(
-                        width: 40,
-                        child: IconButton(
-                          icon: ValueListenableBuilder(
-                            valueListenable: isPlayingNotifier,
-                            builder: (_, isPlaying, _) {
-                              return ImageIcon(
-                                isPlaying
-                                    ? pauseCircleImage
-                                    : playCircleFillImage,
-                                size: 25,
-                              );
-                            },
-                          ),
-
-                          onPressed: () {
-                            tryVibrate();
-                            audioHandler.togglePlay();
-                          },
-                        ),
-                      ),
-                      SizedBox(
-                        width: 40,
-                        child: IconButton(
-                          icon: Icon(Icons.playlist_play_rounded, size: 30),
-                          onPressed: () {
-                            tryVibrate();
-                            _openQueue(context);
-                          },
-                        ),
-                      ),
-
-                      const SizedBox(width: 15),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 2,
-                  child: StreamBuilder<Duration>(
-                    stream: audioHandler.getPositionStream(),
-                    builder: (context, snapshot) {
-                      final duration = audioHandler.getCurrentDuration();
-                      final position = snapshot.data ?? Duration.zero;
-                      if (duration <= Duration.zero) {
-                        return const SizedBox.shrink();
-                      }
-                      final value =
-                          (position.inMilliseconds / duration.inMilliseconds)
-                              .clamp(0.0, 1.0);
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: value,
-                          minHeight: 2,
-                          backgroundColor: colorManager
-                              .getSpecificTextColor()
-                              .withAlpha(28),
-                          valueColor: AlwaysStoppedAnimation(
-                            colorManager.getSpecificHighlightTextColor(),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
+            child: PlayBarBody(song: currentSong),
           ),
         );
       },
+    );
+  }
+}
+
+/// The cover, two text lines and the two buttons of the mini player. Shared by
+/// the floating glass bar and the selection panel's play row so both stay in
+/// step.
+class PlayBarBody extends StatelessWidget {
+  final MyAudioMetadata song;
+
+  const PlayBarBody({super.key, required this.song});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragEnd: (details) {
+        // A quick upward flick is the queue gesture; a slow drag is
+        // left to the page behind, so scrolling near the bar still
+        // works.
+        if ((details.primaryVelocity ?? 0) < -250) {
+          tryVibrateLight();
+          _openQueue(context);
+        }
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                DynamicLyricsPageRoute(
+                  pageBuilder: (_, _, _) => LyricsPageLayer(),
+                ),
+              );
+            },
+            child: Row(
+              children: [
+                const SizedBox(width: 15),
+                Hero(
+                  tag: 'cover',
+                  flightShuttleBuilder:
+                      (
+                        flightContext,
+                        animation,
+                        flightDirection,
+                        fromHeroContext,
+                        toHeroContext,
+                      ) {
+                        final source = fromHeroContext.widget;
+                        final sourceChild = source is Hero
+                            ? source.child
+                            : source;
+                        final target = toHeroContext.widget;
+                        final targetChild = target is Hero
+                            ? target.child
+                            : target;
+                        // Closing a vinyl player: keep the disc during the
+                        // flight and crossfade into the square mini cover near
+                        // the end, instead of popping from a disc to a square
+                        // cover for the whole transition.
+                        if (flightDirection == HeroFlightDirection.pop &&
+                            sourceChild is VinylDisc) {
+                          return _VinylToMiniFlight(
+                            vinyl: sourceChild,
+                            cover: targetChild,
+                            animation: animation,
+                          );
+                        }
+                        // The target is rastered once; the flight only scales
+                        // that layer, instead of repainting a large cover with
+                        // its shadow on every frame.
+                        return FittedBox(
+                          child: RepaintBoundary(child: targetChild),
+                        );
+                      },
+                  child: CoverArtWidget(
+                    size: 35,
+                    borderRadius: 3,
+                    picture: song.picture,
+                    useResize: false,
+                  ),
+                ),
+
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextScroll(
+                        getTitle(song),
+                        key: ValueKey(
+                          song.hashCode + MediaQuery.widthOf(context),
+                        ),
+                        velocity: const Velocity(
+                          pixelsPerSecond: Offset(40, 0),
+                        ),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
+                        ),
+                        intervalSpaces: 10,
+                        pauseBetween: Duration(seconds: 2),
+                      ),
+                      const SizedBox(height: 3),
+                      // The current lyric line, so the collapsed bar still
+                      // shows what is being sung; the row above keeps the song
+                      // itself legible while the lyric is long or absent.
+                      SizedBox(
+                        height: 15,
+                        child: ValueListenableBuilder(
+                          valueListenable: currentLyricsIndexNotifier,
+                          builder: (context, index, child) {
+                            final lines = song.parsedLyrics?.lines;
+                            final text =
+                                (lines != null &&
+                                    index >= 0 &&
+                                    index < lines.length)
+                                ? lines[index].text
+                                : '';
+                            if (text.trim().isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Text(
+                              text,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.1,
+                                color: colorManager
+                                    .getSpecificTextColor()
+                                    .withAlpha(150),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Play/Pause Button
+                SizedBox(
+                  width: 40,
+                  child: IconButton(
+                    icon: ValueListenableBuilder(
+                      valueListenable: isPlayingNotifier,
+                      builder: (_, isPlaying, _) {
+                        return ImageIcon(
+                          isPlaying ? pauseCircleImage : playCircleFillImage,
+                          size: 25,
+                        );
+                      },
+                    ),
+
+                    onPressed: () {
+                      tryVibrate();
+                      audioHandler.togglePlay();
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 40,
+                  child: IconButton(
+                    icon: Icon(Icons.playlist_play_rounded, size: 30),
+                    onPressed: () {
+                      tryVibrate();
+                      _openQueue(context);
+                    },
+                  ),
+                ),
+
+                const SizedBox(width: 15),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 2,
+            child: StreamBuilder<Duration>(
+              stream: audioHandler.getPositionStream(),
+              builder: (context, snapshot) {
+                final duration = audioHandler.getCurrentDuration();
+                final position = snapshot.data ?? Duration.zero;
+                if (duration <= Duration.zero) {
+                  return const SizedBox.shrink();
+                }
+                final value =
+                    (position.inMilliseconds / duration.inMilliseconds).clamp(
+                      0.0,
+                      1.0,
+                    );
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: value,
+                    minHeight: 2,
+                    backgroundColor: colorManager
+                        .getSpecificTextColor()
+                        .withAlpha(28),
+                    valueColor: AlwaysStoppedAnimation(
+                      colorManager.getSpecificHighlightTextColor(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

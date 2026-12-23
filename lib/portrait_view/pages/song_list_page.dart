@@ -327,21 +327,13 @@ extension _SongListPage on _SongListState {
             if (!selecting) {
               return const SizedBox.shrink();
             }
-            // Above the floating play bar when it is on screen; flush with
-            // the bottom when nothing is playing and the bar is gone.
-            return ListenableBuilder(
-              listenable: currentSongNotifier,
-              builder: (context, child) {
-                return Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: currentSongNotifier.value == null
-                      ? 0
-                      : playBarOverlayHeight,
-                  child: child!,
-                );
-              },
-              child: selectionActionBar(context),
+            // One panel carries both the play row and the bulk actions; the
+            // floating play bar hides itself while it is on screen.
+            return Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: selectionBottomPanel(context),
             );
           },
         ),
