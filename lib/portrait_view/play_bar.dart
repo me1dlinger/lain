@@ -5,6 +5,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/play_queue_sheet.dart';
 import 'package:lain/base/widgets/vinyl_disc.dart';
 import 'package:lain/base/utils/dynamic_lyrics_page_route.dart';
@@ -40,9 +41,12 @@ class PlayBar extends StatelessWidget {
           ]),
           builder: (context, child) {
             return GlassContainer(
-              height: 64,
+              height: playBarHeight,
               settings: LiquidGlassSettings(glassColor: glassColor.value),
-              shape: LiquidRoundedSuperellipse(borderRadius: 25),
+              // Half the height so both ends stay full semicircles.
+              shape: LiquidRoundedSuperellipse(
+                borderRadius: playBarHeight / 2,
+              ),
               clipBehavior: .antiAlias,
               child: child,
             );

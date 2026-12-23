@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/layer/layers_manager.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/portrait_view/play_bar.dart';
 
 final GlobalKey<ScaffoldState> portraitKey = GlobalKey();
@@ -149,7 +150,12 @@ class _PortraitViewState extends State<PortraitView>
             },
           ),
 
-          Positioned(left: 20, right: 20, bottom: 24, child: PlayBar()),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: playBarBottomGap,
+            child: PlayBar(),
+          ),
         ],
       ),
     );

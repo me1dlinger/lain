@@ -5,6 +5,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/media_query.dart';
 import 'package:lain/base/widgets/page_palette_scope.dart';
+import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/portrait_view/play_bar.dart';
 
@@ -36,10 +37,10 @@ Route<T> themedRoute<T>(WidgetBuilder builder, {MyPicture? picture}) {
           Positioned.fill(child: page),
           // Wrapped in a Material: text outside one renders in Flutter's
           // missing-Material style (red, double underlined).
-          const Positioned(
+          Positioned(
             left: 20,
             right: 20,
-            bottom: 24,
+            bottom: playBarBottomGap,
             child: Material(type: MaterialType.transparency, child: PlayBar()),
           ),
         ],

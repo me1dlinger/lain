@@ -3,12 +3,19 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/utils/media_query.dart';
 
+/// Height of the floating play bar's glass container.
+const double playBarHeight = 64;
+
+/// Gap between the floating play bar and the window's bottom edge.
+const double playBarBottomGap = 8;
+
 /// How far the floating play bar reaches up from the window's bottom edge.
 ///
-/// The bar is a 64px glass container placed 24px above the bottom edge
-/// (see `PlayBar` in `portrait_view.dart` and `themed_route.dart`), so its top
-/// edge is exactly 88px above the bottom of the window.
-const double playBarOverlayHeight = 88;
+/// The bar is a [playBarHeight] glass container placed [playBarBottomGap]
+/// above the bottom edge (see `PlayBar` in `portrait_view.dart` and
+/// `themed_route.dart`), so its top edge is exactly [playBarOverlayHeight]
+/// above the bottom of the window.
+const double playBarOverlayHeight = playBarHeight + playBarBottomGap;
 
 /// Publishes whether the floating play bar is currently on screen, together
 /// with the window's own bottom safe-area inset (before any page-level
