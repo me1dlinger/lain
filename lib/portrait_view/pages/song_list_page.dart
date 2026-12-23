@@ -282,42 +282,68 @@ extension _SongListPage on _SongListState {
           },
           child: pageContent(),
         ),
-        Positioned(
-          right: 30,
-          bottom: 180,
-          child: ValueListenableBuilder(
-            valueListenable: listIsScrollingNotifier,
-            builder: (context, value, child) {
-              if (!value) {
-                return SizedBox.shrink();
-              }
-              return IconButton(
-                onPressed: () {
-                  scrollController.animateTo(
-                    0,
-                    duration: Duration(milliseconds: 250),
-                    curve: Curves.linear,
-                  );
-                },
-                icon: ImageIcon(topArrowImage),
+        Positioned.fill(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              selectionModeNotifier,
+              currentSongNotifier,
+            ]),
+            builder: (context, child) {
+              final selecting = selectionModeNotifier.value;
+              final hasSong = currentSongNotifier.value != null;
+              // Above the floating play bar normally; above the merged
+              // selection panel (play row + actions + safe area) while
+              // selecting.
+              final panelHeight =
+                  78.0 +
+                  MediaQuery.paddingOf(context).bottom +
+                  (hasSong ? 60.5 : 0.0);
+              final base = selecting ? panelHeight + 12 : 120.0;
+              return Stack(
+                children: [
+                  Positioned(
+                    right: 30,
+                    bottom: base + 60,
+                    child: ValueListenableBuilder(
+                      valueListenable: listIsScrollingNotifier,
+                      builder: (context, value, child) {
+                        if (!value) {
+                          return SizedBox.shrink();
+                        }
+                        return IconButton(
+                          onPressed: () {
+                            scrollController.animateTo(
+                              0,
+                              duration: Duration(milliseconds: 250),
+                              curve: Curves.linear,
+                            );
+                          },
+                          icon: ImageIcon(topArrowImage),
+                        );
+                      },
+                    ),
+                  ),
+                  Positioned(
+                    right: 30,
+                    bottom: base,
+                    child: MyLocation(
+                      scrollController: scrollController,
+                      listIsScrollingNotifier: listIsScrollingNotifier,
+                      currentSongListNotifier: currentSongListNotifier,
+                      // Land the row in the middle of the screen rather than
+                      // near the top.
+                      offset: -(MediaQuery.heightOf(context) - 60) / 2,
+                      offsetOf: artist == null
+                          ? null
+                          : (song) => artistRowOffsetOf(
+                              song,
+                              currentSongListNotifier.value,
+                            ),
+                    ),
+                  ),
+                ],
               );
             },
-          ),
-        ),
-
-        Positioned(
-          right: 30,
-          bottom: 120,
-          child: MyLocation(
-            scrollController: scrollController,
-            listIsScrollingNotifier: listIsScrollingNotifier,
-            currentSongListNotifier: currentSongListNotifier,
-            // Land the row in the middle of the screen rather than near the top.
-            offset: -(MediaQuery.heightOf(context) - 60) / 2,
-            offsetOf: artist == null
-                ? null
-                : (song) =>
-                      artistRowOffsetOf(song, currentSongListNotifier.value),
           ),
         ),
 
