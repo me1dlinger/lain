@@ -284,11 +284,14 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                   // route pop as a grey sheet until the next repaint. Blurring
                   // our own cover keeps the same look and cannot outlive the
                   // player.
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _routeAnimatingNotifier,
-                    builder: (context, animating, child) =>
-                        animating ? const SizedBox.shrink() : child!,
-                    child: Positioned.fill(
+                  //
+                  // Painted from the first frame: hiding it until the route
+                  // settled showed only the flat cover colour while the page
+                  // slid in, then swapped to the cover, which read as a
+                  // loading step. Its own RepaintBoundary rasterises the blur
+                  // once so the slide only translates that layer.
+                  Positioned.fill(
+                    child: RepaintBoundary(
                       child: ImageFiltered(
                         imageFilter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                         child: CoverArtWidget(
