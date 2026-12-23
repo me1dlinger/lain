@@ -21,6 +21,8 @@ import 'package:lain/base/widgets/morph_icon.dart';
 import 'package:lain/base/widgets/breathing_cover.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/cover_backdrop.dart';
+import 'package:lain/base/widgets/cover_shadow.dart';
+import 'package:lain/base/services/cover_shadow_cache.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:lain/base/widgets/vinyl_disc.dart';
 import 'package:lain/base/widgets/playlist_widgets.dart';
@@ -84,9 +86,8 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
   }
 
   /// The route transition is still moving the whole player. Cheaper drawing is
-  /// used while this is true: the lyric fade mask and the cover's 300px shadow
-  /// are left out and the flowing mesh is paused, so the slide only moves
-  /// cached layers.
+  /// used while this is true: the lyric fade mask is left out and the flowing
+  /// mesh is paused, so the slide only moves cached layers.
   final _routeAnimatingNotifier = ValueNotifier<bool>(true);
 
   final enableAllNotifier = ValueNotifier(Platform.isAndroid ? false : true);
@@ -582,23 +583,38 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                           picture: currentSong?.picture,
                           size: mobileWidth * 0.84,
                         )
-                      : ValueListenableBuilder<bool>(
-                          valueListenable: _routeAnimatingNotifier,
-                          builder: (context, animating, child) {
-                            // A 300px drop shadow is rastered on the first
-                            // painted frame; leaving it out while the page is
-                            // still sliding keeps the expansion smooth and
-                            // brings the shadow back when it lands.
-                            return CoverArtWidget(
+                      // The shadow lives behind the cover as a premade bitmap,
+                      // present from the first frame of the slide instead of
+                      // appearing when the route lands (and without rastering
+                      // a large blurred shadow during the animation).
+                      : Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: -CoverShadowCache.padding,
+                              top: -CoverShadowCache.padding,
+                              width:
+                                  mobileWidth * 0.84 +
+                                  CoverShadowCache.padding * 2,
+                              height:
+                                  mobileWidth * 0.84 +
+                                  CoverShadowCache.padding * 2,
+                              child: IgnorePointer(
+                                child: CoverShadow(
+                                  size: mobileWidth * 0.84,
+                                  borderRadius: mobileWidth * 0.04,
+                                ),
+                              ),
+                            ),
+                            CoverArtWidget(
                               size: mobileWidth * 0.84,
                               borderRadius: mobileWidth * 0.04,
                               picture: currentSong?.picture,
-                              elevation: animating ? 0 : 15,
                               color: colorManager
                                   .getSpecificLyricsPageCoverArtBaseColor(),
                               useResize: false,
-                            );
-                          },
+                            ),
+                          ],
                         ),
                 );
                 // A vinyl disc must not breathe: at its largest it would grow

@@ -1,0 +1,106 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:smooth_corner/smooth_corner.dart';
+
+/// Pre-rasterised drop shadows for the square player cover.
+///
+/// Taking the cover from 300 to 0 to 300 px tall while the player slides in
+/// looked like a second load: the shadow only appeared once the route settled.
+/// Painting the shadow from the first frame with a Material elevation, though,
+/// rasterises a large blurred shadow inside the opening frames and drops them.
+/// This cache draws the exact same shadow (same smooth rounded path, elevation
+/// 15) into a bitmap while the song is playing; the player then only blits a
+/// ready texture from its first frame.
+class CoverShadowCache {
+  CoverShadowCache._();
+
+  static final CoverShadowCache instance = CoverShadowCache._();
+
+  /// Room around the cover for the shadow (its widest edge reaches ~100 px).
+  static const double padding = 120;
+
+  /// Must match the square cover's Material elevation in the player.
+  static const double elevation = 15;
+
+  static const int _maxEntries = 4;
+
+  final Map<String, ui.Image> _cache = {};
+  final Map<String, Future<ui.Image?>> _pending = {};
+  final List<String> _order = [];
+
+  String _keyOf(double size, double radius) =>
+      '${size.toStringAsFixed(1)}x${radius.toStringAsFixed(2)}';
+
+  /// The ready shadow bitmap for a cover of [size] with [radius], if prepared.
+  ui.Image? imageFor(double size, double radius) =>
+      _cache[_keyOf(size, radius)];
+
+  /// Prepares the shadow bitmap for a cover of [size] with [radius]. Cheap to
+  /// call repeatedly: a ready or in-flight key is skipped.
+  Future<ui.Image?> prepare(double size, double radius) {
+    final key = _keyOf(size, radius);
+    final ready = _cache[key];
+    if (ready != null) {
+      return Future.value(ready);
+    }
+    final pending = _pending[key];
+    if (pending != null) {
+      return pending;
+    }
+    final future = _build(size, radius)
+        .then((image) {
+          if (image != null) {
+            _remember(key, image);
+          }
+          return image;
+        })
+        .whenComplete(() {
+          _pending.remove(key);
+        });
+    _pending[key] = future;
+    return future;
+  }
+
+  void _remember(String key, ui.Image image) {
+    final previous = _cache[key];
+    _cache[key] = image;
+    if (previous != null) {
+      return;
+    }
+    _order.remove(key);
+    _order.add(key);
+    while (_order.length > _maxEntries) {
+      final oldest = _order.removeAt(0);
+      _cache.remove(oldest)?.dispose();
+    }
+  }
+
+  Future<ui.Image?> _build(double size, double radius) async {
+    ui.Picture? picture;
+    try {
+      final side = (size + padding * 2).ceil();
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      final shape = SmoothRectangleBorder(
+        smoothness: 1,
+        borderRadius: BorderRadius.circular(radius),
+      );
+      final path = shape.getOuterPath(
+        Rect.fromLTWH(padding, padding, size, size),
+      );
+      // Exactly what RenderPhysicalShape paints for the cover's Material:
+      // opaque cover, so no shadow under the shape itself.
+      canvas.drawShadow(path, Colors.black, elevation, false);
+      picture = recorder.endRecording();
+      return await picture.toImage(side, side);
+    } catch (_) {
+      // Without a shadow bitmap the cover still draws cleanly; it only loses
+      // its halo for this run.
+      return null;
+    } finally {
+      picture?.dispose();
+    }
+  }
+}

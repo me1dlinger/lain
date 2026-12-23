@@ -7,6 +7,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/cover_backdrop_cache.dart';
+import 'package:lain/base/services/cover_shadow_cache.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -40,6 +41,15 @@ class PlayBar extends StatelessWidget {
         // Keep the vivid player's blurred backdrop ready before it opens, so
         // the first frame paints a bitmap instead of running a blur.
         unawaited(CoverBackdropCache.instance.prepare(currentSong.picture));
+        // The square cover's shadow is also premade for the same reason: it
+        // must be on screen from the first frame, not pop in after landing.
+        final screenWidth = MediaQuery.widthOf(context);
+        unawaited(
+          CoverShadowCache.instance.prepare(
+            screenWidth * 0.84,
+            screenWidth * 0.04,
+          ),
+        );
 
         return ValueListenableBuilder<bool>(
           valueListenable: songListSelectionPanelActive,
