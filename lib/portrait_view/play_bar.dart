@@ -50,6 +50,10 @@ class PlayBar extends StatelessWidget {
             screenWidth * 0.04,
           ),
         );
+        // The window-based prepare is the size the player page uses; call it
+        // too so both agree even if the play bar's context reports a slightly
+        // different width.
+        unawaited(CoverShadowCache.instance.prepareForWindow());
 
         return ValueListenableBuilder<bool>(
           valueListenable: songListSelectionPanelActive,

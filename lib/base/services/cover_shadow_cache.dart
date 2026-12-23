@@ -6,13 +6,13 @@ import 'package:smooth_corner/smooth_corner.dart';
 
 /// Pre-rasterised drop shadows for the square player cover.
 ///
-/// Taking the cover from 300 to 0 to 300 px tall while the player slides in
-/// looked like a second load: the shadow only appeared once the route settled.
-/// Painting the shadow from the first frame with a Material elevation, though,
-/// rasterises a large blurred shadow inside the opening frames and drops them.
-/// This cache draws the exact same shadow (same smooth rounded path, elevation
-/// 15) into a bitmap while the song is playing; the player then only blits a
-/// ready texture from its first frame.
+/// Taking the cover's Material elevation from 0 to 15 when the route landed
+/// made the shadow appear only after the expansion finished (a visible second
+/// load); painting elevation 15 from the first frame instead rasterises a
+/// large blurred shadow inside the opening frames. This cache draws the same
+/// shadow (same smooth rounded path, elevation 15, full resolution) into a
+/// bitmap while the song is playing, so the player only blits a ready texture
+/// from its first frame.
 class CoverShadowCache {
   CoverShadowCache._();
 
@@ -26,7 +26,7 @@ class CoverShadowCache {
 
   static const int _maxEntries = 4;
 
-  final Map<String, ui.Image> _cache = {};
+  final Map<String, _ShadowEntry> _cache = {};
   final Map<String, Future<ui.Image?>> _pending = {};
   final List<String> _order = [];
 
@@ -34,17 +34,37 @@ class CoverShadowCache {
       '${size.toStringAsFixed(1)}x${radius.toStringAsFixed(2)}';
 
   /// The ready shadow bitmap for a cover of [size] with [radius], if prepared.
-  ui.Image? imageFor(double size, double radius) =>
-      _cache[_keyOf(size, radius)];
+  ///
+  /// A shadow prepared for a size that differs by a fraction of a pixel is
+  /// reused too: the raw image is stretched to the cover either way, and this
+  /// makes the prepare from the play bar and the player agree even if their
+  /// reported widths differ slightly.
+  ui.Image? imageFor(double size, double radius) {
+    final exact = _cache[_keyOf(size, radius)];
+    if (exact != null) {
+      return exact.image;
+    }
+    _ShadowEntry? nearest;
+    var best = double.infinity;
+    for (final entry in _cache.values) {
+      final ds = (entry.size - size).abs();
+      final dr = (entry.radius - radius).abs();
+      if (ds <= 4.0 && dr <= 0.75 && ds + dr * 4 < best) {
+        best = ds + dr * 4;
+        nearest = entry;
+      }
+    }
+    return nearest?.image;
+  }
 
   /// Prepares the shadow bitmap for a cover of [size] with [radius]. Cheap to
   /// call repeatedly: a ready or in-flight key is skipped.
   Future<ui.Image?> prepare(double size, double radius) {
-    final key = _keyOf(size, radius);
-    final ready = _cache[key];
+    final ready = imageFor(size, radius);
     if (ready != null) {
       return Future.value(ready);
     }
+    final key = _keyOf(size, radius);
     final pending = _pending[key];
     if (pending != null) {
       return pending;
@@ -52,7 +72,7 @@ class CoverShadowCache {
     final future = _build(size, radius)
         .then((image) {
           if (image != null) {
-            _remember(key, image);
+            _remember(key, size, radius, image);
           }
           return image;
         })
@@ -63,9 +83,27 @@ class CoverShadowCache {
     return future;
   }
 
-  void _remember(String key, ui.Image image) {
+  /// Prepares the shadow for the current window width, using the same cover
+  /// size the player page uses. Called as soon as a song becomes current, so
+  /// the bitmap is already rasterised by the time the player opens.
+  Future<void> prepareForWindow() {
+    try {
+      final views = ui.PlatformDispatcher.instance.views;
+      if (views.isEmpty) {
+        return Future.value();
+      }
+      final view = views.first;
+      final ratio = view.devicePixelRatio == 0 ? 1.0 : view.devicePixelRatio;
+      final width = view.physicalSize.width / ratio;
+      return prepare(width * 0.84, width * 0.04);
+    } catch (_) {
+      return Future.value();
+    }
+  }
+
+  void _remember(String key, double size, double radius, ui.Image image) {
     final previous = _cache[key];
-    _cache[key] = image;
+    _cache[key] = _ShadowEntry(size, radius, image);
     if (previous != null) {
       return;
     }
@@ -73,7 +111,7 @@ class CoverShadowCache {
     _order.add(key);
     while (_order.length > _maxEntries) {
       final oldest = _order.removeAt(0);
-      _cache.remove(oldest)?.dispose();
+      _cache.remove(oldest)?.image.dispose();
     }
   }
 
@@ -103,4 +141,12 @@ class CoverShadowCache {
       picture?.dispose();
     }
   }
+}
+
+class _ShadowEntry {
+  final double size;
+  final double radius;
+  final ui.Image image;
+
+  const _ShadowEntry(this.size, this.radius, this.image);
 }

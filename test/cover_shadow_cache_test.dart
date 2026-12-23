@@ -26,6 +26,13 @@ void main() {
       // Far corner is clear, just under the cover there is shadow.
       expect(alphaAt(0, 0), 0);
       expect(alphaAt(pad + size ~/ 2, pad + size.toInt() + 30), greaterThan(0));
+      expect(alphaAt(pad - 30, pad + size ~/ 2), greaterThan(0));
+
+      // A slightly different reported size reuses the prepared shadow.
+      expect(
+        identical(CoverShadowCache.instance.imageFor(size + 0.6, radius), image),
+        true,
+      );
 
       // A different size is a separate entry.
       expect(CoverShadowCache.instance.imageFor(size, radius + 1), isNull);
