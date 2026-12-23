@@ -7,6 +7,9 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F99 | 多选底部操作条实色背景 | `a87799d` | `lib/base/widgets/song_list.dart`（`selectionActionBar` 外层改 `ListenableBuilder`，生动模式用 `surfaceTintOf` 与页面底色 `alphaBlend`，其它主题用 `getSpecificOpaqueBgColor()`） | 生动模式下操作条不再因半透明页面底色而看不清；非生动主题颜色不变。回滚恢复 `Material(color: pageBackgroundColor.value)` 即可 |
+| F98 | 生动模式播放页首帧显示模糊封面背景 | `4ceb332` | `lib/portrait_view/pages/portrait_lyrics_page.dart`（去掉模糊背景处的 `_routeAnimatingNotifier` 门控，模糊层外包 `RepaintBoundary`） | 打开播放大屏不再先显示纯色再切换成封面模糊背景，展开动画第一帧即是最终背景；过渡期间其它优化（封面阴影、歌词 ShaderMask）保留。回滚恢复门控与 `SizedBox.shrink()` 分支 |
+| F97 | 播放条恢复半圆并贴近底部 | `520de6f` | `lib/portrait_view/play_bar.dart`（圆角 25→高度一半 32）、`lib/base/widgets/player_inset.dart`（新增 `playBarHeight`/`playBarBottomGap`，`playBarOverlayHeight` 88→72）、`lib/portrait_view/portrait_view.dart`、`lib/base/widgets/themed_route.dart`（bottom 24→8） | 播放条两端恢复完整半圆，整体下移贴底（留 8px）；多选操作条与滚动页底部留白随常量自动对齐。回滚把圆角改回 25、bottom 改回 24、常量改回 88 |
 | F96 | 播放控件两行内容与展开流畅度 | `49f641e` | `lib/portrait_view/play_bar.dart`（高度 50→64、两行：歌曲名 + 当前歌词原词）、`lib/portrait_view/portrait_view.dart`、`lib/base/widgets/themed_route.dart`（bottom 40→24）、`lib/base/widgets/player_inset.dart`（`playBarOverlayHeight` 90→88）、`lib/portrait_view/pages/portrait_lyrics_page.dart` | 揭示条上滑展开时，首帧不再绘制歌词区的渐变 ShaderMask，也不再绘制封面的 300px 阴影，展开动画首几帧不再掉帧；返回后两者恢复。回滚：删掉 `lyricWidget`/封面处的 `_routeAnimatingNotifier` 分支，并把常量与 bottom 改回 |
 | F95 | 多选界面收尾（操作条自适应、完成图标、返回退出） | `49f641e` | `lib/base/widgets/song_list.dart`、`lib/portrait_view/pages/song_list_page.dart`、`lib/landscape_view/panels/song_list_panel.dart`、`lib/view_entry.dart` | 多选时隐藏播放全部/随机与行内播放入口；顶部左侧对齐全选圈 + 已选数量 + 完成图标（无「操作」按钮/弹窗）；底部操作条有播放条时贴其正上方、无歌时贴底；移除「下一首播放」，本地库新增「删除文件」（二次确认）、批量标签，歌单内删除曲目；任意操作成功或点完成即退出多选；系统返回/侧滑返回先退出多选（`songListSelectionExit` 全局钩子） |
 | F94 | 每日推荐列表收藏爱心 | `bcfa9b0` | `lib/base/widgets/daily_recommendation_page.dart` | 每行右侧新增爱心（`MorphFavoriteIcon`，20px），点击调 `toggleFavoriteState`，与播放器/列表爱心同一状态；回滚删除该按钮即可 |
