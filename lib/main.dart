@@ -18,6 +18,7 @@ import 'package:lain/base/services/my_window_listener.dart';
 import 'package:lain/base/services/single_instance.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/l10n/generated/app_localizations_en.dart';
+import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -126,12 +127,20 @@ Future<void> main() async {
         fontFamilyNotifier,
         mainPageThemeNotifier,
         lightHoverFocusColorNotifier,
+        themeCustomizationRevisionNotifier,
+        appTextScaleNotifier,
       ]),
       builder: (context, child) {
         final themeBrightness = mainPageThemeNotifier.value == .dark
             ? Brightness.dark
             : Brightness.light;
-        final themeScheme = grayColorScheme(themeBrightness);
+        final baseScheme = grayColorScheme(themeBrightness);
+        final themeScheme = mainPageThemeNotifier.value == .vivid
+            ? baseScheme
+            : baseScheme.copyWith(
+                surface: pageBackgroundColor.value,
+                onSurface: textColor.value,
+              );
         if (!immersiveWideLayoutNotifier.value) {
           WidgetsBinding.instance.addPersistentFrameCallback((_) {
             SystemChrome.setSystemUIOverlayStyle(
@@ -222,8 +231,17 @@ Future<void> main() async {
               selectionHandleColor: textColor.value,
             ),
           ),
-          builder: (context, child) =>
-              PlayerInsetScope(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: TextScaler.linear(appTextScaleNotifier.value),
+              ),
+              child: PlayerInsetScope(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
           home: child,
         );
       },

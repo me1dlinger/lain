@@ -72,6 +72,7 @@ import 'package:lain/base/widgets/hidden_songs_page.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
+import 'package:lain/base/widgets/theme_settings_page.dart';
 import 'package:lain/base/widgets/stats_page.dart';
 import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
@@ -1987,16 +1988,6 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  void _updateMainPageTheme() {
-    setting.save();
-    colorManager.updateMainPageColors();
-  }
-
-  void _updateLyricsPageTheme() {
-    setting.save();
-    colorManager.updateLyricsPageColors();
-  }
-
   Widget fontListTile(BuildContext context, AppLocalizations l10n) {
     return ListTile(
       leading: ImageIcon(fontImage, size: iconSize),
@@ -2025,143 +2016,12 @@ class _SettingsListState extends State<SettingsList> {
     return ListTile(
       leading: ImageIcon(themeImage, size: iconSize),
       title: Text(l10n.theme),
-      onTap: () async {
-        mainPageThemeNotifier.addListener(_updateMainPageTheme);
-        lyricsPageThemeNotifier.addListener(_updateLyricsPageTheme);
-        await showAnimationDialog(
-          context: context,
-
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              final size = MediaQuery.of(context).size;
-              final shortSide = size.shortestSide;
-
-              bool isPhone = shortSide < 600;
-
-              return SizedBox(
-                width: 300,
-                height: isPhone && orientation == .landscape
-                    ? 350
-                    : isMobile
-                    ? 420
-                    : 370,
-                child: Padding(
-                  padding: const EdgeInsets.all(15.0),
-                  child: CustomScrollView(
-                    scrollBehavior: ScrollBehavior().copyWith(
-                      scrollbars: false,
-                    ),
-                    slivers: [
-                      sliverBox(
-                        ValueListenableBuilder(
-                          valueListenable: mainPageThemeNotifier,
-                          builder: (context, value, child) {
-                            final l10n = AppLocalizations.of(context);
-                            return Column(
-                              children: [
-                                Text(
-                                  l10n.mainPageTheme,
-                                  style: .new(fontSize: 18, fontWeight: .bold),
-                                ),
-                                ListTile(
-                                  title: Text(l10n.vividMode),
-                                  onTap: () {
-                                    if (!isPremiumNotifier.value) {
-                                      showPremiumDialog(context);
-                                      return;
-                                    }
-                                    mainPageThemeNotifier.value = .vivid;
-                                    updateHoverFocusColor();
-                                  },
-                                  trailing: ValueListenableBuilder(
-                                    valueListenable: isPremiumNotifier,
-                                    builder: (context, isPremium, child) {
-                                      if (!isPremium) {
-                                        return Icon(Icons.lock);
-                                      }
-                                      return value == .vivid
-                                          ? Icon(Icons.check)
-                                          : SizedBox.shrink();
-                                    },
-                                  ),
-                                ),
-                                ListTile(
-                                  title: Text(l10n.lightMode),
-                                  onTap: () {
-                                    mainPageThemeNotifier.value = .light;
-                                    updateHoverFocusColor();
-                                  },
-                                  trailing: value == .light
-                                      ? Icon(Icons.check)
-                                      : null,
-                                ),
-                                ListTile(
-                                  title: Text(l10n.darkMode),
-                                  onTap: () {
-                                    mainPageThemeNotifier.value = .dark;
-                                    updateHoverFocusColor();
-                                  },
-                                  trailing: value == .dark
-                                      ? Icon(Icons.check)
-                                      : null,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                      sliverBox(
-                        ValueListenableBuilder(
-                          valueListenable: lyricsPageThemeNotifier,
-                          builder: (context, value, child) {
-                            final l10n = AppLocalizations.of(context);
-                            return Column(
-                              children: [
-                                Text(
-                                  l10n.lyricsPageTheme,
-                                  style: .new(fontSize: 18, fontWeight: .bold),
-                                ),
-                                ListTile(
-                                  title: Text(l10n.vividMode),
-                                  onTap: () {
-                                    lyricsPageThemeNotifier.value = .vivid;
-                                  },
-                                  trailing: value == .vivid
-                                      ? Icon(Icons.check)
-                                      : null,
-                                ),
-                                ListTile(
-                                  title: Text(l10n.lightMode),
-                                  onTap: () {
-                                    lyricsPageThemeNotifier.value = .light;
-                                  },
-                                  trailing: value == .light
-                                      ? Icon(Icons.check)
-                                      : null,
-                                ),
-                                ListTile(
-                                  title: Text(l10n.darkMode),
-                                  onTap: () {
-                                    lyricsPageThemeNotifier.value = .dark;
-                                  },
-                                  trailing: value == .dark
-                                      ? Icon(Icons.check)
-                                      : null,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        pushSettingsPage<void>(
+          context,
+          settingsPageRoute<void>(() => const ThemeSettingsPage()),
         );
-        mainPageThemeNotifier.removeListener(_updateMainPageTheme);
-        lyricsPageThemeNotifier.removeListener(_updateLyricsPageTheme);
       },
     );
   }

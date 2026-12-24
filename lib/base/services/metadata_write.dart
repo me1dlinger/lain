@@ -133,7 +133,7 @@ Future<bool> writeSongTags({
   await computeColor(song.picture);
   if (song == currentSongNotifier.value) {
     currentCoverArtColor = song.picture.color!;
-    final tint = vividCoverTint(currentCoverArtColor);
+    final tint = lyricsVividCoverTint(currentCoverArtColor);
     playerBackdropTint.value = tint;
     contrastColorTheme = ContrastColorGenerator.generate(tint);
     colorManager.updateLyricsPageColors();

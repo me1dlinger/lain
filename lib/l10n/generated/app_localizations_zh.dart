@@ -490,13 +490,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsPageTheme => '歌词页面主题';
 
   @override
-  String get vividMode => '生动模式';
+  String get vividMode => '粉彩';
 
   @override
-  String get lightMode => '浅色模式';
+  String get lightMode => '浅色';
 
   @override
-  String get darkMode => '深色模式';
+  String get darkMode => '深色';
 
   @override
   String get customMode => '自定义模式';
@@ -1081,7 +1081,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whatPremiumContains => '高级功能包含';
 
   @override
-  String get themeDescription => '支持开启主页面生动模式';
+  String get themeDescription => '自定义页面颜色、粉彩比例与文字大小';
 
   @override
   String get fontDescription => '可使用自定义字体';
@@ -3356,4 +3356,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get removeFromPlaylist => '移出歌单';
+
+  @override
+  String get pastelRatio => '粉彩比例';
+
+  @override
+  String get backgroundColor => '背景颜色';
+
+  @override
+  String get textColor => '文字颜色';
+
+  @override
+  String get textSize => '文字大小';
+
+  @override
+  String get resetThemeCustomization => '恢复默认样式';
+
+  @override
+  String get resetThemeCustomizationConfirm => '将自定义颜色、粉彩比例和文字大小恢复为默认？';
+
+  @override
+  String get customColorHint => '输入十六进制颜色，如 #RRGGBB';
+
+  @override
+  String get themePreviewMain => '主界面';
+
+  @override
+  String get themePreviewLyrics => '歌词页';
+
+  @override
+  String get themePreviewText => '这是一段示例文字';
+
+  @override
+  String get themePreviewLyric => '音乐是流动的建筑';
 }

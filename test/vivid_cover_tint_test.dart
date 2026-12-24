@@ -28,4 +28,23 @@ void main() {
     expect(tint.computeLuminance(), greaterThan(0.75));
     expect(HSLColor.fromColor(tint).saturation, lessThan(0.10));
   });
+
+  test('the pastel ratio moves the tint between the cover tone and paper', () {
+    const cover = Color(0xFF3A2A22);
+    final low = vividCoverTint(cover, ratio: 0.5);
+    final high = vividCoverTint(cover, ratio: 1.0);
+    final defaultValue = vividCoverTint(cover);
+
+    expect(
+      HSLColor.fromColor(low).lightness,
+      lessThan(HSLColor.fromColor(high).lightness),
+    );
+    expect(
+      HSLColor.fromColor(defaultValue).lightness,
+      closeTo(
+        HSLColor.fromColor(vividCoverTint(cover, ratio: 0.9)).lightness,
+        0.001,
+      ),
+    );
+  });
 }

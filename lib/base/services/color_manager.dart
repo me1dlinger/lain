@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/services/picture_service.dart';
+import 'package:lain/base/services/cover_palette.dart';
+import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/utils/contrast_color_generator.dart';
 import 'package:lain/layer/lyrics_page_layer.dart';
 
@@ -43,15 +45,40 @@ const Color darkForegroundColor = Color(0xFFC0BFC0);
 /// page dark (white text on brown); instead we keep the cover's hue but lift
 /// it to a high-lightness pastel, so bright and dark albums both read as a
 /// harmonious light paper with dark text, like the reference design.
-Color vividCoverTint(Color cover) {
+Color vividCoverTint(Color cover, {double ratio = defaultPastelRatio}) {
   final hsl = HSLColor.fromColor(cover);
   final hasHue = hsl.saturation >= 0.04;
   final hue = hasHue ? hsl.hue : 210.0;
   final saturation = hasHue
       ? (hsl.saturation * 0.9).clamp(0.10, 0.32)
       : 0.05;
-  return HSLColor.fromAHSL(1, hue, saturation, 0.90).toColor();
+  // ratio 0.90 (the default) keeps the previous 0.90 lightness; lowering it
+  // brings the cover's own tone back (less pastel), raising it washes lighter.
+  final t = ratio.clamp(minPastelRatio, maxPastelRatio);
+  final lightness = (0.35 + 0.611 * t).clamp(0.35, 0.96);
+  return HSLColor.fromAHSL(1, hue, saturation, lightness).toColor();
 }
+
+/// Vivid surface tint of the playing cover, using the lyrics theme's pastel
+/// setting (the player backdrop and surfaces opened from it share it).
+Color vividPlayerTint() => vividCoverTint(
+  currentCoverArtColor,
+  ratio: lyricsVividPastelRatioNotifier.value,
+);
+
+/// The vivid tint for main-page surfaces (home, album/artist pages, mini
+/// view), following the main page's pastel ratio.
+Color mainVividCoverTint(Color cover) => vividCoverTint(
+  cover,
+  ratio: mainVividPastelRatioNotifier.value,
+);
+
+/// The vivid tint for player/lyrics surfaces, following the lyrics page's
+/// pastel ratio.
+Color lyricsVividCoverTint(Color cover) => vividCoverTint(
+  cover,
+  ratio: lyricsVividPastelRatioNotifier.value,
+);
 
 MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
@@ -82,7 +109,7 @@ void leavePlayerPalette() {
 void updateHoverFocusColor() {
   if (viewModeNotifier.value == .mini) {
     lightHoverFocusColorNotifier.value =
-        vividCoverTint(currentCoverArtColor).computeLuminance() < 0.5;
+        mainVividCoverTint(currentCoverArtColor).computeLuminance() < 0.5;
   } else {
     // Focus/hover tints follow the main-page theme only. The player route and
     // its sheets use the main-page palette too, so opening the player no
@@ -415,12 +442,65 @@ class ColorManager {
     for (final color in myMainPageColors) {
       color.updateColor();
     }
+    _applyMainCustomColors();
   }
 
   void updateLyricsPageColors() {
     for (final color in myLyricsPageColors) {
       color.updateColor();
     }
+    _applyLyricsCustomColors();
+  }
+
+  /// Applies the user's light/dark background & text choices on top of the
+  /// built-in base palette. The vivid theme stays cover-driven (only its
+  /// pastel ratio is customisable).
+  void _applyMainCustomColors() {
+    final theme = mainPageThemeNotifier.value;
+    if (theme != .light && theme != .dark) {
+      return;
+    }
+    final light = theme == .light;
+    final background = light
+        ? mainLightBackgroundNotifier.value
+        : mainDarkBackgroundNotifier.value;
+    final foreground = light
+        ? mainLightTextNotifier.value
+        : mainDarkTextNotifier.value;
+    pageBackgroundColor.valueNotifier.value = background;
+    panelColor.valueNotifier.value = background;
+    sidebarColor.valueNotifier.value = background;
+    bottomColor.valueNotifier.value = background;
+    menuColor.valueNotifier.value = background;
+    textColor.valueNotifier.value = foreground;
+    iconColor.valueNotifier.value = foreground;
+    highlightTextColor.valueNotifier.value = foreground;
+    dividerColor.valueNotifier.value = foreground.withAlpha(80);
+    searchFieldColor.valueNotifier.value = foreground.withAlpha(26);
+    buttonColor.valueNotifier.value = foreground.withAlpha(34);
+    selectedItemColor.valueNotifier.value = foreground.withAlpha(44);
+  }
+
+  void _applyLyricsCustomColors() {
+    final theme = lyricsPageThemeNotifier.value;
+    if (theme != .light && theme != .dark) {
+      return;
+    }
+    final light = theme == .light;
+    final background = light
+        ? lyricsLightBackgroundNotifier.value
+        : lyricsDarkBackgroundNotifier.value;
+    final foreground = light
+        ? lyricsLightTextNotifier.value
+        : lyricsDarkTextNotifier.value;
+    lyricsPageBackgroundColor.valueNotifier.value = background;
+    lyricsPageForegroundColor.valueNotifier.value = foreground;
+    lyricsPageHighlightTextColor.valueNotifier.value = foreground;
+    lyricsPageButtonColor.valueNotifier.value = foreground.withAlpha(50);
+    lyricsPageDividerColor.valueNotifier.value = foreground.withAlpha(90);
+    lyricsPageSelectedItemColor.valueNotifier.value = foreground.withAlpha(50);
+    lyricsPageMenuColor.valueNotifier.value =
+        Color.lerp(background, foreground, 0.07) ?? background;
   }
 
   void updateMiniViewColors() {
@@ -431,13 +511,14 @@ class ColorManager {
 
   void updateBigPictureRelatedColors(MyPicture? picture) {
     backgroundPicture = picture;
-    backgroundCoverArtColor = vividCoverTint(
+    backgroundCoverArtColor = mainVividCoverTint(
       backgroundPicture?.color ?? Colors.grey,
     );
     searchFieldColor.updateColor();
     buttonColor.updateColor();
     dividerColor.updateColor();
     selectedItemColor.updateColor();
+    _applyMainCustomColors();
   }
 
   void updateColors() {
@@ -450,7 +531,7 @@ class ColorManager {
 
   Color? getSpecificMainPageCoverArtBaseColorForm(MyPicture? picture) {
     return mainPageThemeNotifier.value == .vivid
-        ? vividCoverTint(picture?.color ?? Colors.grey)
+        ? mainVividCoverTint(picture?.color ?? Colors.grey)
         : isMobile
         ? pageBackgroundColor.value
         : panelColor.value;
@@ -458,7 +539,7 @@ class ColorManager {
 
   Color? getSpecificMainPageSearchFieldColorForm(MyPicture? picture) {
     return mainPageThemeNotifier.value == .vivid
-        ? vividCoverTint(picture?.color ?? Colors.grey).withAlpha(75)
+        ? mainVividCoverTint(picture?.color ?? Colors.grey).withAlpha(75)
         : searchFieldColor.value;
   }
 
@@ -472,7 +553,7 @@ class ColorManager {
 
   Color getSpecificLyricsPageCoverArtBaseColor() {
     return lyricsPageThemeNotifier.value == .vivid
-        ? vividCoverTint(currentCoverArtColor)
+        ? lyricsVividCoverTint(currentCoverArtColor)
         : lyricsPageBackgroundColor.value;
   }
 
@@ -491,7 +572,7 @@ class ColorManager {
     if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return backgroundCoverArtColor;
     }
-    return vividCoverTint(currentCoverArtColor);
+    return mainVividCoverTint(currentCoverArtColor);
   }
 
   Color getSpecificBgColor() {
@@ -565,6 +646,21 @@ class ColorManager {
     }
     return menuColor.value;
   }
+}
+
+/// Recomputes the vivid derived colours after a theme customisation change:
+/// lyrics text contrast comes from the pastel tint and the player backdrop
+/// tint from the sampled dominant hue.
+void applyThemeCustomization() {
+  final tune = vividPlayerTint();
+  contrastColorTheme = ContrastColorGenerator.generate(tune);
+  final palette = coverPaletteNotifier.value;
+  playerBackdropTint.value = lyricsVividCoverTint(
+    palette.colors.isNotEmpty ? palette.colors.first : currentCoverArtColor,
+  );
+  colorManager.updateColors();
+  updateHoverFocusColor();
+  notifyThemeCustomizationChanged();
 }
 
 class MyColor {

@@ -210,9 +210,9 @@
   "theme": "Theme",
   "mainPageTheme": "Main Page Theme",
   "lyricsPageTheme": "Lyrics Page Theme",
-  "vividMode": "Vivid Mode",
-  "lightMode": "Light Mode",
-  "darkMode": "Dark Mode",
+  "vividMode": "Pastel",
+  "lightMode": "Light",
+  "darkMode": "Dark",
   "customMode": "Custom Mode",
   "local": "Local",
   "switchSource": "Switch Source",
@@ -426,7 +426,7 @@
   "unlockPremium": "Unlock Premium Features",
   "restorePurchase": "Restore Purchases",
   "whatPremiumContains": "What's Included",
-  "themeDescription": "Unlock Vivid Mode for the Main Page",
+  "themeDescription": "Customize page colors, pastel ratio, and text size",
   "fontDescription": "Use custom fonts",
   "equalizerDescription": "Adjust audio levels across different frequencies",
   "widgets": "Home Screen Widgets",
@@ -1527,5 +1527,16 @@
       }
     }
   },
-  "removeFromPlaylist": "Remove from playlist"
+  "removeFromPlaylist": "Remove from playlist",
+  "pastelRatio": "Pastel Ratio",
+  "backgroundColor": "Background Color",
+  "textColor": "Text Color",
+  "textSize": "Text Size",
+  "resetThemeCustomization": "Reset to Default",
+  "resetThemeCustomizationConfirm": "Restore custom colors, pastel ratios, and text size to their defaults?",
+  "customColorHint": "Enter a hex color, e.g. #RRGGBB",
+  "themePreviewMain": "Main",
+  "themePreviewLyrics": "Lyrics",
+  "themePreviewText": "This is sample text",
+  "themePreviewLyric": "Music is liquid architecture"
 }

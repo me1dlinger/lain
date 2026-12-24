@@ -1667,7 +1667,7 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     currentCoverArtColor = color;
-    final tint = vividCoverTint(color);
+    final tint = lyricsVividCoverTint(color);
     playerBackdropTint.value = tint;
     // The player's fluid backdrop is painted from the cover's own hues, not
     // from this one average colour: three or four fields taken from the
@@ -1681,7 +1681,7 @@ class MyAudioHandler extends BaseAudioHandler {
           coverPaletteNotifier.value = palette;
           // Refine the surface tint from the dominant sampled hue so a dark
           // cover with a colourful accent still tints the page by that accent.
-          playerBackdropTint.value = vividCoverTint(palette.colors.first);
+          playerBackdropTint.value = lyricsVividCoverTint(palette.colors.first);
         }
       }),
     );

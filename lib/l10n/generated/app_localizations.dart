@@ -1031,19 +1031,19 @@ abstract class AppLocalizations {
   /// No description provided for @vividMode.
   ///
   /// In en, this message translates to:
-  /// **'Vivid Mode'**
+  /// **'Pastel'**
   String get vividMode;
 
   /// No description provided for @lightMode.
   ///
   /// In en, this message translates to:
-  /// **'Light Mode'**
+  /// **'Light'**
   String get lightMode;
 
   /// No description provided for @darkMode.
   ///
   /// In en, this message translates to:
-  /// **'Dark Mode'**
+  /// **'Dark'**
   String get darkMode;
 
   /// No description provided for @customMode.
@@ -2201,7 +2201,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeDescription.
   ///
   /// In en, this message translates to:
-  /// **'Unlock Vivid Mode for the Main Page'**
+  /// **'Customize page colors, pastel ratio, and text size'**
   String get themeDescription;
 
   /// No description provided for @fontDescription.
@@ -6541,6 +6541,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove from playlist'**
   String get removeFromPlaylist;
+
+  /// No description provided for @pastelRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Pastel Ratio'**
+  String get pastelRatio;
+
+  /// No description provided for @backgroundColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background Color'**
+  String get backgroundColor;
+
+  /// No description provided for @textColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text Color'**
+  String get textColor;
+
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text Size'**
+  String get textSize;
+
+  /// No description provided for @resetThemeCustomization.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Default'**
+  String get resetThemeCustomization;
+
+  /// No description provided for @resetThemeCustomizationConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore custom colors, pastel ratios, and text size to their defaults?'**
+  String get resetThemeCustomizationConfirm;
+
+  /// No description provided for @customColorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a hex color, e.g. #RRGGBB'**
+  String get customColorHint;
+
+  /// No description provided for @themePreviewMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get themePreviewMain;
+
+  /// No description provided for @themePreviewLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get themePreviewLyrics;
+
+  /// No description provided for @themePreviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'This is sample text'**
+  String get themePreviewText;
+
+  /// No description provided for @themePreviewLyric.
+  ///
+  /// In en, this message translates to:
+  /// **'Music is liquid architecture'**
+  String get themePreviewLyric;
 }
 
 class _AppLocalizationsDelegate

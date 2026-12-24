@@ -494,13 +494,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsPageTheme => 'Lyrics Page Theme';
 
   @override
-  String get vividMode => 'Vivid Mode';
+  String get vividMode => 'Pastel';
 
   @override
-  String get lightMode => 'Light Mode';
+  String get lightMode => 'Light';
 
   @override
-  String get darkMode => 'Dark Mode';
+  String get darkMode => 'Dark';
 
   @override
   String get customMode => 'Custom Mode';
@@ -1092,7 +1092,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatPremiumContains => 'What\'s Included';
 
   @override
-  String get themeDescription => 'Unlock Vivid Mode for the Main Page';
+  String get themeDescription =>
+      'Customize page colors, pastel ratio, and text size';
 
   @override
   String get fontDescription => 'Use custom fonts';
@@ -3422,4 +3423,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeFromPlaylist => 'Remove from playlist';
+
+  @override
+  String get pastelRatio => 'Pastel Ratio';
+
+  @override
+  String get backgroundColor => 'Background Color';
+
+  @override
+  String get textColor => 'Text Color';
+
+  @override
+  String get textSize => 'Text Size';
+
+  @override
+  String get resetThemeCustomization => 'Reset to Default';
+
+  @override
+  String get resetThemeCustomizationConfirm =>
+      'Restore custom colors, pastel ratios, and text size to their defaults?';
+
+  @override
+  String get customColorHint => 'Enter a hex color, e.g. #RRGGBB';
+
+  @override
+  String get themePreviewMain => 'Main';
+
+  @override
+  String get themePreviewLyrics => 'Lyrics';
+
+  @override
+  String get themePreviewText => 'This is sample text';
+
+  @override
+  String get themePreviewLyric => 'Music is liquid architecture';
 }

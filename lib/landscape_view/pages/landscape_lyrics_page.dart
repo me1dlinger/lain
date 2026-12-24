@@ -118,7 +118,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                     child: AnimatedContainer(
                       duration: Duration(milliseconds: 300),
                       curve: Curves.easeInOutCubic,
-                      color: (tint ?? vividCoverTint(currentCoverArtColor))
+                      color: (tint ?? lyricsVividCoverTint(currentCoverArtColor))
                           .withAlpha(240),
                     ),
                   ),
