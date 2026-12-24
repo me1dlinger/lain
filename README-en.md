@@ -64,7 +64,7 @@ Supported sources:
 ### Interface and motion
 
 - Light, dark and pastel themes; the main page and lyrics page each have their own background/text colors, pastel ratio, cover blend and text size/weight; in pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
-- The player background can switch to a bright colorful fluid gradient drawn from three to four dominant cover colors, with drifting light ribbons.
+- On the pastel lyrics theme, the player background can switch to a bright colorful fluid gradient drawn from three to four dominant cover colors, with drifting light ribbons; the option is hidden and inactive on light/dark themes.
 - Cover motion includes playback breathing, lyric page parallax, cross-fade on track change and a shared transition from list to detail.
 - The player cover can switch to a vinyl style, with the record spinning during playback and stopping on pause.
 - Song and collection lists show skeleton placeholders while loading, and long lists reveal a draggable scrollbar while scrolling.
