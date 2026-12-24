@@ -85,7 +85,7 @@ class _MiniViewState extends State<MiniView> {
           child: ValueListenableBuilder(
             valueListenable: currentSongNotifier,
             builder: (context, value, child) {
-              return Material(color: currentCoverArtColor, child: child);
+              return Material(color: vividCoverTint(currentCoverArtColor), child: child);
             },
             child: miniViewMainHeight > 150
                 ? coverView()
@@ -98,7 +98,7 @@ class _MiniViewState extends State<MiniView> {
             valueListenable: currentSongNotifier,
             builder: (context, currentSong, child) {
               return Material(
-                color: currentCoverArtColor,
+                color: vividCoverTint(currentCoverArtColor),
                 child: SizedBox(
                   width: width,
                   height: height - miniViewMainHeight,
@@ -195,9 +195,9 @@ class _MiniViewState extends State<MiniView> {
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,
                               colors: [
-                                currentCoverArtColor.withAlpha(0),
+                                vividCoverTint(currentCoverArtColor).withAlpha(0),
 
-                                currentCoverArtColor,
+                                vividCoverTint(currentCoverArtColor),
                               ],
                             ),
                           ),
@@ -216,9 +216,9 @@ class _MiniViewState extends State<MiniView> {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                currentCoverArtColor.withAlpha(0),
+                                vividCoverTint(currentCoverArtColor).withAlpha(0),
 
-                                currentCoverArtColor,
+                                vividCoverTint(currentCoverArtColor),
                               ],
                             ),
                           ),

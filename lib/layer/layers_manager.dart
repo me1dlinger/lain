@@ -85,7 +85,7 @@ class LayersManager {
   Widget createPage(Widget layer) {
     final layerInfo = layerInfoMap.putIfAbsent(
       layer,
-      () => LayerInfo(null, Colors.grey),
+      () => LayerInfo(null, vividCoverTint(Colors.grey)),
     );
     return BackdropTintScope(
       tint: layerInfo.tint,
@@ -125,7 +125,7 @@ class LayersManager {
                     valueListenable: layerInfo.changeNotifier,
                     builder: (context, value, child) {
                       return Container(
-                        color: layerInfo.backgroundCoverArtColor.withAlpha(180),
+                        color: layerInfo.backgroundCoverArtColor.withAlpha(220),
                       );
                     },
                   ),
@@ -594,7 +594,7 @@ class LayersManager {
   /// Gives a page opened as a route the same backdrop a root layer has, coloured
   /// from [picture]; the page is wrapped with createPage by the caller.
   Future<void> styleRouteLayer(Widget layer, MyPicture? picture) async {
-    final color = await computeColor(picture);
+    final color = vividCoverTint(await computeColor(picture));
     _updateLayerInfo(layer, picture, color);
   }
 
@@ -615,7 +615,9 @@ class LayersManager {
     }
 
     backgroundPicture = _getBackgroundPicture(displayLayer);
-    backgroundCoverArtColor = await computeColor(backgroundPicture);
+    backgroundCoverArtColor = vividCoverTint(
+      await computeColor(backgroundPicture),
+    );
     _updateLayerInfo(displayLayer, backgroundPicture, backgroundCoverArtColor);
 
     if (mainPageThemeNotifier.value == .vivid) {

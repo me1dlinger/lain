@@ -43,7 +43,7 @@ void main() {
     // The explicit player colours remain available.
     expect(
       colorManager.getSpecificLyricsPageCoverArtBaseColor(),
-      currentCoverArtColor,
+      vividCoverTint(currentCoverArtColor),
     );
 
     leavePagePalette(lyrics);

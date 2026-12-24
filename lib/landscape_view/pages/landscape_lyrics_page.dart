@@ -112,11 +112,15 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                     ),
                   ),
                 ),
-                RepaintBoundary(
-                  child: AnimatedContainer(
-                    duration: Duration(milliseconds: 300),
-                    curve: Curves.easeInOutCubic,
-                    color: currentCoverArtColor.withAlpha(180),
+                ValueListenableBuilder<Color?>(
+                  valueListenable: playerBackdropTint,
+                  builder: (context, tint, child) => RepaintBoundary(
+                    child: AnimatedContainer(
+                      duration: Duration(milliseconds: 300),
+                      curve: Curves.easeInOutCubic,
+                      color: (tint ?? vividCoverTint(currentCoverArtColor))
+                          .withAlpha(240),
+                    ),
                   ),
                 ),
               ],

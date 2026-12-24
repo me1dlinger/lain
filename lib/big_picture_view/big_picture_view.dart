@@ -82,7 +82,7 @@ class _BigPictureViewState extends State<BigPictureView> {
                 }
                 return CoverArtWidget(
                   picture: currentSongNotifier.value?.picture,
-                  color: currentCoverArtColor,
+                  color: vividCoverTint(currentCoverArtColor),
                 );
               },
             ),
@@ -104,7 +104,7 @@ class _BigPictureViewState extends State<BigPictureView> {
                     child: AnimatedContainer(
                       duration: Duration(milliseconds: 500),
                       curve: Curves.easeInOutCubic,
-                      color: currentCoverArtColor.withAlpha(180),
+                      color: vividCoverTint(currentCoverArtColor).withAlpha(220),
                     ),
                   ),
                 );

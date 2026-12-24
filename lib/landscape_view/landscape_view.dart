@@ -59,7 +59,7 @@ class LandscapeView extends StatelessWidget {
                     return AnimatedContainer(
                       duration: Duration(milliseconds: 500),
                       curve: Curves.easeInOutCubic,
-                      color: backgroundCoverArtColor.withAlpha(180),
+                      color: backgroundCoverArtColor.withAlpha(220),
                     );
                   },
                 ),

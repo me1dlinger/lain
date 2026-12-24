@@ -107,7 +107,7 @@ class _BigSingleArtistPanelState extends State<BigSingleArtistPanel> {
             builder: (context, value, child) {
               return CoverArtWidget(
                 picture: value?.picture,
-                color: currentCoverArtColor,
+                color: vividCoverTint(currentCoverArtColor),
               );
             },
           ),
@@ -123,7 +123,7 @@ class _BigSingleArtistPanelState extends State<BigSingleArtistPanel> {
                   child: AnimatedContainer(
                     duration: Duration(milliseconds: 500),
                     curve: Curves.easeInOutCubic,
-                    color: currentCoverArtColor.withAlpha(180),
+                    color: vividCoverTint(currentCoverArtColor).withAlpha(220),
                   ),
                 ),
               );

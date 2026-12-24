@@ -38,13 +38,29 @@ const Color lightSurfaceColor = Color(0xFFFFFFFF);
 const Color darkSurfaceColor = Color(0xFF2D2C2F);
 const Color darkForegroundColor = Color(0xFFC0BFC0);
 
+/// The vivid theme always paints a bright, lightly tinted surface, whatever
+/// the cover's own brightness is. A dark/brown cover used to tint the whole
+/// page dark (white text on brown); instead we keep the cover's hue but lift
+/// it to a high-lightness pastel, so bright and dark albums both read as a
+/// harmonious light paper with dark text, like the reference design.
+Color vividCoverTint(Color cover) {
+  final hsl = HSLColor.fromColor(cover);
+  final hasHue = hsl.saturation >= 0.04;
+  final hue = hasHue ? hsl.hue : 210.0;
+  final saturation = hasHue
+      ? (hsl.saturation * 0.9).clamp(0.10, 0.32)
+      : 0.05;
+  return HSLColor.fromAHSL(1, hue, saturation, 0.90).toColor();
+}
+
 MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
 Color currentCoverArtColor = Colors.grey;
 
-/// The playing cover's colour as a listenable, for surfaces opened over the
-/// player (sheets and dialogs): they have no page context of their own to read
-/// a [BackdropTintScope] from.
+/// The playing cover's vivid surface tint as a listenable, for surfaces opened
+/// over the player (sheets and dialogs): they have no page context of their own
+/// to read a [BackdropTintScope] from. It is the bright pastel tint, not the
+/// raw cover colour, so dark covers still give light sheets.
 final playerBackdropTint = ValueNotifier<Color?>(null);
 
 bool useCurrentSongForBg = true;
@@ -65,12 +81,8 @@ void leavePlayerPalette() {
 
 void updateHoverFocusColor() {
   if (viewModeNotifier.value == .mini) {
-    double r = currentCoverArtColor.r;
-    double g = currentCoverArtColor.g;
-    double b = currentCoverArtColor.b;
-    final luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-
-    lightHoverFocusColorNotifier.value = luminance < 0.5;
+    lightHoverFocusColorNotifier.value =
+        vividCoverTint(currentCoverArtColor).computeLuminance() < 0.5;
   } else {
     // Focus/hover tints follow the main-page theme only. The player route and
     // its sheets use the main-page palette too, so opening the player no
@@ -419,7 +431,9 @@ class ColorManager {
 
   void updateBigPictureRelatedColors(MyPicture? picture) {
     backgroundPicture = picture;
-    backgroundCoverArtColor = backgroundPicture?.color ?? Colors.grey;
+    backgroundCoverArtColor = vividCoverTint(
+      backgroundPicture?.color ?? Colors.grey,
+    );
     searchFieldColor.updateColor();
     buttonColor.updateColor();
     dividerColor.updateColor();
@@ -436,9 +450,7 @@ class ColorManager {
 
   Color? getSpecificMainPageCoverArtBaseColorForm(MyPicture? picture) {
     return mainPageThemeNotifier.value == .vivid
-        ? picture == null
-              ? Colors.grey
-              : picture.color
+        ? vividCoverTint(picture?.color ?? Colors.grey)
         : isMobile
         ? pageBackgroundColor.value
         : panelColor.value;
@@ -446,9 +458,7 @@ class ColorManager {
 
   Color? getSpecificMainPageSearchFieldColorForm(MyPicture? picture) {
     return mainPageThemeNotifier.value == .vivid
-        ? picture == null
-              ? Colors.grey.withAlpha(75)
-              : picture.color?.withAlpha(75)
+        ? vividCoverTint(picture?.color ?? Colors.grey).withAlpha(75)
         : searchFieldColor.value;
   }
 
@@ -462,7 +472,7 @@ class ColorManager {
 
   Color getSpecificLyricsPageCoverArtBaseColor() {
     return lyricsPageThemeNotifier.value == .vivid
-        ? currentCoverArtColor
+        ? vividCoverTint(currentCoverArtColor)
         : lyricsPageBackgroundColor.value;
   }
 
@@ -481,7 +491,7 @@ class ColorManager {
     if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return backgroundCoverArtColor;
     }
-    return currentCoverArtColor;
+    return vividCoverTint(currentCoverArtColor);
   }
 
   Color getSpecificBgColor() {

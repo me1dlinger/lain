@@ -1667,7 +1667,8 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     currentCoverArtColor = color;
-    playerBackdropTint.value = color;
+    final tint = vividCoverTint(color);
+    playerBackdropTint.value = tint;
     // The player's fluid backdrop is painted from the cover's own hues, not
     // from this one average colour: three or four fields taken from the
     // artwork, so a different song never reuses another's backdrop. The
@@ -1678,11 +1679,14 @@ class MyAudioHandler extends BaseAudioHandler {
       coverPaletteFor(song.picture).then((palette) {
         if (currentSongNotifier.value?.id == song.id) {
           coverPaletteNotifier.value = palette;
+          // Refine the surface tint from the dominant sampled hue so a dark
+          // cover with a colourful accent still tints the page by that accent.
+          playerBackdropTint.value = vividCoverTint(palette.colors.first);
         }
       }),
     );
     updateHoverFocusColor();
-    contrastColorTheme = ContrastColorGenerator.generate(currentCoverArtColor);
+    contrastColorTheme = ContrastColorGenerator.generate(tint);
     if (lyricsPageThemeNotifier.value == .vivid) {
       colorManager.updateLyricsPageColors();
     }

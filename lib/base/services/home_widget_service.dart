@@ -66,7 +66,7 @@ class HomeWidgetService {
         await HomeWidget.saveFile('coverPath', await pictureFile.readAsBytes());
         await HomeWidget.saveWidgetData(
           'coverColor',
-          currentCoverArtColor.toARGB32(),
+          vividCoverTint(currentCoverArtColor).toARGB32(),
         );
         await HomeWidget.saveWidgetData(
           'foregroundColor',

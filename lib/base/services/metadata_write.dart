@@ -133,8 +133,13 @@ Future<bool> writeSongTags({
   await computeColor(song.picture);
   if (song == currentSongNotifier.value) {
     currentCoverArtColor = song.picture.color!;
-    contrastColorTheme = ContrastColorGenerator.generate(currentCoverArtColor);
+    final tint = vividCoverTint(currentCoverArtColor);
+    playerBackdropTint.value = tint;
+    contrastColorTheme = ContrastColorGenerator.generate(tint);
     colorManager.updateLyricsPageColors();
+    if (viewModeNotifier.value == .mini) {
+      colorManager.updateMiniViewColors();
+    }
   }
   artistAlbumManager.updateArtistAlbum();
 
