@@ -17,6 +17,7 @@ import 'package:lain/base/services/feiniu_client.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/song_list.dart';
 import 'package:lain/base/services/keyboard.dart';
+import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/navidrome_client.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/services/system_ui_service.dart';
@@ -91,6 +92,9 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
       if (state == AppLifecycleState.paused ||
           state == AppLifecycleState.detached) {
         unawaited(playbackJournal.flush());
+      }
+      if (state == AppLifecycleState.detached) {
+        logger.markCleanExit();
       }
     }
   }
