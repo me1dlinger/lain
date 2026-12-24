@@ -63,8 +63,8 @@ Supported sources:
 
 ### Interface and motion
 
-- Light, dark and pastel themes; the main page and lyrics page each have their own background/text colors, pastel ratio and cover blend, with an app-wide text scale; in pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
-- The player background can switch to a fluid gradient drawn from three to four dominant cover colors.
+- Light, dark and pastel themes; the main page and lyrics page each have their own background/text colors, pastel ratio, cover blend and text size/weight; in pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
+- The player background can switch to a bright colorful fluid gradient drawn from three to four dominant cover colors, with drifting light ribbons.
 - Cover motion includes playback breathing, lyric page parallax, cross-fade on track change and a shared transition from list to detail.
 - The player cover can switch to a vinyl style, with the record spinning during playback and stopping on pause.
 - Song and collection lists show skeleton placeholders while loading, and long lists reveal a draggable scrollbar while scrolling.
@@ -111,7 +111,7 @@ Supported sources:
 - Listening reports include yearly statistics, a monthly heatmap and top songs, albums and artists, counting a play at two thirds.
 - The yearly review shows total time, top artist, top songs and albums, monthly rhythm, streak, listening persona, loop records and year-over-year comparison across multiple pages.
 - Data and backup exports settings, server addresses, playlists and favorites, and listening statistics into a single JSON file, saves a rollback file before restoring, and never writes server passwords.
-- Home screen widgets provide 2x2 and 4x2 layouts, showing cover and playback progress.
+- Home screen widgets provide 2x2 and 4x2 layouts, showing cover and playback progress; on Android their theme (light/dark/pastel), visible elements and live preview can be configured in Settings.
 
 ## About this project
 
