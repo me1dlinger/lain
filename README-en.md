@@ -32,7 +32,7 @@ Supported sources:
 - Local scanning can skip short audio files and files with incomplete tags.
 - Local tools cover audio quality statistics, library health check, metadata completion, file organization and batch renaming; check pages only report problems and never modify files.
 - Sync preview lists additions, removals, metadata changes and affected caches and playlists before a manual sync runs.
-- Songs can be hidden on online sources and in the local library: hidden songs stay out of the library and every normal list, and a library sync keeps recognizing them as hidden instead of bringing them back. Restore them one by one or in a batch from Settings → Music sources and services → Hidden Songs; the selection bar can hide a batch at once.
+- Online sources and the local library can both remove songs from the library with Remove from library (in the song menu or multi-select, with confirmation): removed songs stay out of the library and every normal list, and a sync keeps recognizing them as hidden instead of bringing them back. Restore them one by one or in a batch from Settings → Music sources and services → Hidden songs.
 - Global search covers songs, albums, artists and playlists, with category filters, match highlighting, pinyin and English initials, recent searches and suggestions.
 - Lyric full-text search indexes local tags and lyric files, Emby lyrics and cached stream lyrics, and can play from a matched lyric line.
 - When playback from an online source fails, the same song is matched in the local library by title, artist, duration and size and played as a fallback; ambiguous matches are skipped.
