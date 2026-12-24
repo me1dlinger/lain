@@ -97,6 +97,17 @@ MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
 Color currentCoverArtColor = Colors.grey;
 
+/// Notifies listeners when the playing cover's average colour is (re)computed,
+/// so previews that are not tied to the player route follow a track change.
+final currentCoverColorNotifier = ValueNotifier<Color>(Colors.grey);
+
+void setCurrentCoverArtColor(Color color) {
+  currentCoverArtColor = color;
+  if (currentCoverColorNotifier.value != color) {
+    currentCoverColorNotifier.value = color;
+  }
+}
+
 /// The playing cover's vivid surface tint as a listenable, for surfaces opened
 /// over the player (sheets and dialogs): they have no page context of their own
 /// to read a [BackdropTintScope] from. It is the bright pastel tint, not the

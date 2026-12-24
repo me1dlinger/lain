@@ -2228,6 +2228,60 @@ abstract class AppLocalizations {
   /// **'Show Now Playing and your playlists on the Home Screen'**
   String get widgetsDescription;
 
+  /// No description provided for @widgetTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget Theme'**
+  String get widgetTheme;
+
+  /// No description provided for @widgetPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Preview'**
+  String get widgetPreview;
+
+  /// No description provided for @widgetElements.
+  ///
+  /// In en, this message translates to:
+  /// **'Elements & Layout'**
+  String get widgetElements;
+
+  /// No description provided for @widgetShowCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Cover'**
+  String get widgetShowCover;
+
+  /// No description provided for @widgetShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Title'**
+  String get widgetShowTitle;
+
+  /// No description provided for @widgetShowArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Artist'**
+  String get widgetShowArtist;
+
+  /// No description provided for @widgetShowLyric.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Lyrics (4×2)'**
+  String get widgetShowLyric;
+
+  /// No description provided for @widgetShowControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Controls'**
+  String get widgetShowControls;
+
+  /// No description provided for @widgetEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing Playing'**
+  String get widgetEmptyTitle;
+
   /// No description provided for @futurePremium.
   ///
   /// In en, this message translates to:
@@ -6605,13 +6659,13 @@ abstract class AppLocalizations {
   /// No description provided for @themePreviewText.
   ///
   /// In en, this message translates to:
-  /// **'This is sample text'**
+  /// **'Radio waves toward the past'**
   String get themePreviewText;
 
   /// No description provided for @themePreviewLyric.
   ///
   /// In en, this message translates to:
-  /// **'Music is liquid architecture'**
+  /// **'Radio waves toward the past'**
   String get themePreviewLyric;
 }
 

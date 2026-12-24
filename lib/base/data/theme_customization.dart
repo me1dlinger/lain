@@ -26,6 +26,7 @@ const double maxCoverBlend = 0.65;
 const double defaultAppTextScale = 1.0;
 const double minAppTextScale = 0.85;
 const double maxAppTextScale = 1.25;
+const FontWeight defaultMainFontWeight = FontWeight.w400;
 
 final mainLightBackgroundNotifier = ValueNotifier<Color>(
   defaultMainLightBackground,
@@ -51,7 +52,9 @@ final lyricsVividPastelRatioNotifier = ValueNotifier<double>(
 );
 final mainVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
 final lyricsVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
-final appTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
+final mainTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
+final lyricsTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
+final mainFontWeightNotifier = ValueNotifier<FontWeight>(defaultMainFontWeight);
 
 /// Bumped after any theme customisation edit so the MaterialApp shell rebuilds
 /// its ThemeData with the new surface/text colours and text scale.
@@ -87,11 +90,25 @@ double _blendFromSetting(Object? raw) {
   return defaultCoverBlend;
 }
 
-double _textScaleFromSetting(Object? raw) {
+double? _scaleFromSetting(Object? raw) {
   if (raw is num) {
     return raw.toDouble().clamp(minAppTextScale, maxAppTextScale);
   }
-  return defaultAppTextScale;
+  return null;
+}
+
+FontWeight _fontWeightFromSetting(
+  Object? raw, {
+  FontWeight fallback = defaultMainFontWeight,
+}) {
+  if (raw is int) {
+    for (final weight in FontWeight.values) {
+      if (weight.value == raw) {
+        return weight;
+      }
+    }
+  }
+  return fallback;
 }
 
 void loadThemeCustomization(Map<String, dynamic> json) {
@@ -126,7 +143,18 @@ void loadThemeCustomization(Map<String, dynamic> json) {
   lyricsVividCoverBlendNotifier.value = _blendFromSetting(
     json['lyricsVividCoverBlend'],
   );
-  appTextScaleNotifier.value = _textScaleFromSetting(json['appTextScale']);
+  // Older builds stored one global text scale; carry it into both page scopes
+  // when the new per-page keys have not been written yet.
+  final legacyScale = _scaleFromSetting(json['appTextScale']);
+  mainTextScaleNotifier.value =
+      _scaleFromSetting(json['mainTextScale']) ??
+      legacyScale ??
+      defaultAppTextScale;
+  lyricsTextScaleNotifier.value =
+      _scaleFromSetting(json['lyricsTextScale']) ??
+      legacyScale ??
+      defaultAppTextScale;
+  mainFontWeightNotifier.value = _fontWeightFromSetting(json['mainFontWeight']);
 }
 
 Map<String, Object> themeCustomizationSettings() => {
@@ -142,7 +170,9 @@ Map<String, Object> themeCustomizationSettings() => {
   'lyricsVividPastelRatio': lyricsVividPastelRatioNotifier.value,
   'mainVividCoverBlend': mainVividCoverBlendNotifier.value,
   'lyricsVividCoverBlend': lyricsVividCoverBlendNotifier.value,
-  'appTextScale': appTextScaleNotifier.value,
+  'mainTextScale': mainTextScaleNotifier.value,
+  'lyricsTextScale': lyricsTextScaleNotifier.value,
+  'mainFontWeight': mainFontWeightNotifier.value.value,
 };
 
 void resetThemeCustomization() {
@@ -158,7 +188,9 @@ void resetThemeCustomization() {
   lyricsVividPastelRatioNotifier.value = defaultPastelRatio;
   mainVividCoverBlendNotifier.value = defaultCoverBlend;
   lyricsVividCoverBlendNotifier.value = defaultCoverBlend;
-  appTextScaleNotifier.value = defaultAppTextScale;
+  mainTextScaleNotifier.value = defaultAppTextScale;
+  lyricsTextScaleNotifier.value = defaultAppTextScale;
+  mainFontWeightNotifier.value = defaultMainFontWeight;
   themeCustomizationRevisionNotifier.value++;
 }
 

@@ -299,10 +299,10 @@ class _CarPreview extends StatelessWidget {
     final artist = active != null ? getArtist(active) : 'Lain';
     final album = active != null ? getAlbum(active) : 'Lain';
 
-    var original = englishLocale ? '这是一行歌词示例' : 'This is a sample lyric line';
+    var original = englishLocale ? '朝向过往的电波' : 'Radio waves toward the past';
     var translation = englishLocale
-        ? 'This is a sample lyric line'
-        : '这是一行歌词示例';
+        ? 'Radio waves toward the past'
+        : '朝向过往的电波';
     if (active != null) {
       final lines = active.parsedLyrics?.lines;
       if (lines != null && lyricIndex >= 0 && lyricIndex < lines.length) {

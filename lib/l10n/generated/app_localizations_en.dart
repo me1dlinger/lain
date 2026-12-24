@@ -1110,6 +1110,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show Now Playing and your playlists on the Home Screen';
 
   @override
+  String get widgetTheme => 'Widget Theme';
+
+  @override
+  String get widgetPreview => 'Live Preview';
+
+  @override
+  String get widgetElements => 'Elements & Layout';
+
+  @override
+  String get widgetShowCover => 'Show Cover';
+
+  @override
+  String get widgetShowTitle => 'Show Title';
+
+  @override
+  String get widgetShowArtist => 'Show Artist';
+
+  @override
+  String get widgetShowLyric => 'Show Lyrics (4×2)';
+
+  @override
+  String get widgetShowControls => 'Show Controls';
+
+  @override
+  String get widgetEmptyTitle => 'Nothing Playing';
+
+  @override
   String get futurePremium => 'Future Premium Features';
 
   @override
@@ -3456,8 +3483,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themePreviewLyrics => 'Lyrics';
 
   @override
-  String get themePreviewText => 'This is sample text';
+  String get themePreviewText => 'Radio waves toward the past';
 
   @override
-  String get themePreviewLyric => 'Music is liquid architecture';
+  String get themePreviewLyric => 'Radio waves toward the past';
 }

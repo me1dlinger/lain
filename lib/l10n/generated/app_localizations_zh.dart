@@ -1096,6 +1096,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetsDescription => '在主屏幕展示正在播放与你的歌单';
 
   @override
+  String get widgetTheme => '组件主题';
+
+  @override
+  String get widgetPreview => '实时预览';
+
+  @override
+  String get widgetElements => '元素与布局';
+
+  @override
+  String get widgetShowCover => '显示封面';
+
+  @override
+  String get widgetShowTitle => '显示歌曲名称';
+
+  @override
+  String get widgetShowArtist => '显示艺术家';
+
+  @override
+  String get widgetShowLyric => '显示歌词（4×2）';
+
+  @override
+  String get widgetShowControls => '显示播放控制';
+
+  @override
+  String get widgetEmptyTitle => '未在播放';
+
+  @override
   String get futurePremium => '未来高级功能';
 
   @override
@@ -3388,8 +3415,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themePreviewLyrics => '歌词页';
 
   @override
-  String get themePreviewText => '这是一段示例文字';
+  String get themePreviewText => '朝向过往的电波';
 
   @override
-  String get themePreviewLyric => '音乐是流动的建筑';
+  String get themePreviewLyric => '朝向过往的电波';
 }

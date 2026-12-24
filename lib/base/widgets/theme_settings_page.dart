@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -8,8 +9,10 @@ import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
+import 'package:lain/base/widgets/cover_backdrop.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/layer/layers_manager.dart';
+import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
 /// Independent theme configuration page. Every edit applies immediately so the
@@ -51,8 +54,13 @@ class _ThemeSettingsBody extends StatelessWidget {
         lyricsVividPastelRatioNotifier,
         mainVividCoverBlendNotifier,
         lyricsVividCoverBlendNotifier,
-        appTextScaleNotifier,
+        mainTextScaleNotifier,
+        lyricsTextScaleNotifier,
+        mainFontWeightNotifier,
+        lyricsFontWeightNotifier,
+        lyricsFullscreenFontWeightNotifier,
         currentSongNotifier,
+        currentCoverColorNotifier,
         isPremiumNotifier,
       ]),
       builder: (context, _) {
@@ -79,6 +87,8 @@ class _ThemeSettingsBody extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _MainThemeDetail(theme: mainTheme),
+            const SizedBox(height: 12),
+            const _MainTypography(),
             appleSectionTitle(l10n.lyricsPageTheme),
             AppleFormSection(
               children: [
@@ -92,23 +102,8 @@ class _ThemeSettingsBody extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _LyricsThemeDetail(theme: lyricsTheme),
-            appleSectionTitle(l10n.textSize),
-            AppleFormSection(
-              children: [
-                _SliderRow(
-                  label: l10n.textSize,
-                  value: appTextScaleNotifier.value,
-                  min: minAppTextScale,
-                  max: maxAppTextScale,
-                  valueLabel: '${(appTextScaleNotifier.value * 100).round()}%',
-                  onChanged: (value) {
-                    appTextScaleNotifier.value = value;
-                    notifyThemeCustomizationChanged();
-                  },
-                  onChangeEnd: (_) => setting.save(),
-                ),
-              ],
-            ),
+            const SizedBox(height: 12),
+            const _LyricsTypography(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
               child: Center(
@@ -285,6 +280,96 @@ class _LyricsThemeDetail extends StatelessWidget {
   }
 }
 
+const _fontWeights = <FontWeight>[
+  FontWeight.w100,
+  FontWeight.w200,
+  FontWeight.w300,
+  FontWeight.w400,
+  FontWeight.w500,
+  FontWeight.w600,
+  FontWeight.w700,
+  FontWeight.w800,
+  FontWeight.w900,
+];
+
+class _MainTypography extends StatelessWidget {
+  const _MainTypography();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppleFormSection(
+      children: [
+        _SliderRow(
+          label: l10n.textSize,
+          value: mainTextScaleNotifier.value,
+          min: minAppTextScale,
+          max: maxAppTextScale,
+          valueLabel: '${(mainTextScaleNotifier.value * 100).round()}%',
+          onChanged: (value) {
+            mainTextScaleNotifier.value = value;
+            notifyThemeCustomizationChanged();
+          },
+          onChangeEnd: (_) => setting.save(),
+        ),
+        _fontWeightRow(l10n, mainFontWeightNotifier.value, (weight) {
+          mainFontWeightNotifier.value = weight;
+          notifyThemeCustomizationChanged();
+        }, () => setting.save()),
+      ],
+    );
+  }
+}
+
+class _LyricsTypography extends StatelessWidget {
+  const _LyricsTypography();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final weight = lyricsFontWeightNotifier.value;
+    return AppleFormSection(
+      children: [
+        _SliderRow(
+          label: l10n.textSize,
+          value: lyricsTextScaleNotifier.value,
+          min: minAppTextScale,
+          max: maxAppTextScale,
+          valueLabel: '${(lyricsTextScaleNotifier.value * 100).round()}%',
+          onChanged: (value) {
+            lyricsTextScaleNotifier.value = value;
+            notifyThemeCustomizationChanged();
+          },
+          onChangeEnd: (_) => setting.save(),
+        ),
+        _fontWeightRow(l10n, weight, (next) {
+          lyricsFontWeightNotifier.value = next;
+          lyricsFullscreenFontWeightNotifier.value = next;
+        }, () => setting.save()),
+      ],
+    );
+  }
+}
+
+Widget _fontWeightRow(
+  AppLocalizations l10n,
+  FontWeight weight,
+  ValueChanged<FontWeight> onChanged,
+  VoidCallback? onChangeEnd,
+) {
+  final index = _fontWeights.indexOf(weight);
+  return _SliderRow(
+    label: l10n.fontWeight,
+    value: (index < 0 ? 3 : index).toDouble(),
+    min: 0,
+    max: (_fontWeights.length - 1).toDouble(),
+    divisions: _fontWeights.length - 1,
+    valueLabel: 'w${weight.value}',
+    onChanged: (value) => onChanged(_fontWeights[value.round()]),
+    onChangeEnd: (_) => onChangeEnd?.call(),
+  );
+}
+
 class _ColorRows extends StatelessWidget {
   const _ColorRows({required this.background, required this.text});
 
@@ -387,6 +472,7 @@ class _SliderRow extends StatelessWidget {
     required this.valueLabel,
     required this.onChanged,
     this.onChangeEnd,
+    this.divisions,
   });
 
   final String label;
@@ -396,6 +482,7 @@ class _SliderRow extends StatelessWidget {
   final String valueLabel;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeEnd;
+  final int? divisions;
 
   @override
   Widget build(BuildContext context) {
@@ -415,7 +502,7 @@ class _SliderRow extends StatelessWidget {
             child: Slider(
               min: min,
               max: max,
-              divisions: ((max - min) * 40).round(),
+              divisions: divisions ?? ((max - min) * 40).round(),
               value: value.clamp(min, max),
               onChanged: onChanged,
               onChangeEnd: onChangeEnd,
@@ -423,7 +510,7 @@ class _SliderRow extends StatelessWidget {
             ),
           ),
           SizedBox(
-            width: 40,
+            width: 44,
             child: Text(
               valueLabel,
               textAlign: TextAlign.right,
@@ -440,13 +527,15 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
-Color _vividPreviewBackground(double ratio, double blend) {
-  final tint = vividCoverTint(currentCoverArtColor, ratio: ratio);
-  return Color.lerp(
-    tint,
-    currentCoverArtColor,
-    blend.clamp(minCoverBlend, maxCoverBlend),
-  )!;
+FontWeight _previewShiftWeight(FontWeight base, FontWeight pageWeight) {
+  final delta = ((pageWeight.value - FontWeight.w400.value) / 100).round();
+  final value = (base.value + delta * 100).clamp(100, 900);
+  for (final weight in _fontWeights) {
+    if (weight.value == value) {
+      return weight;
+    }
+  }
+  return base;
 }
 
 class _PreviewArea extends StatelessWidget {
@@ -458,13 +547,15 @@ class _PreviewArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final mainTheme = mainPageThemeNotifier.value;
     final lyricsTheme = lyricsPageThemeNotifier.value;
+    final coverColor = currentCoverColorNotifier.value;
+    final picture = currentSongNotifier.value?.picture;
 
     final mainBackground = switch (mainTheme) {
       ThemeType.light => mainLightBackgroundNotifier.value,
       ThemeType.dark => mainDarkBackgroundNotifier.value,
-      ThemeType.vivid => _vividPreviewBackground(
-        mainVividPastelRatioNotifier.value,
-        mainVividCoverBlendNotifier.value,
+      ThemeType.vivid => vividCoverTint(
+        coverColor,
+        ratio: mainVividPastelRatioNotifier.value,
       ),
       ThemeType.custom => pageBackgroundColor.value,
     };
@@ -477,9 +568,9 @@ class _PreviewArea extends StatelessWidget {
     final lyricsBackground = switch (lyricsTheme) {
       ThemeType.light => lyricsLightBackgroundNotifier.value,
       ThemeType.dark => lyricsDarkBackgroundNotifier.value,
-      ThemeType.vivid => _vividPreviewBackground(
-        lyricsVividPastelRatioNotifier.value,
-        lyricsVividCoverBlendNotifier.value,
+      ThemeType.vivid => vividCoverTint(
+        coverColor,
+        ratio: lyricsVividPastelRatioNotifier.value,
       ),
       ThemeType.custom => lyricsPageBackgroundColor.value,
     };
@@ -507,6 +598,14 @@ class _PreviewArea extends StatelessWidget {
                 foreground: mainForeground,
                 l10n: l10n,
                 lyrics: false,
+                picture: mainTheme == ThemeType.vivid ? picture : null,
+                overlayAlpha: mainTheme == ThemeType.vivid
+                    ? vividCoverOverlayAlpha(mainVividCoverBlendNotifier.value)
+                    : null,
+                sampleWeight: _previewShiftWeight(
+                  FontWeight.w600,
+                  mainFontWeightNotifier.value,
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -517,6 +616,13 @@ class _PreviewArea extends StatelessWidget {
                 foreground: lyricsForeground,
                 l10n: l10n,
                 lyrics: true,
+                picture: lyricsTheme == ThemeType.vivid ? picture : null,
+                overlayAlpha: lyricsTheme == ThemeType.vivid
+                    ? vividCoverOverlayAlpha(
+                        lyricsVividCoverBlendNotifier.value,
+                      )
+                    : null,
+                sampleWeight: lyricsFontWeightNotifier.value,
               ),
             ),
           ],
@@ -533,6 +639,9 @@ class _PreviewTile extends StatelessWidget {
     required this.foreground,
     required this.l10n,
     required this.lyrics,
+    required this.sampleWeight,
+    this.picture,
+    this.overlayAlpha,
   });
 
   final String label;
@@ -540,10 +649,42 @@ class _PreviewTile extends StatelessWidget {
   final Color foreground;
   final AppLocalizations l10n;
   final bool lyrics;
+  final FontWeight sampleWeight;
+  final MyPicture? picture;
+  final int? overlayAlpha;
 
   @override
   Widget build(BuildContext context) {
     final hint = colorManager.getSpecificTextColor().withAlpha(160);
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      child: lyrics ? _lyricsPreview() : _mainPreview(),
+    );
+    final surface = Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: background),
+        if (picture != null)
+          Positioned.fill(child: CoverBackdrop(picture: picture)),
+        if (overlayAlpha != null)
+          Positioned.fill(
+            child: ColoredBox(color: background.withAlpha(overlayAlpha!)),
+          ),
+        Positioned.fill(child: content),
+      ],
+    );
+    Widget tile = ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: SizedBox(height: 108, width: double.infinity, child: surface),
+    );
+    if (lyrics) {
+      tile = MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(lyricsTextScaleNotifier.value),
+        ),
+        child: tile,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -551,16 +692,7 @@ class _PreviewTile extends StatelessWidget {
           padding: const EdgeInsets.only(left: 3, bottom: 7),
           child: Text(label, style: TextStyle(fontSize: 12, color: hint)),
         ),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(11),
-          child: Container(
-            height: 108,
-            width: double.infinity,
-            color: background,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            child: lyrics ? _lyricsPreview() : _mainPreview(),
-          ),
-        ),
+        tile,
       ],
     );
   }
@@ -622,7 +754,7 @@ class _PreviewTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: sampleWeight,
                       color: foreground,
                     ),
                   ),
@@ -670,7 +802,7 @@ class _PreviewTile extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w600,
+            fontWeight: sampleWeight,
             color: foreground,
           ),
         ),

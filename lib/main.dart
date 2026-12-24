@@ -32,6 +32,41 @@ import 'package:window_manager/window_manager.dart';
 import 'base/audio_handler.dart';
 import 'package:lain/base/services/download_manager.dart';
 
+TextStyle? _shiftedTextStyle(TextStyle? style, int delta) {
+  if (style == null) {
+    return null;
+  }
+  final current = style.fontWeight?.value ?? FontWeight.w400.value;
+  final value = (current + delta * 100).clamp(100, 900);
+  final weight = FontWeight.values.firstWhere(
+    (candidate) => candidate.value == value,
+  );
+  return style.copyWith(fontWeight: weight);
+}
+
+/// Applies the main-page weight setting to the Material text theme. Custom
+/// widgets that omit a weight inherit these styles; explicit design weights
+/// (titles, labels) still keep their relative emphasis.
+TextTheme _applyFontWeight(TextTheme theme, int delta) {
+  return theme.copyWith(
+    displayLarge: _shiftedTextStyle(theme.displayLarge, delta),
+    displayMedium: _shiftedTextStyle(theme.displayMedium, delta),
+    displaySmall: _shiftedTextStyle(theme.displaySmall, delta),
+    headlineLarge: _shiftedTextStyle(theme.headlineLarge, delta),
+    headlineMedium: _shiftedTextStyle(theme.headlineMedium, delta),
+    headlineSmall: _shiftedTextStyle(theme.headlineSmall, delta),
+    titleLarge: _shiftedTextStyle(theme.titleLarge, delta),
+    titleMedium: _shiftedTextStyle(theme.titleMedium, delta),
+    titleSmall: _shiftedTextStyle(theme.titleSmall, delta),
+    bodyLarge: _shiftedTextStyle(theme.bodyLarge, delta),
+    bodyMedium: _shiftedTextStyle(theme.bodyMedium, delta),
+    bodySmall: _shiftedTextStyle(theme.bodySmall, delta),
+    labelLarge: _shiftedTextStyle(theme.labelLarge, delta),
+    labelMedium: _shiftedTextStyle(theme.labelMedium, delta),
+    labelSmall: _shiftedTextStyle(theme.labelSmall, delta),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -128,7 +163,8 @@ Future<void> main() async {
         mainPageThemeNotifier,
         lightHoverFocusColorNotifier,
         themeCustomizationRevisionNotifier,
-        appTextScaleNotifier,
+        mainTextScaleNotifier,
+        mainFontWeightNotifier,
       ]),
       builder: (context, child) {
         final themeBrightness = mainPageThemeNotifier.value == .dark
@@ -141,6 +177,9 @@ Future<void> main() async {
                 surface: pageBackgroundColor.value,
                 onSurface: textColor.value,
               );
+        final mainWeight = mainFontWeightNotifier.value;
+        final weightDelta = ((mainWeight.value - FontWeight.w400.value) / 100)
+            .round();
         if (!immersiveWideLayoutNotifier.value) {
           WidgetsBinding.instance.addPersistentFrameCallback((_) {
             SystemChrome.setSystemUIOverlayStyle(
@@ -169,21 +208,31 @@ Future<void> main() async {
             hoverColor: lightHoverFocusColorNotifier.value
                 ? Colors.white.withAlpha(20)
                 : Colors.black.withAlpha(15),
-            textTheme: Theme.of(context).textTheme.apply(
-              fontFamily: fontFamilyNotifier.value,
-              bodyColor: textColor.value,
-              displayColor: textColor.value,
+            textTheme: _applyFontWeight(
+              Theme.of(context).textTheme.apply(
+                fontFamily: fontFamilyNotifier.value,
+                bodyColor: textColor.value,
+                displayColor: textColor.value,
+              ),
+              weightDelta,
             ),
             appBarTheme: AppBarTheme(
               titleTextStyle: TextStyle(
                 color: textColor.value,
                 fontSize: 24,
                 fontFamily: fontFamilyNotifier.value,
+                fontWeight: mainWeight,
               ),
-              iconTheme: IconThemeData(color: iconColor.value),
+              iconTheme: IconThemeData(
+                color: iconColor.value,
+                weight: mainWeight.value.toDouble(),
+              ),
             ),
 
-            iconTheme: IconThemeData(color: iconColor.value),
+            iconTheme: IconThemeData(
+              color: iconColor.value,
+              weight: mainWeight.value.toDouble(),
+            ),
             listTileTheme: ListTileThemeData(
               iconColor: iconColor.value,
               textColor: textColor.value,
@@ -235,11 +284,9 @@ Future<void> main() async {
             final media = MediaQuery.of(context);
             return MediaQuery(
               data: media.copyWith(
-                textScaler: TextScaler.linear(appTextScaleNotifier.value),
+                textScaler: TextScaler.linear(mainTextScaleNotifier.value),
               ),
-              child: PlayerInsetScope(
-                child: child ?? const SizedBox.shrink(),
-              ),
+              child: PlayerInsetScope(child: child ?? const SizedBox.shrink()),
             );
           },
           home: child,

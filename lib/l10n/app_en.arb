@@ -431,6 +431,15 @@
   "equalizerDescription": "Adjust audio levels across different frequencies",
   "widgets": "Home Screen Widgets",
   "widgetsDescription": "Show Now Playing and your playlists on the Home Screen",
+  "widgetTheme": "Widget Theme",
+  "widgetPreview": "Live Preview",
+  "widgetElements": "Elements & Layout",
+  "widgetShowCover": "Show Cover",
+  "widgetShowTitle": "Show Title",
+  "widgetShowArtist": "Show Artist",
+  "widgetShowLyric": "Show Lyrics (4×2)",
+  "widgetShowControls": "Show Controls",
+  "widgetEmptyTitle": "Nothing Playing",
   "futurePremium": "Future Premium Features",
   "futurePremiumDescription": "All future premium features will be unlocked automatically",
   "premiumRequiredMessage": "This feature requires Premium Features to be unlocked before it can be used",
@@ -1538,6 +1547,6 @@
   "customColorHint": "Enter a hex color, e.g. #RRGGBB",
   "themePreviewMain": "Main",
   "themePreviewLyrics": "Lyrics",
-  "themePreviewText": "This is sample text",
-  "themePreviewLyric": "Music is liquid architecture"
+  "themePreviewText": "Radio waves toward the past",
+  "themePreviewLyric": "Radio waves toward the past"
 }

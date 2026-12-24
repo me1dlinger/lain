@@ -368,6 +368,15 @@
   "equalizerDescription": "可调节不同频段的音量",
   "widgets": "桌面小组件",
   "widgetsDescription": "在主屏幕展示正在播放与你的歌单",
+  "widgetTheme": "组件主题",
+  "widgetPreview": "实时预览",
+  "widgetElements": "元素与布局",
+  "widgetShowCover": "显示封面",
+  "widgetShowTitle": "显示歌曲名称",
+  "widgetShowArtist": "显示艺术家",
+  "widgetShowLyric": "显示歌词（4×2）",
+  "widgetShowControls": "显示播放控制",
+  "widgetEmptyTitle": "未在播放",
   "futurePremium": "未来高级功能",
   "futurePremiumDescription": "后续新增的高级功能自动解锁",
   "premiumRequiredMessage": "当前功能需要解锁高级功能后才能使用",
@@ -1358,6 +1367,6 @@
   "customColorHint": "输入十六进制颜色，如 #RRGGBB",
   "themePreviewMain": "主界面",
   "themePreviewLyrics": "歌词页",
-  "themePreviewText": "这是一段示例文字",
-  "themePreviewLyric": "音乐是流动的建筑"
+  "themePreviewText": "朝向过往的电波",
+  "themePreviewLyric": "朝向过往的电波"
 }

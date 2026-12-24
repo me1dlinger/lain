@@ -1498,7 +1498,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _playQueueTmp = [];
     currentIndex = -1;
     currentSongNotifier.value = null;
-    currentCoverArtColor = Colors.grey;
+    setCurrentCoverArtColor(Colors.grey);
     playerBackdropTint.value = null;
     _queueWindowSignature = null;
     _serviceQueueIndex = null;
@@ -1569,7 +1569,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _playQueueTmp = [];
     currentIndex = -1;
     currentSongNotifier.value = null;
-    currentCoverArtColor = Colors.grey;
+    setCurrentCoverArtColor(Colors.grey);
     playerBackdropTint.value = null;
     _queueWindowSignature = null;
     _serviceQueueIndex = null;
@@ -1599,7 +1599,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _playQueueTmp = [];
     currentIndex = -1;
     currentSongNotifier.value = null;
-    currentCoverArtColor = Colors.grey;
+    setCurrentCoverArtColor(Colors.grey);
     playerBackdropTint.value = null;
     if (!_journalSuppressed) {
       _recordJournalTrack('stopped');
@@ -1666,7 +1666,7 @@ class MyAudioHandler extends BaseAudioHandler {
       // The song moved on while the colour was being computed.
       return;
     }
-    currentCoverArtColor = color;
+    setCurrentCoverArtColor(color);
     final tint = lyricsVividCoverTint(color);
     playerBackdropTint.value = tint;
     // The player's fluid backdrop is painted from the cover's own hues, not
@@ -1693,6 +1693,9 @@ class MyAudioHandler extends BaseAudioHandler {
 
     if (viewModeNotifier.value == .mini) {
       colorManager.updateMiniViewColors();
+    }
+    if (isMobile) {
+      unawaited(HomeWidgetService.updateNowPlayingWidget());
     }
   }
 
