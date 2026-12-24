@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/services/cover_palette.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
@@ -106,4 +107,36 @@ void main() {
     );
     expect(find.byType(MeshGradientBackground), findsNothing);
   });
+
+  testWidgets(
+    'the mesh brightens for pastel/light pages and darkens for dark',
+    (tester) async {
+      addTearDown(() => lyricsPageThemeNotifier.value = ThemeType.vivid);
+      lyricsPageThemeNotifier.value = ThemeType.light;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayerBackgroundSurface(
+              color: Colors.white,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      var mesh = tester.widget<MeshGradientBackground>(
+        find.byType(MeshGradientBackground),
+      );
+      expect(mesh.bright, isTrue);
+
+      lyricsPageThemeNotifier.value = ThemeType.dark;
+      await tester.pump();
+      mesh = tester.widget<MeshGradientBackground>(
+        find.byType(MeshGradientBackground),
+      );
+      expect(mesh.bright, isFalse);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 }
