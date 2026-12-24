@@ -63,7 +63,7 @@ Supported sources:
 
 ### Interface and motion
 
-- Light, dark and vivid themes; in vivid mode sheets, drawers and backgrounds follow the cover colors of the current page or song.
+- Light, dark and pastel themes; the main page and lyrics page each have their own background/text colors, pastel ratio and cover blend, with an app-wide text scale; in pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
 - The player background can switch to a fluid gradient drawn from three to four dominant cover colors.
 - Cover motion includes playback breathing, lyric page parallax, cross-fade on track change and a shared transition from list to detail.
 - The player cover can switch to a vinyl style, with the record spinning during playback and stopping on pause.
