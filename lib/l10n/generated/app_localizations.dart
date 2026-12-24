@@ -2243,7 +2243,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetElements.
   ///
   /// In en, this message translates to:
-  /// **'Visible Elements'**
+  /// **'Lyrics Display'**
   String get widgetElements;
 
   /// No description provided for @widgetLayout.

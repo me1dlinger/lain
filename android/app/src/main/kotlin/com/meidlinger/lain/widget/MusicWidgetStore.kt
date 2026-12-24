@@ -22,11 +22,9 @@ data class MusicWidgetAppearance(
     val buttonFill: Int,
     val buttonGlyph: Int,
     val coverPlaceholder: Int,
-    val showCover: Boolean,
-    val showTitle: Boolean,
-    val showArtist: Boolean,
+    val vividTint: Int,
+    val coverBlendPercent: Int,
     val showLyric: Boolean,
-    val showControls: Boolean,
     val layout: String,
 )
 
@@ -72,11 +70,9 @@ object MusicWidgetStore {
             buttonFill = data.getInt("${prefix}ButtonFill", DEFAULT_BUTTON_FILL),
             buttonGlyph = data.getInt("${prefix}ButtonGlyph", DEFAULT_BUTTON_GLYPH),
             coverPlaceholder = data.getInt("${prefix}CoverPlaceholder", DEFAULT_COVER_PLACEHOLDER),
-            showCover = data.getBoolean("${prefix}ShowCover", true),
-            showTitle = data.getBoolean("${prefix}ShowTitle", true),
-            showArtist = data.getBoolean("${prefix}ShowArtist", true),
+            vividTint = data.getInt("${prefix}VividTint", DEFAULT_BG_START),
+            coverBlendPercent = data.getInt("${prefix}CoverBlendPercent", 35),
             showLyric = data.getBoolean("${prefix}ShowLyric", true),
-            showControls = data.getBoolean("${prefix}ShowControls", true),
             layout = data.getString("${prefix}Layout", "coverStart") ?: "coverStart",
         )
     }

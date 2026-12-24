@@ -11,6 +11,7 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
@@ -75,7 +76,11 @@ object MusicWidgetRenderer {
         // transparent corners, so it can follow the widget theme and cover.
         views.setImageViewBitmap(
             R.id.widget_bg,
-            backgroundBitmap(appearance, wide = withLyrics),
+            backgroundBitmap(
+                appearance,
+                wide = withLyrics,
+                coverPath = state.coverPath,
+            ),
         )
 
         val title = if (state.hasSong) {
@@ -99,30 +104,12 @@ object MusicWidgetRenderer {
         )
         views.setTextColor(R.id.widget_lyric, appearance.textSecondary)
 
-        views.setViewVisibility(
-            R.id.widget_cover,
-            if (appearance.showCover) View.VISIBLE else View.GONE,
-        )
-        if (appearance.showCover) {
-            val cover = coverBitmap(context, state.coverPath)
-                ?: placeholderCover(appearance.coverPlaceholder)
-            views.setImageViewBitmap(R.id.widget_cover, cover)
-        }
-        views.setViewVisibility(
-            R.id.widget_title,
-            if (appearance.showTitle) View.VISIBLE else View.GONE,
-        )
-        views.setViewVisibility(
-            R.id.widget_artist,
-            if (appearance.showArtist) View.VISIBLE else View.GONE,
-        )
+        val cover = coverBitmap(context, state.coverPath)
+            ?: placeholderCover(appearance.coverPlaceholder)
+        views.setImageViewBitmap(R.id.widget_cover, cover)
         views.setViewVisibility(
             R.id.widget_lyric,
             if (appearance.showLyric) View.VISIBLE else View.GONE,
-        )
-        views.setViewVisibility(
-            R.id.widget_controls,
-            if (appearance.showControls) View.VISIBLE else View.GONE,
         )
 
         val dark = appearance.theme == "dark"
@@ -203,8 +190,21 @@ object MusicWidgetRenderer {
         )
     }
 
-    private fun backgroundBitmap(appearance: MusicWidgetAppearance, wide: Boolean): Bitmap {
-        val key = "${appearance.theme}|${appearance.backgroundStart}|${appearance.backgroundEnd}|$wide"
+    private fun backgroundBitmap(
+        appearance: MusicWidgetAppearance,
+        wide: Boolean,
+        coverPath: String?,
+    ): Bitmap {
+        val coverFile = coverPath?.let { File(it) }?.takeIf { it.isFile }
+        val useCover = appearance.theme == "vivid" && coverFile != null
+        val coverIdentity = if (useCover) {
+            "$coverPath|${coverFile!!.length()}|${coverFile.lastModified()}"
+        } else {
+            "flat"
+        }
+        val key = "${appearance.theme}|${appearance.backgroundStart}|" +
+            "${appearance.backgroundEnd}|${appearance.vividTint}|" +
+            "${appearance.coverBlendPercent}|$wide|$coverIdentity"
         backgroundCache.get(key)?.let { return it }
 
         val width = if (wide) 560 else 280
@@ -212,19 +212,117 @@ object MusicWidgetRenderer {
         val radius = 50f
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader = LinearGradient(
-            0f,
-            0f,
-            width.toFloat(),
-            height.toFloat(),
-            appearance.backgroundStart,
-            appearance.backgroundEnd,
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint)
+
+        val blurred = if (useCover) blurredSquare(coverFile!!) else null
+        if (blurred != null) {
+            val clip = Path().apply {
+                addRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, Path.Direction.CW)
+            }
+            canvas.save()
+            canvas.clipPath(clip)
+            // The blurred cover is stretched over the panel, then the same
+            // pastel tint used by the app is laid over it; the widget's cover
+            // blend decides how much of the artwork shows through.
+            canvas.drawBitmap(
+                blurred,
+                null,
+                RectF(0f, 0f, width.toFloat(), height.toFloat()),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+            )
+            val blend = appearance.coverBlendPercent.coerceIn(0, 65)
+            val overlayAlpha = (255 * (100 - blend) / 100).coerceIn(0, 255)
+            val overlay = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = (appearance.vividTint and 0x00FFFFFF) or (overlayAlpha shl 24)
+            }
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), overlay)
+            canvas.restore()
+            blurred.recycle()
+        } else {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader = LinearGradient(
+                0f,
+                0f,
+                width.toFloat(),
+                height.toFloat(),
+                appearance.backgroundStart,
+                appearance.backgroundEnd,
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint)
+        }
+
         backgroundCache.put(key, bitmap)
         return bitmap
+    }
+
+    /** Small, centre-cropped, box-blurred copy of the cover used behind the
+     *  pastel wash of the vivid widget theme. */
+    private fun blurredSquare(file: File): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, 64)
+        }
+        val source = BitmapFactory.decodeFile(file.path, options) ?: return null
+        val size = 48
+        val small = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(small)
+        val side = minOf(source.width, source.height)
+        val srcRect = android.graphics.Rect(
+            (source.width - side) / 2,
+            (source.height - side) / 2,
+            (source.width + side) / 2,
+            (source.height + side) / 2,
+        )
+        canvas.drawBitmap(
+            source,
+            srcRect,
+            android.graphics.Rect(0, 0, size, size),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+        )
+        source.recycle()
+        val pixels = IntArray(size * size)
+        small.getPixels(pixels, 0, size, 0, 0, size, size)
+        val temp = IntArray(size * size)
+        boxBlur(pixels, temp, size, radius = 5, horizontal = true)
+        boxBlur(temp, pixels, size, radius = 5, horizontal = true)
+        boxBlur(pixels, temp, size, radius = 4, horizontal = false)
+        boxBlur(temp, pixels, size, radius = 4, horizontal = false)
+        small.setPixels(pixels, 0, size, 0, 0, size, size)
+        return small
+    }
+
+    private fun boxBlur(
+        source: IntArray,
+        dest: IntArray,
+        size: Int,
+        radius: Int,
+        horizontal: Boolean,
+    ) {
+        val span = radius * 2 + 1
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                var a = 0
+                var r = 0
+                var g = 0
+                var b = 0
+                for (k in -radius..radius) {
+                    val sx = if (horizontal) (x + k).coerceIn(0, size - 1) else x
+                    val sy = if (horizontal) y else (y + k).coerceIn(0, size - 1)
+                    val c = source[sy * size + sx]
+                    a += (c ushr 24) and 0xFF
+                    r += (c ushr 16) and 0xFF
+                    g += (c ushr 8) and 0xFF
+                    b += c and 0xFF
+                }
+                dest[y * size + x] =
+                    ((a / span) shl 24) or
+                        ((r / span) shl 16) or
+                        ((g / span) shl 8) or
+                        (b / span)
+            }
+        }
     }
 
     private fun placeholderCover(color: Int): Bitmap {

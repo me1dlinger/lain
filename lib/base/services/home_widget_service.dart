@@ -56,32 +56,20 @@ class HomeWidgetService {
       _signedColor(colors.coverPlaceholder),
     );
     await HomeWidget.saveWidgetData(
-      '${prefix}ShowCover',
-      config.showCover,
-    );
-    await HomeWidget.saveWidgetData(
-      '${prefix}ShowTitle',
-      config.showTitle,
-    );
-    await HomeWidget.saveWidgetData(
-      '${prefix}ShowArtist',
-      config.showArtist,
+      '${prefix}VividTint',
+      _signedColor(colors.vividTint),
     );
     await HomeWidget.saveWidgetData(
       '${prefix}ShowLyric',
       config.showLyric,
     );
     await HomeWidget.saveWidgetData(
-      '${prefix}ShowControls',
-      config.showControls,
+      '${prefix}PastelRatioPercent',
+      (config.pastelRatio * 100).round(),
     );
     await HomeWidget.saveWidgetData(
-      '${prefix}PastelRatio',
-      config.pastelRatio,
-    );
-    await HomeWidget.saveWidgetData(
-      '${prefix}CoverBlend',
-      config.coverBlend,
+      '${prefix}CoverBlendPercent',
+      (config.coverBlend * 100).round(),
     );
   }
 

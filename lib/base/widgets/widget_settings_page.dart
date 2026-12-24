@@ -14,6 +14,7 @@ import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/cover_backdrop.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
@@ -100,13 +101,10 @@ class _WidgetSettingsBodyState extends State<_WidgetSettingsBody> {
               title: title,
               artist: artist,
               lyric: lyric,
-              showCover: config.showCover,
-              showTitle: config.showTitle,
-              showArtist: config.showArtist,
               showLyric: config.showLyric,
-              showControls: config.showControls,
               coverOnEnd: config.layout == HomeWidgetLayout.coverEnd,
               isPlaying: isPlayingNotifier.value,
+              vivid: theme == HomeWidgetTheme.vivid,
             ),
             appleSectionTitle(l10n.widgetTheme),
             Padding(
@@ -182,40 +180,11 @@ class _WidgetSettingsBodyState extends State<_WidgetSettingsBody> {
             appleSectionTitle(l10n.widgetElements),
             AppleFormSection(
               children: [
-                _ToggleRow(
-                  icon: Icons.image_outlined,
-                  label: l10n.widgetShowCover,
-                  value: config.showCover,
-                  onChanged: (value) =>
-                      _update(config.copyWith(showCover: value)),
-                ),
-                _ToggleRow(
-                  icon: Icons.music_note_rounded,
-                  label: l10n.widgetShowTitle,
-                  value: config.showTitle,
-                  onChanged: (value) =>
-                      _update(config.copyWith(showTitle: value)),
-                ),
-                _ToggleRow(
-                  icon: Icons.person_outline_rounded,
-                  label: l10n.widgetShowArtist,
-                  value: config.showArtist,
-                  onChanged: (value) =>
-                      _update(config.copyWith(showArtist: value)),
-                ),
-                _ToggleRow(
-                  icon: Icons.lyrics_outlined,
+                _LyricToggleRow(
                   label: l10n.widgetShowLyric,
                   value: config.showLyric,
                   onChanged: (value) =>
                       _update(config.copyWith(showLyric: value)),
-                ),
-                _ToggleRow(
-                  icon: Icons.play_circle_outline_rounded,
-                  label: l10n.widgetShowControls,
-                  value: config.showControls,
-                  onChanged: (value) =>
-                      _update(config.copyWith(showControls: value)),
                 ),
               ],
             ),
@@ -256,13 +225,10 @@ class _PreviewPanel extends StatelessWidget {
     required this.title,
     required this.artist,
     required this.lyric,
-    required this.showCover,
-    required this.showTitle,
-    required this.showArtist,
     required this.showLyric,
-    required this.showControls,
     required this.coverOnEnd,
     required this.isPlaying,
+    required this.vivid,
   });
 
   final _WidgetPreviewSize previewSize;
@@ -272,13 +238,10 @@ class _PreviewPanel extends StatelessWidget {
   final String title;
   final String artist;
   final String lyric;
-  final bool showCover;
-  final bool showTitle;
-  final bool showArtist;
   final bool showLyric;
-  final bool showControls;
   final bool coverOnEnd;
   final bool isPlaying;
+  final bool vivid;
 
   @override
   Widget build(BuildContext context) {
@@ -322,13 +285,10 @@ class _PreviewPanel extends StatelessWidget {
                           title: title,
                           artist: artist,
                           lyric: lyric,
-                          showCover: showCover,
-                          showTitle: showTitle,
-                          showArtist: showArtist,
                           showLyric: showLyric,
-                          showControls: showControls,
                           coverOnEnd: coverOnEnd,
                           isPlaying: isPlaying,
+                          vivid: vivid,
                         ),
                       ),
                     ),
@@ -433,7 +393,7 @@ class _ThemeCard extends StatelessWidget {
           AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            height: 76,
+            height: 56,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -584,15 +544,13 @@ class _WidgetSlider extends StatelessWidget {
   }
 }
 
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
-    required this.icon,
+class _LyricToggleRow extends StatelessWidget {
+  const _LyricToggleRow({
     required this.label,
     required this.value,
     required this.onChanged,
   });
 
-  final IconData icon;
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -601,18 +559,31 @@ class _ToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = colorManager.getSpecificTextColor();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 7, 12, 7),
+      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: textColor.withAlpha(170)),
-          const SizedBox(width: 10),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: textColor.withAlpha(22),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.lyrics_outlined,
+              size: 19,
+              color: textColor.withAlpha(190),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 15, color: textColor),
+              style: TextStyle(fontSize: 16, color: textColor),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           ListenableBuilder(
             listenable: switchColor.valueNotifier,
             builder: (context, _) {
@@ -647,13 +618,10 @@ class _WidgetPreviewCard extends StatelessWidget {
     required this.title,
     required this.artist,
     required this.lyric,
-    required this.showCover,
-    required this.showTitle,
-    required this.showArtist,
     required this.showLyric,
-    required this.showControls,
     required this.coverOnEnd,
     required this.isPlaying,
+    required this.vivid,
   });
 
   final bool compact;
@@ -662,23 +630,20 @@ class _WidgetPreviewCard extends StatelessWidget {
   final String title;
   final String artist;
   final String lyric;
-  final bool showCover;
-  final bool showTitle;
-  final bool showArtist;
   final bool showLyric;
-  final bool showControls;
   final bool coverOnEnd;
   final bool isPlaying;
+  final bool vivid;
 
   @override
   Widget build(BuildContext context) {
+    final content = Padding(
+      padding: EdgeInsets.all(compact ? 6 : 10),
+      child: compact ? _compactContent() : _wideContent(),
+    );
+    final overlayAlpha = (255 * (1 - colors.coverBlend)).round().clamp(0, 255);
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.backgroundStart, colors.backgroundEnd],
-        ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -688,8 +653,32 @@ class _WidgetPreviewCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: EdgeInsets.all(compact ? 6 : 10),
-      child: compact ? _compactContent() : _wideContent(),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [colors.backgroundStart, colors.backgroundEnd],
+                ),
+              ),
+            ),
+            if (vivid && picture != null)
+              Positioned.fill(child: CoverBackdrop(picture: picture)),
+            if (vivid)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: colors.vividTint.withAlpha(overlayAlpha),
+                ),
+              ),
+            Positioned.fill(child: content),
+          ],
+        ),
+      ),
     );
   }
 
@@ -713,39 +702,35 @@ class _WidgetPreviewCard extends StatelessWidget {
   }
 
   Widget _compactContent() {
-    final hasText = showTitle || showArtist || showLyric;
-    final hasInfo = showCover || hasText;
     final textColumn = Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showTitle)
-            Text(
-              title,
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+              height: 1.12,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 1.5),
+            child: Text(
+              artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
-                height: 1.12,
+                fontSize: 9.5,
+                color: colors.textSecondary,
+                height: 1.1,
               ),
             ),
-          if (showArtist)
-            Padding(
-              padding: const EdgeInsets.only(top: 1.5),
-              child: Text(
-                artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  color: colors.textSecondary,
-                  height: 1.1,
-                ),
-              ),
-            ),
+          ),
           if (showLyric)
             Padding(
               padding: const EdgeInsets.only(top: 1),
@@ -764,63 +749,53 @@ class _WidgetPreviewCard extends StatelessWidget {
       ),
     );
     final infoChildren = <Widget>[
-      if (!coverOnEnd && showCover) ...[
-        _cover(48),
-        if (hasText) const SizedBox(width: 8),
-      ],
-      if (hasText) textColumn,
-      if (coverOnEnd && showCover) ...[
-        if (hasText) const SizedBox(width: 8),
-        _cover(48),
-      ],
+      if (!coverOnEnd) ...[_cover(46), const SizedBox(width: 8)],
+      textColumn,
+      if (coverOnEnd) ...[const SizedBox(width: 8), _cover(46)],
     ];
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (hasInfo) Row(children: infoChildren),
-        if (showControls)
-          Padding(
-            padding: EdgeInsets.only(top: hasInfo ? 3 : 0),
-            child: _controls(compact: true),
-          ),
+        Row(children: infoChildren),
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: _controls(compact: true),
+        ),
       ],
     );
   }
 
   Widget _wideContent() {
-    final hasText = showTitle || showArtist || showLyric || showControls;
     final textColumn = Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showTitle)
-            Text(
-              title,
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+              height: 1.15,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+                fontSize: 12,
                 color: colors.textPrimary,
                 height: 1.15,
               ),
             ),
-          if (showArtist)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(
-                artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.textPrimary,
-                  height: 1.15,
-                ),
-              ),
-            ),
+          ),
           if (showLyric)
             Padding(
               padding: const EdgeInsets.only(top: 1),
@@ -835,37 +810,30 @@ class _WidgetPreviewCard extends StatelessWidget {
                 ),
               ),
             ),
-          if (showControls)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: _controls(compact: false),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _controls(compact: false),
+          ),
         ],
       ),
     );
     return Row(
       children: [
-        if (!coverOnEnd && showCover) ...[
-          _cover(76),
-          if (hasText) const SizedBox(width: 12),
-        ],
-        if (hasText) textColumn,
-        if (coverOnEnd && showCover) ...[
-          if (hasText) const SizedBox(width: 12),
-          _cover(76),
-        ],
+        if (!coverOnEnd) ...[_cover(76), const SizedBox(width: 12)],
+        textColumn,
+        if (coverOnEnd) ...[const SizedBox(width: 12), _cover(76)],
       ],
     );
   }
 
   Widget _controls({required bool compact}) {
-    final toggleSide = compact ? 36.0 : 38.0;
+    final toggleSide = compact ? 34.0 : 38.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
           Icons.skip_previous_rounded,
-          size: compact ? 21 : 21,
+          size: compact ? 20 : 21,
           color: colors.textPrimary,
         ),
         const SizedBox(width: 6),
@@ -879,14 +847,14 @@ class _WidgetPreviewCard extends StatelessWidget {
           alignment: Alignment.center,
           child: Icon(
             isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            size: compact ? 23 : 23,
+            size: compact ? 22 : 23,
             color: colors.buttonGlyph,
           ),
         ),
         const SizedBox(width: 6),
         Icon(
           Icons.skip_next_rounded,
-          size: compact ? 21 : 21,
+          size: compact ? 20 : 21,
           color: colors.textPrimary,
         ),
       ],

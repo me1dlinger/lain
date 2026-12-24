@@ -15,22 +15,14 @@ enum HomeWidgetLayout { coverStart, coverEnd }
 class HomeWidgetConfig {
   final HomeWidgetTheme theme;
   final HomeWidgetLayout layout;
-  final bool showCover;
-  final bool showTitle;
-  final bool showArtist;
   final bool showLyric;
-  final bool showControls;
   final double pastelRatio;
   final double coverBlend;
 
   const HomeWidgetConfig({
     this.theme = HomeWidgetTheme.light,
     this.layout = HomeWidgetLayout.coverStart,
-    this.showCover = true,
-    this.showTitle = true,
-    this.showArtist = true,
     this.showLyric = true,
-    this.showControls = true,
     this.pastelRatio = defaultPastelRatio,
     this.coverBlend = defaultCoverBlend,
   });
@@ -38,22 +30,14 @@ class HomeWidgetConfig {
   HomeWidgetConfig copyWith({
     HomeWidgetTheme? theme,
     HomeWidgetLayout? layout,
-    bool? showCover,
-    bool? showTitle,
-    bool? showArtist,
     bool? showLyric,
-    bool? showControls,
     double? pastelRatio,
     double? coverBlend,
   }) {
     return HomeWidgetConfig(
       theme: theme ?? this.theme,
       layout: layout ?? this.layout,
-      showCover: showCover ?? this.showCover,
-      showTitle: showTitle ?? this.showTitle,
-      showArtist: showArtist ?? this.showArtist,
       showLyric: showLyric ?? this.showLyric,
-      showControls: showControls ?? this.showControls,
       pastelRatio: pastelRatio ?? this.pastelRatio,
       coverBlend: coverBlend ?? this.coverBlend,
     );
@@ -64,26 +48,13 @@ class HomeWidgetConfig {
       other is HomeWidgetConfig &&
       other.theme == theme &&
       other.layout == layout &&
-      other.showCover == showCover &&
-      other.showTitle == showTitle &&
-      other.showArtist == showArtist &&
       other.showLyric == showLyric &&
-      other.showControls == showControls &&
       other.pastelRatio == pastelRatio &&
       other.coverBlend == coverBlend;
 
   @override
-  int get hashCode => Object.hash(
-    theme,
-    layout,
-    showCover,
-    showTitle,
-    showArtist,
-    showLyric,
-    showControls,
-    pastelRatio,
-    coverBlend,
-  );
+  int get hashCode =>
+      Object.hash(theme, layout, showLyric, pastelRatio, coverBlend);
 }
 
 final homeWidgetCompactConfigNotifier = ValueNotifier<HomeWidgetConfig>(
@@ -104,6 +75,8 @@ class HomeWidgetColors {
     required this.buttonFill,
     required this.buttonGlyph,
     required this.coverPlaceholder,
+    required this.vividTint,
+    required this.coverBlend,
   });
 
   final Color backgroundStart;
@@ -113,6 +86,8 @@ class HomeWidgetColors {
   final Color buttonFill;
   final Color buttonGlyph;
   final Color coverPlaceholder;
+  final Color vividTint;
+  final double coverBlend;
 }
 
 HomeWidgetColors homeWidgetColorsFor(HomeWidgetConfig config, Color cover) {
@@ -126,6 +101,8 @@ HomeWidgetColors homeWidgetColorsFor(HomeWidgetConfig config, Color cover) {
         buttonFill: Color(0xFF1C1B1F),
         buttonGlyph: Color(0xFFFFFFFF),
         coverPlaceholder: Color(0xFFF2F2F7),
+        vividTint: Color(0xFFFFFFFF),
+        coverBlend: 0,
       );
     case HomeWidgetTheme.dark:
       return const HomeWidgetColors(
@@ -136,6 +113,8 @@ HomeWidgetColors homeWidgetColorsFor(HomeWidgetConfig config, Color cover) {
         buttonFill: Color(0xFFE0DFE2),
         buttonGlyph: Color(0xFF1C1B1F),
         coverPlaceholder: Color(0xFF3A393D),
+        vividTint: Color(0xFF343338),
+        coverBlend: 0,
       );
     case HomeWidgetTheme.vivid:
       final tint = vividCoverTint(cover, ratio: config.pastelRatio);
@@ -153,6 +132,8 @@ HomeWidgetColors homeWidgetColorsFor(HomeWidgetConfig config, Color cover) {
         buttonFill: const Color(0xFF1C1B1F),
         buttonGlyph: Colors.white,
         coverPlaceholder: Color.lerp(tint, Colors.white, 0.55)!,
+        vividTint: tint,
+        coverBlend: mix,
       );
   }
 }
@@ -205,25 +186,9 @@ HomeWidgetConfig _configFromJson(
     layout: json.containsKey('homeWidget${prefix}Layout')
         ? _layoutFromName(json['homeWidget${prefix}Layout'])
         : legacy.layout,
-    showCover: _boolFromSetting(
-      json['homeWidget${prefix}ShowCover'],
-      fallback: legacy.showCover,
-    ),
-    showTitle: _boolFromSetting(
-      json['homeWidget${prefix}ShowTitle'],
-      fallback: legacy.showTitle,
-    ),
-    showArtist: _boolFromSetting(
-      json['homeWidget${prefix}ShowArtist'],
-      fallback: legacy.showArtist,
-    ),
     showLyric: _boolFromSetting(
       json['homeWidget${prefix}ShowLyric'],
       fallback: legacy.showLyric,
-    ),
-    showControls: _boolFromSetting(
-      json['homeWidget${prefix}ShowControls'],
-      fallback: legacy.showControls,
     ),
     pastelRatio: _pastelRatioFromSetting(
       json['homeWidget${prefix}PastelRatio'],
@@ -242,14 +207,7 @@ void loadHomeWidgetSettings(Map<String, dynamic> json) {
   final legacy = HomeWidgetConfig(
     theme: _widgetThemeFromName(json['homeWidgetTheme']),
     layout: _layoutFromName(json['homeWidgetLayout']),
-    showCover: _boolFromSetting(json['homeWidgetShowCover'], fallback: true),
-    showTitle: _boolFromSetting(json['homeWidgetShowTitle'], fallback: true),
-    showArtist: _boolFromSetting(json['homeWidgetShowArtist'], fallback: true),
     showLyric: _boolFromSetting(json['homeWidgetShowLyric'], fallback: true),
-    showControls: _boolFromSetting(
-      json['homeWidgetShowControls'],
-      fallback: true,
-    ),
     pastelRatio: _pastelRatioFromSetting(json['homeWidgetPastelRatio']),
     coverBlend: _coverBlendFromSetting(json['homeWidgetCoverBlend']),
   );
@@ -268,11 +226,7 @@ void loadHomeWidgetSettings(Map<String, dynamic> json) {
 Map<String, Object> _configSettings(String prefix, HomeWidgetConfig config) => {
   'homeWidget${prefix}Theme': config.theme.name,
   'homeWidget${prefix}Layout': config.layout.name,
-  'homeWidget${prefix}ShowCover': config.showCover,
-  'homeWidget${prefix}ShowTitle': config.showTitle,
-  'homeWidget${prefix}ShowArtist': config.showArtist,
   'homeWidget${prefix}ShowLyric': config.showLyric,
-  'homeWidget${prefix}ShowControls': config.showControls,
   'homeWidget${prefix}PastelRatio': config.pastelRatio,
   'homeWidget${prefix}CoverBlend': config.coverBlend,
 };

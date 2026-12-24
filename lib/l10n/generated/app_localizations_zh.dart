@@ -1102,7 +1102,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetPreview => '实时预览';
 
   @override
-  String get widgetElements => '显示元素';
+  String get widgetElements => '歌词显示';
 
   @override
   String get widgetLayout => '封面位置';

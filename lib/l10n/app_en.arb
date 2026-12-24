@@ -433,7 +433,7 @@
   "widgetsDescription": "Show Now Playing and your playlists on the Home Screen",
   "widgetTheme": "Widget Theme",
   "widgetPreview": "Live Preview",
-  "widgetElements": "Visible Elements",
+  "widgetElements": "Lyrics Display",
   "widgetLayout": "Cover Position",
   "widgetLayoutStart": "Left",
   "widgetLayoutEnd": "Right",
