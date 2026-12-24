@@ -40,7 +40,7 @@ class _Add2PlaylistPanelState extends State<Add2PlaylistPanel> {
 
     return ListenableBuilder(
       listenable: Listenable.merge([
-        lyricsPageForegroundColor.valueNotifier,
+        textColor.valueNotifier,
         miniViewForegroundColor.valueNotifier,
       ]),
       builder: (context, _) {

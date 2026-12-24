@@ -728,9 +728,10 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                   trackTransitionModeNotifier,
                   trackTransitionSecondsNotifier,
                   playerCoverStyleNotifier,
+                  textColor.valueNotifier,
                 ]),
                 builder: (context, child) {
-                  final textColor = lyricsPageForegroundColor.value;
+                  final textColor = colorManager.getSpecificTextColor();
                   final chevron = Icon(
                     Icons.chevron_right_rounded,
                     size: 20,
@@ -964,7 +965,7 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                         trailing: chevron,
                         onTap: () => showTrackTransitionDialog(
                           sheetContext,
-                          textColor: lyricsPageForegroundColor.value,
+                          textColor: colorManager.getSpecificTextColor(),
                         ),
                       ),
                     ],

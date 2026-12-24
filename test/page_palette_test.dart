@@ -1,42 +1,52 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lain/base/app.dart';
 import 'package:lain/base/services/color_manager.dart';
 
 void main() {
-  testWidgets('the top-most page decides the palette', (tester) async {
+  testWidgets('the top-most page is still tracked for route-scoped colours', (
+    tester,
+  ) async {
     expect(currentPagePalette, PagePalette.main);
 
     final main = enterPagePalette(PagePalette.main);
-    expect(colorManager.getSpecificTextColor(), textColor.value);
+    expect(currentPagePalette, PagePalette.main);
 
-    // A player opened on top of a main-page route gets the lyrics palette.
     final lyrics = enterPagePalette(PagePalette.lyrics);
-    expect(
-      colorManager.getSpecificTextColor(),
-      lyricsPageForegroundColor.value,
-    );
+    expect(currentPagePalette, PagePalette.lyrics);
 
-    // Closing it returns to the page underneath, not to the palette default.
     leavePagePalette(lyrics);
-    expect(colorManager.getSpecificTextColor(), textColor.value);
+    expect(currentPagePalette, PagePalette.main);
 
     leavePagePalette(main);
     expect(currentPagePalette, PagePalette.main);
   });
 
-  testWidgets('a dialog on the player uses the main-page palette', (
+  testWidgets('a player route does not leak its palette into main surfaces', (
     tester,
   ) async {
+    final main = enterPagePalette(PagePalette.main);
     final lyrics = enterPagePalette(PagePalette.lyrics);
 
-    enterMainPagePalette();
+    // Settings pages, menus and sheets that rebuild while the player route is
+    // above them must keep the main-page colours instead of the lyrics
+    // foreground/background, which read as white text or a dark filter. The
+    // player itself paints with the explicit lyricsPage* colours.
     expect(colorManager.getSpecificTextColor(), textColor.value);
-
-    leaveMainPagePalette();
+    expect(colorManager.getSpecificIconColor(), iconColor.value);
+    expect(colorManager.getSpecificHighlightTextColor(), highlightTextColor.value);
     expect(
-      colorManager.getSpecificTextColor(),
-      lyricsPageForegroundColor.value,
+      colorManager.getSpecificBgColor(),
+      isMobile ? pageBackgroundColor.value : panelColor.value,
+    );
+    expect(colorManager.getSpecificBgBaseColor(), backgroundCoverArtColor);
+
+    // The explicit player colours remain available.
+    expect(
+      colorManager.getSpecificLyricsPageCoverArtBaseColor(),
+      currentCoverArtColor,
     );
 
     leavePagePalette(lyrics);
+    leavePagePalette(main);
   });
 }

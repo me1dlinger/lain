@@ -8,7 +8,6 @@ import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
-import 'package:lain/layer/lyrics_page_layer.dart';
 
 ValueNotifier<bool> sleepTimerOnNotifier = ValueNotifier(false);
 ValueNotifier<int> remainTimesNotifier = ValueNotifier(0);
@@ -32,8 +31,7 @@ void displayTimedPauseSetting(BuildContext context) {
         ListenableBuilder(
           listenable: Listenable.merge([
             buttonColor.valueNotifier,
-            lyricsPageForegroundColor.valueNotifier,
-            lyricsPageButtonColor.valueNotifier,
+            textColor.valueNotifier,
           ]),
           builder: (context, _) {
             final specificTextColor = colorManager.getSpecificTextColor();
@@ -48,7 +46,6 @@ void displayTimedPauseSetting(BuildContext context) {
                       trueText: l10n.pauseAfterCurrentTrack,
                       falseText: l10n.pauseAfterCurrentTrack,
                       valueNotifier: pauseAfterCompletedNotifier,
-                      inLyricsPage: displayLyricsPage,
                     ),
                   ],
                 ),

@@ -64,8 +64,7 @@ void leavePlayerPalette() {
 }
 
 void updateHoverFocusColor() {
-  if ((_lyricsPagePalette && lyricsPageThemeNotifier.value == .vivid) ||
-      viewModeNotifier.value == .mini) {
+  if (viewModeNotifier.value == .mini) {
     double r = currentCoverArtColor.r;
     double g = currentCoverArtColor.g;
     double b = currentCoverArtColor.b;
@@ -73,6 +72,9 @@ void updateHoverFocusColor() {
 
     lightHoverFocusColorNotifier.value = luminance < 0.5;
   } else {
+    // Focus/hover tints follow the main-page theme only. The player route and
+    // its sheets use the main-page palette too, so opening the player no
+    // longer flips a global theme value and rebuilds unrelated pages.
     lightHoverFocusColorNotifier.value = mainPageThemeNotifier.value == .dark;
   }
 }
@@ -342,11 +344,6 @@ int _mainPagePaletteDepth = 0;
 
 bool get _mainPagePalette => _mainPagePaletteDepth > 0;
 
-/// Whether the page being built uses the lyrics palette. A dialog's temporary
-/// main-page override wins over the page stack, as it does today.
-bool get _lyricsPagePalette =>
-    !_mainPagePalette && currentPagePalette == PagePalette.lyrics;
-
 void enterMainPagePalette() => _mainPagePaletteDepth++;
 
 void leaveMainPagePalette() {
@@ -469,26 +466,29 @@ class ColorManager {
         : lyricsPageBackgroundColor.value;
   }
 
+  // The generic "specific" colours belong to main-page surfaces (settings,
+  // menus, sheets, dialogs). They follow the main-page palette and the mini
+  // view palette; they must NOT follow the lyrics route scope. The player
+  // paints itself with the explicit lyricsPage* colours instead, and a sheet
+  // opened over it is styled like any other dialog. Earlier these getters
+  // followed currentPagePalette, which is a global route scope stack: while the
+  // player route was mounted, main pages underneath that happened to rebuild
+  // (the player toggles display/background notifiers as it opens) read the
+  // lyrics palette and turned white, and vivid backgrounds turned into a dark
+  // cover tint. Keeping the generic getters on the main palette makes every
+  // current and future settings page stable regardless of what route is above.
   Color getSpecificBgBaseColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return backgroundCoverArtColor;
     }
-    return viewModeNotifier.value == .mini || _lyricsPagePalette
-        ? currentCoverArtColor
-        : backgroundCoverArtColor;
+    return currentCoverArtColor;
   }
 
   Color getSpecificBgColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return isMobile ? pageBackgroundColor.value : panelColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? Colors.transparent
-        : _lyricsPagePalette
-        ? lyricsPageBackgroundColor.value
-        : isMobile
-        ? pageBackgroundColor.value
-        : panelColor.value;
+    return Colors.transparent;
   }
 
   /// Opaque background for a page that is pushed on top of the app (the report,
@@ -508,76 +508,52 @@ class ColorManager {
   }
 
   Color getSpecificTextColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return textColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewForegroundColor.value
-        : _lyricsPagePalette
-        ? lyricsPageForegroundColor.value
-        : textColor.value;
+    return miniViewForegroundColor.value;
   }
 
   Color getSpecificHighlightTextColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return highlightTextColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewHighlightTextColor.value
-        : _lyricsPagePalette
-        ? lyricsPageHighlightTextColor.value
-        : highlightTextColor.value;
+    return miniViewHighlightTextColor.value;
   }
 
   Color getSpecificIconColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return iconColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewForegroundColor.value
-        : _lyricsPagePalette
-        ? lyricsPageForegroundColor.value
-        : iconColor.value;
+    return miniViewForegroundColor.value;
   }
 
   Color getSpecificButtonColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return buttonColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewButtonColor.value
-        : _lyricsPagePalette
-        ? lyricsPageButtonColor.value
-        : buttonColor.value;
+    return miniViewButtonColor.value;
   }
 
   Color getSpecificDividerColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return dividerColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewDividerColor.value
-        : _lyricsPagePalette
-        ? lyricsPageDividerColor.value
-        : dividerColor.value;
+    return miniViewDividerColor.value;
   }
 
   Color getSpecificSelectedItemColor() {
-    if (_mainPagePalette) {
+    if (_mainPagePalette || viewModeNotifier.value != .mini) {
       return selectedItemColor.value;
     }
-    return viewModeNotifier.value == .mini
-        ? miniViewSelectedItemColor.value
-        : _lyricsPagePalette
-        ? lyricsPageSelectedItemColor.value
-        : selectedItemColor.value;
+    return miniViewSelectedItemColor.value;
   }
 
   Color getSpecificMenuColor() {
     if (viewModeNotifier.value == .mini) {
       return miniViewMenuColor.value;
     }
-    return _lyricsPagePalette ? lyricsPageMenuColor.value : menuColor.value;
+    return menuColor.value;
   }
 }
 

@@ -34,7 +34,6 @@ import 'package:lain/base/widgets/stats_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/landscape_view/title_bar.dart';
 import 'package:lain/layer/layers_manager.dart';
-import 'package:lain/layer/lyrics_page_layer.dart';
 import 'package:lain/base/widgets/themed_route.dart';
 import 'package:lain/portrait_view/global_search_page.dart';
 import 'package:lain/portrait_view/my_search_field.dart';
@@ -176,7 +175,6 @@ class HomeLayerState extends State<HomeLayer> {
         homeButtonHidden,
         homeShelfOrder,
         homeShelfHidden,
-        displayLyricsPageNotifier,
         layersManager.backgroundChangeNotifier,
         homeSnapshot.changeNotifier,
       ]),
@@ -1136,9 +1134,7 @@ class HomeLayerState extends State<HomeLayer> {
     // so the card watches the palette itself.
     return ListenableBuilder(
       listenable: Listenable.merge([
-        displayLyricsPageNotifier,
         textColor.valueNotifier,
-        lyricsPageForegroundColor.valueNotifier,
         viewModeNotifier,
       ]),
       builder: (context, child) {
