@@ -125,7 +125,7 @@ class LayersManager {
                     valueListenable: layerInfo.changeNotifier,
                     builder: (context, value, child) {
                       return Container(
-                        color: layerInfo.backgroundCoverArtColor.withAlpha(220),
+                        color: layerInfo.backgroundCoverArtColor.withAlpha(mainVividOverlayAlpha()),
                       );
                     },
                   ),
@@ -627,6 +627,15 @@ class LayersManager {
       selectedItemColor.updateColor();
       backgroundChangeNotifier.value++;
     }
+  }
+
+  /// Repaints every already-built vivid backdrop with the current cover-blend
+  /// setting, without waiting for a page switch or a cover change.
+  void refreshVividOverlay() {
+    for (final info in layerInfoMap.values) {
+      info.changeNotifier.value++;
+    }
+    backgroundChangeNotifier.value++;
   }
 
   void clearAll() async {

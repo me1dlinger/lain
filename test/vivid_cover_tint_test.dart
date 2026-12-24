@@ -47,4 +47,11 @@ void main() {
       ),
     );
   });
+
+  test('cover blend maps to progressively clearer blurred artwork', () {
+    expect(vividCoverOverlayAlpha(0), 255);
+    expect(vividCoverOverlayAlpha(0.35), 166);
+    // Values above the safe maximum clamp instead of making text unreadable.
+    expect(vividCoverOverlayAlpha(0.99), 89);
+  });
 }

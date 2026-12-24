@@ -80,6 +80,19 @@ Color lyricsVividCoverTint(Color cover) => vividCoverTint(
   ratio: lyricsVividPastelRatioNotifier.value,
 );
 
+/// The alpha of the pastel wash laid over the blurred cover. Lower alpha lets
+/// the artwork's own colour variation through.
+int vividCoverOverlayAlpha(double blend) {
+  final visible = blend.clamp(minCoverBlend, maxCoverBlend);
+  return ((1 - visible) * 255).round().clamp(0, 255);
+}
+
+int mainVividOverlayAlpha() =>
+    vividCoverOverlayAlpha(mainVividCoverBlendNotifier.value);
+
+int lyricsVividOverlayAlpha() =>
+    vividCoverOverlayAlpha(lyricsVividCoverBlendNotifier.value);
+
 MyPicture? backgroundPicture;
 Color backgroundCoverArtColor = Colors.grey;
 Color currentCoverArtColor = Colors.grey;

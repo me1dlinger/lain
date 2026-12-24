@@ -3358,6 +3358,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeFromPlaylist => '移出歌单';
 
   @override
+  String get coverBlend => '封面透出';
+
+  @override
   String get pastelRatio => '粉彩比例';
 
   @override

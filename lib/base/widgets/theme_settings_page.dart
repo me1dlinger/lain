@@ -49,6 +49,8 @@ class _ThemeSettingsBody extends StatelessWidget {
         lyricsDarkTextNotifier,
         mainVividPastelRatioNotifier,
         lyricsVividPastelRatioNotifier,
+        mainVividCoverBlendNotifier,
+        lyricsVividCoverBlendNotifier,
         appTextScaleNotifier,
         currentSongNotifier,
         isPremiumNotifier,
@@ -151,6 +153,7 @@ class _ThemeSettingsBody extends StatelessWidget {
     resetThemeCustomization();
     applyThemeCustomization();
     layersManager.updateBackground();
+    layersManager.refreshVividOverlay();
     setting.save();
   }
 }
@@ -189,6 +192,22 @@ class _MainThemeDetail extends StatelessWidget {
               },
               onChangeEnd: (_) {
                 layersManager.updateBackground();
+                setting.save();
+              },
+            ),
+            _SliderRow(
+              label: l10n.coverBlend,
+              value: mainVividCoverBlendNotifier.value,
+              min: minCoverBlend,
+              max: maxCoverBlend,
+              valueLabel:
+                  '${(mainVividCoverBlendNotifier.value * 100).round()}%',
+              onChanged: (value) {
+                mainVividCoverBlendNotifier.value = value;
+                applyThemeCustomization();
+              },
+              onChangeEnd: (_) {
+                layersManager.refreshVividOverlay();
                 setting.save();
               },
             ),
@@ -231,6 +250,19 @@ class _LyricsThemeDetail extends StatelessWidget {
                   '${(lyricsVividPastelRatioNotifier.value * 100).round()}%',
               onChanged: (value) {
                 lyricsVividPastelRatioNotifier.value = value;
+                applyThemeCustomization();
+              },
+              onChangeEnd: (_) => setting.save(),
+            ),
+            _SliderRow(
+              label: l10n.coverBlend,
+              value: lyricsVividCoverBlendNotifier.value,
+              min: minCoverBlend,
+              max: maxCoverBlend,
+              valueLabel:
+                  '${(lyricsVividCoverBlendNotifier.value * 100).round()}%',
+              onChanged: (value) {
+                lyricsVividCoverBlendNotifier.value = value;
                 applyThemeCustomization();
               },
               onChangeEnd: (_) => setting.save(),
@@ -408,6 +440,15 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
+Color _vividPreviewBackground(double ratio, double blend) {
+  final tint = vividCoverTint(currentCoverArtColor, ratio: ratio);
+  return Color.lerp(
+    tint,
+    currentCoverArtColor,
+    blend.clamp(minCoverBlend, maxCoverBlend),
+  )!;
+}
+
 class _PreviewArea extends StatelessWidget {
   const _PreviewArea({required this.l10n});
 
@@ -421,9 +462,9 @@ class _PreviewArea extends StatelessWidget {
     final mainBackground = switch (mainTheme) {
       ThemeType.light => mainLightBackgroundNotifier.value,
       ThemeType.dark => mainDarkBackgroundNotifier.value,
-      ThemeType.vivid => vividCoverTint(
-        currentCoverArtColor,
-        ratio: mainVividPastelRatioNotifier.value,
+      ThemeType.vivid => _vividPreviewBackground(
+        mainVividPastelRatioNotifier.value,
+        mainVividCoverBlendNotifier.value,
       ),
       ThemeType.custom => pageBackgroundColor.value,
     };
@@ -436,9 +477,9 @@ class _PreviewArea extends StatelessWidget {
     final lyricsBackground = switch (lyricsTheme) {
       ThemeType.light => lyricsLightBackgroundNotifier.value,
       ThemeType.dark => lyricsDarkBackgroundNotifier.value,
-      ThemeType.vivid => vividCoverTint(
-        currentCoverArtColor,
-        ratio: lyricsVividPastelRatioNotifier.value,
+      ThemeType.vivid => _vividPreviewBackground(
+        lyricsVividPastelRatioNotifier.value,
+        lyricsVividCoverBlendNotifier.value,
       ),
       ThemeType.custom => lyricsPageBackgroundColor.value,
     };

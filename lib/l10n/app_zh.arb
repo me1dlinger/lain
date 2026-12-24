@@ -1348,6 +1348,7 @@
   "restoreSelected": "还原所选（{count}）",
   "songsRestored": "已还原 {count} 首",
   "removeFromPlaylist": "移出歌单",
+  "coverBlend": "封面透出",
   "pastelRatio": "粉彩比例",
   "backgroundColor": "背景颜色",
   "textColor": "文字颜色",

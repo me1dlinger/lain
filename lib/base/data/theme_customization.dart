@@ -16,6 +16,13 @@ const double defaultPastelRatio = 0.90;
 const double minPastelRatio = 0.50;
 const double maxPastelRatio = 1.0;
 
+/// How much of the blurred cover shows through the vivid pastel wash. The old
+/// 0.94-opaque wash flattened the whole page into one colour; 0.35 keeps it
+/// bright while letting the artwork's colour variation read again.
+const double defaultCoverBlend = 0.35;
+const double minCoverBlend = 0.0;
+const double maxCoverBlend = 0.65;
+
 const double defaultAppTextScale = 1.0;
 const double minAppTextScale = 0.85;
 const double maxAppTextScale = 1.25;
@@ -42,6 +49,8 @@ final mainVividPastelRatioNotifier = ValueNotifier<double>(defaultPastelRatio);
 final lyricsVividPastelRatioNotifier = ValueNotifier<double>(
   defaultPastelRatio,
 );
+final mainVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
+final lyricsVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
 final appTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
 
 /// Bumped after any theme customisation edit so the MaterialApp shell rebuilds
@@ -69,6 +78,13 @@ double _ratioFromSetting(Object? raw) {
     return raw.toDouble().clamp(minPastelRatio, maxPastelRatio);
   }
   return defaultPastelRatio;
+}
+
+double _blendFromSetting(Object? raw) {
+  if (raw is num) {
+    return raw.toDouble().clamp(minCoverBlend, maxCoverBlend);
+  }
+  return defaultCoverBlend;
 }
 
 double _textScaleFromSetting(Object? raw) {
@@ -104,6 +120,12 @@ void loadThemeCustomization(Map<String, dynamic> json) {
   lyricsVividPastelRatioNotifier.value = _ratioFromSetting(
     json['lyricsVividPastelRatio'],
   );
+  mainVividCoverBlendNotifier.value = _blendFromSetting(
+    json['mainVividCoverBlend'],
+  );
+  lyricsVividCoverBlendNotifier.value = _blendFromSetting(
+    json['lyricsVividCoverBlend'],
+  );
   appTextScaleNotifier.value = _textScaleFromSetting(json['appTextScale']);
 }
 
@@ -118,6 +140,8 @@ Map<String, Object> themeCustomizationSettings() => {
   'lyricsDarkText': lyricsDarkTextNotifier.value.toARGB32(),
   'mainVividPastelRatio': mainVividPastelRatioNotifier.value,
   'lyricsVividPastelRatio': lyricsVividPastelRatioNotifier.value,
+  'mainVividCoverBlend': mainVividCoverBlendNotifier.value,
+  'lyricsVividCoverBlend': lyricsVividCoverBlendNotifier.value,
   'appTextScale': appTextScaleNotifier.value,
 };
 
@@ -132,6 +156,8 @@ void resetThemeCustomization() {
   lyricsDarkTextNotifier.value = defaultLyricsDarkText;
   mainVividPastelRatioNotifier.value = defaultPastelRatio;
   lyricsVividPastelRatioNotifier.value = defaultPastelRatio;
+  mainVividCoverBlendNotifier.value = defaultCoverBlend;
+  lyricsVividCoverBlendNotifier.value = defaultCoverBlend;
   appTextScaleNotifier.value = defaultAppTextScale;
   themeCustomizationRevisionNotifier.value++;
 }

@@ -1528,6 +1528,7 @@
     }
   },
   "removeFromPlaylist": "Remove from playlist",
+  "coverBlend": "Cover Blend",
   "pastelRatio": "Pastel Ratio",
   "backgroundColor": "Background Color",
   "textColor": "Text Color",

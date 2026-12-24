@@ -123,7 +123,7 @@ class _BigSingleArtistPanelState extends State<BigSingleArtistPanel> {
                   child: AnimatedContainer(
                     duration: Duration(milliseconds: 500),
                     curve: Curves.easeInOutCubic,
-                    color: mainVividCoverTint(currentCoverArtColor).withAlpha(220),
+                    color: mainVividCoverTint(currentCoverArtColor).withAlpha(mainVividOverlayAlpha()),
                   ),
                 ),
               );

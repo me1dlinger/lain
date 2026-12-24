@@ -15,6 +15,8 @@ void main() {
     expect(lyricsDarkBackgroundNotifier.value, defaultLyricsDarkBackground);
     expect(mainVividPastelRatioNotifier.value, defaultPastelRatio);
     expect(lyricsVividPastelRatioNotifier.value, defaultPastelRatio);
+    expect(mainVividCoverBlendNotifier.value, defaultCoverBlend);
+    expect(lyricsVividCoverBlendNotifier.value, defaultCoverBlend);
     expect(appTextScaleNotifier.value, defaultAppTextScale);
   });
 
@@ -44,11 +46,15 @@ void main() {
   test('theme customisation is written back to the settings map', () {
     mainLightBackgroundNotifier.value = const Color(0xFFF2F4F7);
     lyricsVividPastelRatioNotifier.value = 0.72;
+    mainVividCoverBlendNotifier.value = 0.5;
+    lyricsVividCoverBlendNotifier.value = 0.2;
     appTextScaleNotifier.value = 1.1;
 
     final saved = themeCustomizationSettings();
     expect(saved['mainLightBackground'], 0xFFF2F4F7);
     expect(saved['lyricsVividPastelRatio'], 0.72);
+    expect(saved['mainVividCoverBlend'], 0.5);
+    expect(saved['lyricsVividCoverBlend'], 0.2);
     expect(saved['appTextScale'], 1.1);
   });
 }

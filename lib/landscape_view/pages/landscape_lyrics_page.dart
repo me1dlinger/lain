@@ -119,7 +119,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                       duration: Duration(milliseconds: 300),
                       curve: Curves.easeInOutCubic,
                       color: (tint ?? lyricsVividCoverTint(currentCoverArtColor))
-                          .withAlpha(240),
+                          .withAlpha(lyricsVividOverlayAlpha()),
                     ),
                   ),
                 ),

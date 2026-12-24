@@ -6542,6 +6542,12 @@ abstract class AppLocalizations {
   /// **'Remove from playlist'**
   String get removeFromPlaylist;
 
+  /// No description provided for @coverBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Blend'**
+  String get coverBlend;
+
   /// No description provided for @pastelRatio.
   ///
   /// In en, this message translates to:

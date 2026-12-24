@@ -3425,6 +3425,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeFromPlaylist => 'Remove from playlist';
 
   @override
+  String get coverBlend => 'Cover Blend';
+
+  @override
   String get pastelRatio => 'Pastel Ratio';
 
   @override
