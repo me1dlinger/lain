@@ -9,7 +9,7 @@ import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/cover_backdrop_cache.dart';
 import 'package:lain/base/services/cover_shadow_cache.dart';
 import 'package:lain/base/services/interaction.dart';
-import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/mini_player_cover.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/base/widgets/play_queue_sheet.dart';
 import 'package:lain/base/widgets/vinyl_disc.dart';
@@ -155,6 +155,11 @@ class PlayBarBody extends StatelessWidget {
                         // cover for the whole transition.
                         if (flightDirection == HeroFlightDirection.pop &&
                             sourceChild is VinylDisc) {
+                          if (targetChild is VinylDisc) {
+                            return FittedBox(
+                              child: RepaintBoundary(child: targetChild),
+                            );
+                          }
                           return _VinylToMiniFlight(
                             vinyl: sourceChild,
                             cover: targetChild,
@@ -168,11 +173,9 @@ class PlayBarBody extends StatelessWidget {
                           child: RepaintBoundary(child: targetChild),
                         );
                       },
-                  child: CoverArtWidget(
-                    size: 35,
-                    borderRadius: 3,
+                  child: MiniPlayerCover(
                     picture: song.picture,
-                    useResize: false,
+                    size: 35,
                   ),
                 ),
 

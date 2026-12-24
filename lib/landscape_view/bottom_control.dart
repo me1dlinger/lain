@@ -5,7 +5,7 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/buttons.dart';
-import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/mini_player_cover.dart';
 import 'package:lain/base/utils/dynamic_lyrics_page_route.dart';
 import 'package:lain/landscape_view/speaker.dart';
 import 'package:lain/landscape_view/volume_bar.dart';
@@ -88,11 +88,10 @@ class BottomControl extends StatelessWidget {
                 return ListTile(
                   leading: Hero(
                     tag: 'cover',
-                    child: CoverArtWidget(
+                    child: MiniPlayerCover(
+                      picture: currentSong?.picture,
                       size: 50,
                       borderRadius: 5,
-                      picture: currentSong?.picture,
-                      useResize: false,
                     ),
                   ),
                   title: Text(

@@ -6,7 +6,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/utils/dynamic_lyrics_page_route.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/widgets/buttons.dart';
-import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/mini_player_cover.dart';
 import 'package:lain/layer/lyrics_page_layer.dart';
 
 class BigPlayBar extends StatelessWidget {
@@ -72,10 +72,10 @@ class BigPlayBar extends StatelessWidget {
                                   SizedBox(width: 10),
                                   Hero(
                                     tag: 'cover',
-                                    child: CoverArtWidget(
+                                    child: MiniPlayerCover(
+                                      picture: currentSong?.picture,
                                       size: 40,
                                       borderRadius: 4,
-                                      picture: currentSong?.picture,
                                     ),
                                   ),
                                   SizedBox(width: 10),
