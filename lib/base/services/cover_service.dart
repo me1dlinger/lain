@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cover_setting.dart';
+import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/cover_client.dart';
 
 /// Client side of the cover service (`lain-cover-api`).
@@ -293,7 +294,10 @@ class CoverService {
   }
 
   /// Whether the cover service should be consulted at all.
-  bool get enabled => coverSwitchNotifier.value && activeCoverServer != null;
+  bool get enabled =>
+      !offlineModeNotifier.value &&
+      coverSwitchNotifier.value &&
+      activeCoverServer != null;
 
   /// Resolves the service URL for a cover, uploading it when the service does
   /// not have it yet.

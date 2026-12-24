@@ -443,7 +443,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineModeBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Offline mode is on; online music sources are locked'**
+  /// **'Offline mode is on; online services are locked'**
   String get offlineModeBlocked;
 
   /// No description provided for @lanDirect.

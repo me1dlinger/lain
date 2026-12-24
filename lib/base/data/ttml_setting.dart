@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/data/ttml_server.dart';
+import 'package:lain/base/data/offline_setting.dart';
 
 /// The configured TTML lyric servers, in the order they were added.
 ///
@@ -68,7 +69,9 @@ TtmlServer? get activeTtmlServer {
 /// Whether a TTML search can run right now: the switch is on and a server is
 /// configured.
 bool get ttmlServiceAvailable =>
-    ttmlSwitchNotifier.value && activeTtmlServer != null;
+    !offlineModeNotifier.value &&
+    ttmlSwitchNotifier.value &&
+    activeTtmlServer != null;
 
 void markTtmlServerAlive(TtmlServer server, String baseUrl) {
   final url = baseUrl.trim();

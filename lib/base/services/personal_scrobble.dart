@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
+import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/data/personal_scrobble.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/logger.dart';
@@ -267,6 +268,9 @@ class PersonalScrobbleService {
     MyAudioMetadata song, {
     Duration? duration,
   }) async {
+    if (offlineModeNotifier.value) {
+      return;
+    }
     await ensureLoaded();
     final now = DateTime.now().millisecondsSinceEpoch;
     if (song.id == _lastNowPlayingSong && now - _lastNowPlayingAt < 20000) {
@@ -373,7 +377,7 @@ class PersonalScrobbleService {
   }
 
   Future<void> flush() async {
-    if (_sending) {
+    if (offlineModeNotifier.value || _sending) {
       return;
     }
     await ensureLoaded();

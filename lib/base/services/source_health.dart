@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
+import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/data/music_server.dart';
 import 'package:lain/base/services/cert_policy.dart';
@@ -118,7 +119,7 @@ class SourceHealthService {
   }
 
   Future<void> sampleAll() async {
-    if (_sampling) {
+    if (offlineModeNotifier.value || _sampling) {
       return;
     }
     _sampling = true;

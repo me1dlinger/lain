@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/data/scrape_setting.dart';
+import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/scrape_api_client.dart';
 import 'package:path/path.dart' as p;
 import 'package:pool/pool.dart';
@@ -924,7 +925,7 @@ class MetadataScraper {
   /// never seen a scrape server must still be able to search, and so must one
   /// whose server is down right now.
   ScrapeApiClient? _serviceClient() {
-    if (!scrapeSwitchNotifier.value) {
+    if (offlineModeNotifier.value || !scrapeSwitchNotifier.value) {
       return null;
     }
     final server = activeScrapeServer;
@@ -1074,6 +1075,9 @@ class MetadataScraper {
     MetadataQuery query, {
     bool allSources = false,
   }) async {
+    if (offlineModeNotifier.value) {
+      return const MetadataScrapeResult(groups: {}, errors: {});
+    }
     final serviceResult = await _searchService(
       query,
       allSources: allSources,

@@ -185,7 +185,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineModeBlocked =>
-      'Offline mode is on; online music sources are locked';
+      'Offline mode is on; online services are locked';
 
   @override
   String get lanDirect => 'LAN direct';

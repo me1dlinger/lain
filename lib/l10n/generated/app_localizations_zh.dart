@@ -182,7 +182,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineModeDescription => '只使用本地音乐，在线音源入口将被锁定';
 
   @override
-  String get offlineModeBlocked => '离线模式已开启，在线音乐源已锁定';
+  String get offlineModeBlocked => '离线模式已开启，在线服务已锁定';
 
   @override
   String get lanDirect => '局域网直连';

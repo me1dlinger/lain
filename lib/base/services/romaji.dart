@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:lain/base/data/romaji_setting.dart';
+import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/services/romaji_api_client.dart';
 import 'package:lain/base/services/romaji_cache.dart';
 
@@ -220,6 +221,9 @@ class RomajiService {
   bool get enabled {
     if (_convertOverride != null) {
       return true;
+    }
+    if (offlineModeNotifier.value) {
+      return false;
     }
     if (!romajiSwitchNotifier.value) {
       return false;
