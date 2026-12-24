@@ -168,9 +168,18 @@ class PlayBarBody extends StatelessWidget {
                         }
                         // The target is rastered once; the flight only scales
                         // that layer, instead of repainting a large cover with
-                        // its shadow on every frame.
+                        // its shadow on every frame. On a pop, keep the source
+                        // (the player's square cover stack, shadow included)
+                        // instead of the play-bar target: a pop interrupted by
+                        // a push reuses this same shuttle while expanding back
+                        // up, and swapping to the shadowless bar cover made the
+                        // shadow disappear until the route landed.
                         return FittedBox(
-                          child: RepaintBoundary(child: targetChild),
+                          child: RepaintBoundary(
+                            child: flightDirection == HeroFlightDirection.pop
+                                ? sourceChild
+                                : targetChild,
+                          ),
                         );
                       },
                   child: MiniPlayerCover(
