@@ -2123,7 +2123,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Synchronize Library'**
+  /// **'Sync Music Library'**
   String get syncLibrary;
 
   /// No description provided for @syncingTryLater.
@@ -3335,13 +3335,13 @@ abstract class AppLocalizations {
   /// No description provided for @localLibraryTools.
   ///
   /// In en, this message translates to:
-  /// **'Local Library Tools'**
+  /// **'Music Tools'**
   String get localLibraryTools;
 
   /// No description provided for @localLibraryToolsHint.
   ///
   /// In en, this message translates to:
-  /// **'Name, organize and complete tags'**
+  /// **'Name, complete tags and check library'**
   String get localLibraryToolsHint;
 
   /// No description provided for @organizeSection.
@@ -5687,7 +5687,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeFromLibraryConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove this song from the library? The audio file is not deleted.'**
+  /// **'Remove this song from the library? The audio file is not deleted; you can restore it from Hidden songs.'**
   String get removeFromLibraryConfirm;
 
   /// No description provided for @removedFromLibrary.
@@ -6497,13 +6497,13 @@ abstract class AppLocalizations {
   /// No description provided for @hiddenSongs.
   ///
   /// In en, this message translates to:
-  /// **'Hidden Songs'**
+  /// **'Hidden songs'**
   String get hiddenSongs;
 
   /// No description provided for @hiddenSongCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} hidden'**
+  /// **'{count} songs'**
   String hiddenSongCount(int count);
 
   /// No description provided for @hideSongsConfirm.
@@ -6524,12 +6524,6 @@ abstract class AppLocalizations {
   /// **'No hidden songs'**
   String get hiddenSongsEmpty;
 
-  /// No description provided for @hiddenSongsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.'**
-  String get hiddenSongsHint;
-
   /// No description provided for @restore.
   ///
   /// In en, this message translates to:
@@ -6547,6 +6541,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restored {count} songs'**
   String songsRestored(int count);
+
+  /// No description provided for @removeFromPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get removeFromPlaylist;
 }
 
 class _AppLocalizationsDelegate

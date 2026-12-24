@@ -246,19 +246,16 @@ class SelectableSongListPage extends StatelessWidget {
                 },
               ),
             ListTile(
-              leading: Icon(
-                Icons.visibility_off_outlined,
-                color: iconColor.value,
-              ),
-              title: Text(l10n.hide),
+              leading: Icon(Icons.delete_rounded, color: iconColor.value),
+              title: Text(l10n.removeFromLibrary),
               onTap: () async {
                 Navigator.of(context, rootNavigator: true).pop();
                 if (await showConfirmDialog(
                   context,
-                  l10n.hideSongsConfirm(selected.length),
+                  l10n.removeFromLibraryConfirm,
                 )) {
                   await library.hideSongs(selected);
-                  showCenterMessage(l10n.songsHidden(selected.length));
+                  showCenterMessage(l10n.removedFromLibrary);
                 }
               },
             ),
@@ -381,36 +378,6 @@ class SelectableSongListPage extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      onPressed: () async {
-                        if (!valid) {
-                          return;
-                        }
-                        tryVibrate();
-                        final songs = getSelectedSongList();
-                        if (!await showConfirmDialog(
-                          context,
-                          l10n.hideSongsConfirm(songs.length),
-                        )) {
-                          return;
-                        }
-                        await library.hideSongs(songs);
-                        showCenterMessage(l10n.songsHidden(songs.length));
-                        if (context.mounted) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                      icon: Icon(Icons.visibility_off_outlined),
-                      color: color,
-                    ),
-                    _bulkActionLabel(l10n.hide, color),
-                  ],
-                ),
-              ),
               if (isLocalLibrary)
                 Expanded(
                   child: Column(
@@ -445,19 +412,52 @@ class SelectableSongListPage extends StatelessWidget {
                         onPressed: () async {
                           if (valid) {
                             tryVibrate();
-                            if (await showConfirmDialog(context, l10n.delete)) {
+                            if (await showConfirmDialog(
+                              context,
+                              l10n.removeFromPlaylist,
+                            )) {
                               playlist!.remove(getSelectedSongList());
                             }
                           }
                         },
-                        icon: Icon(Icons.delete_rounded),
+                        icon: Icon(Icons.playlist_remove_rounded),
                         color: color,
                       ),
 
-                      _bulkActionLabel(l10n.delete, color),
+                      _bulkActionLabel(l10n.removeFromPlaylist, color),
                     ],
                   ),
                 ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      onPressed: () async {
+                        if (!valid) {
+                          return;
+                        }
+                        tryVibrate();
+                        final songs = getSelectedSongList();
+                        if (!await showConfirmDialog(
+                          context,
+                          l10n.removeFromLibraryConfirm,
+                        )) {
+                          return;
+                        }
+                        await library.hideSongs(songs);
+                        showCenterMessage(l10n.removedFromLibrary);
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                      icon: Icon(Icons.delete_rounded),
+                      color: color,
+                    ),
+                    _bulkActionLabel(l10n.removeFromLibrary, color),
+                  ],
+                ),
+              ),
             ],
           ),
         );

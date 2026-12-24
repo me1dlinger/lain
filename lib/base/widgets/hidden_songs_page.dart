@@ -172,16 +172,6 @@ class _HiddenSongsBodyState extends State<_HiddenSongsBody> {
                 color: textColor,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.hiddenSongsHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: textColor.withAlpha(140),
-              ),
-            ),
           ],
         ),
       ),

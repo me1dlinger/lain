@@ -521,24 +521,6 @@ class _SongListState extends State<SongList> {
                   );
                   exitSelectionMode();
                 }),
-                action(Icons.visibility_off_outlined, l10n.hide, () async {
-                  tryVibrate();
-                  final songs = selectedSongs;
-                  if (songs.isEmpty) {
-                    return;
-                  }
-                  final confirmed = await showConfirmDialog(
-                    context,
-                    l10n.hideSongsConfirm(songs.length),
-                  );
-                  if (!confirmed) {
-                    return;
-                  }
-                  await library.hideSongs(songs);
-                  showCenterMessage(l10n.songsHidden(songs.length));
-                  exitSelectionMode();
-                  updateSongList();
-                }),
                 if (isLocalLibrary)
                   action(Icons.search_rounded, l10n.batchSearchTags, () {
                     tryVibrate();
@@ -550,6 +532,40 @@ class _SongListState extends State<SongList> {
                       ),
                     );
                   }),
+                if (playlist != null)
+                  action(
+                    Icons.playlist_remove_rounded,
+                    l10n.removeFromPlaylist,
+                    () async {
+                      tryVibrate();
+                      final songs = selectedSongs;
+                      if (await showConfirmDialog(
+                        context,
+                        l10n.removeFromPlaylist,
+                      )) {
+                        playlist!.remove(songs);
+                        exitSelectionMode();
+                      }
+                    },
+                  ),
+                action(Icons.delete_rounded, l10n.removeFromLibrary, () async {
+                  tryVibrate();
+                  final songs = selectedSongs;
+                  if (songs.isEmpty) {
+                    return;
+                  }
+                  final confirmed = await showConfirmDialog(
+                    context,
+                    l10n.removeFromLibraryConfirm,
+                  );
+                  if (!confirmed) {
+                    return;
+                  }
+                  await library.hideSongs(songs);
+                  showCenterMessage(l10n.removedFromLibrary);
+                  exitSelectionMode();
+                  updateSongList();
+                }),
                 if (isLocalLibrary)
                   action(
                     Icons.delete_forever_rounded,
@@ -578,15 +594,6 @@ class _SongListState extends State<SongList> {
                       exitSelectionMode();
                     },
                   ),
-                if (playlist != null)
-                  action(Icons.delete_rounded, l10n.delete, () async {
-                    tryVibrate();
-                    final songs = selectedSongs;
-                    if (await showConfirmDialog(context, l10n.delete)) {
-                      playlist!.remove(songs);
-                      exitSelectionMode();
-                    }
-                  }),
               ],
             ),
           ),

@@ -1234,16 +1234,6 @@ void showSongOptions({
             },
           ),
 
-          _optionItem(
-            leading: Icon(Icons.visibility_off_outlined),
-            text: l10n.hide,
-            onTap: () async {
-              Navigator.pop(context);
-              await library.hideSongs([song]);
-              showCenterMessage(l10n.songsHidden(1));
-            },
-          ),
-
           if (includeGoToArtist)
             _optionItem(
               leading: Icon(Icons.people),
@@ -1335,29 +1325,52 @@ void showSongOptions({
                 }
               },
             ),
+          ],
+
+          if (playlist != null)
             _optionItem(
               leading: Icon(Icons.playlist_remove_rounded),
-              text: l10n.removeFromLibrary,
+              text: l10n.removeFromPlaylist,
               onTap: () async {
                 final pageContext = Navigator.of(
                   context,
                   rootNavigator: true,
                 ).context;
                 Navigator.pop(context);
-                if (!pageContext.mounted) {
-                  return;
-                }
-                final confirmed = await showConfirmDialog(
+                if (await showConfirmDialog(
                   pageContext,
-                  l10n.removeFromLibraryConfirm,
-                );
-                if (!confirmed) {
-                  return;
+                  l10n.removeFromPlaylist,
+                )) {
+                  playlist.remove([song]);
                 }
-                await localSongActions.removeFromLibrary(song);
-                showCenterMessage(l10n.removedFromLibrary);
               },
             ),
+
+          _optionItem(
+            leading: Icon(Icons.delete_rounded),
+            text: l10n.removeFromLibrary,
+            onTap: () async {
+              final pageContext = Navigator.of(
+                context,
+                rootNavigator: true,
+              ).context;
+              Navigator.pop(context);
+              if (!pageContext.mounted) {
+                return;
+              }
+              final confirmed = await showConfirmDialog(
+                pageContext,
+                l10n.removeFromLibraryConfirm,
+              );
+              if (!confirmed) {
+                return;
+              }
+              await library.hideSongs([song]);
+              showCenterMessage(l10n.removedFromLibrary);
+            },
+          ),
+
+          if (isLocalLibrary)
             _optionItem(
               leading: Icon(Icons.delete_forever_rounded),
               text: l10n.deleteFile,
@@ -1382,19 +1395,6 @@ void showSongOptions({
                   showCenterMessage(l10n.fileDeleted);
                 } catch (e) {
                   showCenterMessage('${l10n.operationFailed}: $e');
-                }
-              },
-            ),
-          ],
-
-          if (playlist != null)
-            _optionItem(
-              leading: Icon(Icons.delete_rounded),
-              text: l10n.delete,
-              onTap: () async {
-                Navigator.pop(context);
-                if (await showConfirmDialog(context, l10n.delete)) {
-                  playlist.remove([song]);
                 }
               },
             ),

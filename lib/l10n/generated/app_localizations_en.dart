@@ -1052,7 +1052,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refresh => 'Refresh';
 
   @override
-  String get syncLibrary => 'Synchronize Library';
+  String get syncLibrary => 'Sync Music Library';
 
   @override
   String get syncingTryLater => 'Syncing library, try again later';
@@ -1708,10 +1708,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get localLibraryTools => 'Local Library Tools';
+  String get localLibraryTools => 'Music Tools';
 
   @override
-  String get localLibraryToolsHint => 'Name, organize and complete tags';
+  String get localLibraryToolsHint => 'Name, complete tags and check library';
 
   @override
   String get organizeSection => 'Organize';
@@ -2970,7 +2970,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeFromLibraryConfirm =>
-      'Remove this song from the library? The audio file is not deleted.';
+      'Remove this song from the library? The audio file is not deleted; you can restore it from Hidden songs.';
 
   @override
   String get removedFromLibrary => 'Removed from the library';
@@ -3392,11 +3392,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get romajiNoServer => 'No romaji service configured';
 
   @override
-  String get hiddenSongs => 'Hidden Songs';
+  String get hiddenSongs => 'Hidden songs';
 
   @override
   String hiddenSongCount(int count) {
-    return '$count hidden';
+    return '$count songs';
   }
 
   @override
@@ -3413,10 +3413,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hiddenSongsEmpty => 'No hidden songs';
 
   @override
-  String get hiddenSongsHint =>
-      'Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.';
-
-  @override
   String get restore => 'Restore';
 
   @override
@@ -3428,4 +3424,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String songsRestored(int count) {
     return 'Restored $count songs';
   }
+
+  @override
+  String get removeFromPlaylist => 'Remove from playlist';
 }

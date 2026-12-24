@@ -10,6 +10,7 @@ import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/album_timeline_page.dart';
 import 'package:lain/base/widgets/session_diary_page.dart';
+import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/annual_report_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/layer/layers_manager.dart';
@@ -193,6 +194,26 @@ class _StatsPageState extends State<StatsPage> {
             },
           ),
         ),
+        if (isLocalLibrary) ...[
+          const SizedBox(height: 4),
+          _card(
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.timeline_rounded,
+                color: colorManager.getSpecificIconColor(),
+              ),
+              title: Text(l10n.albumTimeline),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  settingsPageRoute<void>(() => const AlbumTimelinePage()),
+                );
+              },
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         _sectionTitle(l10n.yearlyActivity),
         _card(_heatmap(l10n, int.tryParse(year) ?? DateTime.now().year, data)),
@@ -230,12 +251,6 @@ class _StatsPageState extends State<StatsPage> {
               _Rank(album.key, '', album.value),
           ]),
         ),
-        // The timeline is a property of the local library, not of listening
-        // history; for a streamed source the section does not exist at all.
-        if (isLocalLibrary) ...[
-          _sectionTitle(l10n.albumTimeline),
-          _card(const AlbumTimelinePreview()),
-        ],
       ],
     );
   }

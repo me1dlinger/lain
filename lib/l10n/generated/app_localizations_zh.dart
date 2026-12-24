@@ -1042,7 +1042,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refresh => '刷新';
 
   @override
-  String get syncLibrary => '同步资料库';
+  String get syncLibrary => '同步音乐库';
 
   @override
   String get syncingTryLater => '正在同步，请稍后再试';
@@ -1675,10 +1675,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get localLibraryTools => '本地音乐工具';
+  String get localLibraryTools => '音乐工具';
 
   @override
-  String get localLibraryToolsHint => '命名、整理、补全标签';
+  String get localLibraryToolsHint => '命名、补全标签与曲库检查';
 
   @override
   String get organizeSection => '整理';
@@ -2915,7 +2915,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeFromLibrary => '移出曲库';
 
   @override
-  String get removeFromLibraryConfirm => '从曲库移除这首歌？音频文件不会被删除。';
+  String get removeFromLibraryConfirm => '从曲库移除这首歌？音频文件不会被删除，可在「被隐藏的歌曲」中恢复。';
 
   @override
   String get removedFromLibrary => '已移出曲库';
@@ -3324,11 +3324,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get romajiNoServer => '尚未配置罗马音服务';
 
   @override
-  String get hiddenSongs => '隐藏的音乐';
+  String get hiddenSongs => '被隐藏的歌曲';
 
   @override
   String hiddenSongCount(int count) {
-    return '已隐藏 $count 首';
+    return '$count 首';
   }
 
   @override
@@ -3345,9 +3345,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hiddenSongsEmpty => '暂无隐藏的歌曲';
 
   @override
-  String get hiddenSongsHint => '隐藏的歌曲不会出现在资料库列表，同步后也会保持隐藏；可随时在这里还原。';
-
-  @override
   String get restore => '还原';
 
   @override
@@ -3359,4 +3356,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String songsRestored(int count) {
     return '已还原 $count 首';
   }
+
+  @override
+  String get removeFromPlaylist => '移出歌单';
 }

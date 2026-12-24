@@ -350,7 +350,7 @@
   "deleteFont": "删除字体",
   "currentFont": "当前字体",
   "refresh": "刷新",
-  "syncLibrary": "同步资料库",
+  "syncLibrary": "同步音乐库",
   "syncingTryLater": "正在同步，请稍后再试",
   "syncDone": "资料库同步完成",
   "syncFailed": "同步失败",
@@ -644,8 +644,8 @@
       }
     }
   },
-  "localLibraryTools": "本地音乐工具",
-  "localLibraryToolsHint": "命名、整理、补全标签",
+  "localLibraryTools": "音乐工具",
+  "localLibraryToolsHint": "命名、补全标签与曲库检查",
   "organizeSection": "整理",
   "browseSection": "浏览",
   "namingFormat": "文件命名格式",
@@ -1191,7 +1191,7 @@
   "settingsNoResults": "没有匹配的设置",
   "showInFolder": "在文件夹中显示",
   "removeFromLibrary": "移出曲库",
-  "removeFromLibraryConfirm": "从曲库移除这首歌？音频文件不会被删除。",
+  "removeFromLibraryConfirm": "从曲库移除这首歌？音频文件不会被删除，可在「被隐藏的歌曲」中恢复。",
   "removedFromLibrary": "已移出曲库",
   "deleteFile": "删除文件",
   "deleteFileConfirm": "永久删除这个音频文件？此操作无法撤销。",
@@ -1289,9 +1289,21 @@
   "syncPreviewSafe": "没有需要变更的内容",
   "syncPreviewWarn": "移除只会从曲库消失，不会删除文件。",
   "scrobbleAttempts": "{count} 次尝试",
-  "@scrobbleAttempts": {"placeholders": {"count": {"type": "int"}}},
+  "@scrobbleAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sessionTracks": "{count} 首",
-  "@sessionTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@sessionTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "apiKeyHint": "填写服务端配置的 API_KEY，可留空",
   "coverService": "封面服务",
   "coverServiceHint": "播放任何歌曲时按艺术家和专辑查找封面，缺少时上传",
@@ -1322,19 +1334,19 @@
   "coverSyncDone": "新增专辑封面",
   "coverSyncStop": "停止同步",
   "coverSyncStopped": "已停止",
-  "coverSyncFailed": "上传失败" ,
+  "coverSyncFailed": "上传失败",
   "romajiService": "罗马音转换服务",
   "romajiSwitch": "罗马音转换",
   "romajiSwitchDesc": "歌词罗马音由外部服务生成；关闭后在手机内计算",
   "romajiServer": "服务地址",
   "romajiNoServer": "尚未配置罗马音服务",
-  "hiddenSongs": "隐藏的音乐",
-  "hiddenSongCount": "已隐藏 {count} 首",
+  "hiddenSongs": "被隐藏的歌曲",
+  "hiddenSongCount": "{count} 首",
   "hideSongsConfirm": "隐藏所选的 {count} 首歌？音乐仍保留在音源中，之后可在隐藏列表还原。",
   "songsHidden": "已隐藏 {count} 首",
   "hiddenSongsEmpty": "暂无隐藏的歌曲",
-  "hiddenSongsHint": "隐藏的歌曲不会出现在资料库列表，同步后也会保持隐藏；可随时在这里还原。",
   "restore": "还原",
   "restoreSelected": "还原所选（{count}）",
-  "songsRestored": "已还原 {count} 首"
+  "songsRestored": "已还原 {count} 首",
+  "removeFromPlaylist": "移出歌单"
 }

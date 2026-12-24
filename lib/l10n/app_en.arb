@@ -413,7 +413,7 @@
   "deleteFont": "Delete Font",
   "currentFont": "Current Font",
   "refresh": "Refresh",
-  "syncLibrary": "Synchronize Library",
+  "syncLibrary": "Sync Music Library",
   "syncingTryLater": "Syncing library, try again later",
   "syncDone": "Library synced",
   "syncFailed": "Sync failed",
@@ -714,8 +714,8 @@
       }
     }
   },
-  "localLibraryTools": "Local Library Tools",
-  "localLibraryToolsHint": "Name, organize and complete tags",
+  "localLibraryTools": "Music Tools",
+  "localLibraryToolsHint": "Name, complete tags and check library",
   "organizeSection": "Organize",
   "browseSection": "Browse",
   "namingFormat": "Naming Format",
@@ -1077,8 +1077,12 @@
   "ttmlCandidates": "{total} matches, showing {shown}",
   "@ttmlCandidates": {
     "placeholders": {
-      "total": {"type": "int"},
-      "shown": {"type": "int"}
+      "total": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "int"
+      }
     }
   },
   "meshGradient": "Mesh gradient background",
@@ -1120,7 +1124,13 @@
   "annualPersonaDaytime": "Daytime listener",
   "annualPersonaEvening": "Evening listener",
   "annualHourlyNote": "From the latest {count} plays",
-  "@annualHourlyNote": {"placeholders": {"count": {"type": "int"}}},
+  "@annualHourlyNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "annualLongestDay": "Longest day",
   "annualFocusedDay": "Most focused day",
   "annualAverageListen": "Average per play",
@@ -1129,7 +1139,13 @@
   "annualAlbumLoop": "Album on repeat",
   "annualTopSongShare": "Song of the year share",
   "annualPlaysPerSongValue": "{value} plays per song",
-  "@annualPlaysPerSongValue": {"placeholders": {"value": {"type": "String"}}},
+  "@annualPlaysPerSongValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "annualDiscovery": "New discoveries",
   "annualNewArtistShare": "New artist share",
   "annualNewArtists": "New artists",
@@ -1138,17 +1154,56 @@
   "annualTopNewArtist": "Most played new artist",
   "annualSameDayPair": "Most common same-day pair",
   "annualPairValue": "{first} & {second}",
-  "@annualPairValue": {"placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "@annualPairValue": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
   "annualComparison": "Versus last year",
   "annualLastYear": "Last year",
   "annualHourMinute": "{hours} h {minutes} min",
-  "@annualHourMinute": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "@annualHourMinute": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "annualMinuteSecond": "{minutes} min {seconds} s",
-  "@annualMinuteSecond": {"placeholders": {"minutes": {"type": "int"}, "seconds": {"type": "int"}}},
+  "@annualMinuteSecond": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "annualSecondOnly": "{seconds} s",
-  "@annualSecondOnly": {"placeholders": {"seconds": {"type": "int"}}},
+  "@annualSecondOnly": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "annualHourOnly": "{hours} h",
-  "@annualHourOnly": {"placeholders": {"hours": {"type": "int"}}},
+  "@annualHourOnly": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "shareCardSettings": "Share card",
   "shareCardTopText": "Top text",
   "shareCardBackground": "Background",
@@ -1274,7 +1329,7 @@
   "settingsNoResults": "No matching settings",
   "showInFolder": "Show in folder",
   "removeFromLibrary": "Remove from library",
-  "removeFromLibraryConfirm": "Remove this song from the library? The audio file is not deleted.",
+  "removeFromLibraryConfirm": "Remove this song from the library? The audio file is not deleted; you can restore it from Hidden songs.",
   "removedFromLibrary": "Removed from the library",
   "deleteFile": "Delete file",
   "deleteFileConfirm": "Permanently delete this audio file? This cannot be undone.",
@@ -1379,9 +1434,21 @@
   "syncPreviewSafe": "Nothing will change",
   "syncPreviewWarn": "Removed songs disappear from the library. Files are not deleted.",
   "scrobbleAttempts": "{count} attempts",
-  "@scrobbleAttempts": {"placeholders": {"count": {"type": "int"}}},
+  "@scrobbleAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sessionTracks": "{count} tracks",
-  "@sessionTracks": {"placeholders": {"count": {"type": "int"}}},
+  "@sessionTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "apiKeyHint": "The API_KEY configured on the server; optional",
   "coverService": "Cover service",
   "coverServiceHint": "Looks covers up by artist and album while playing, uploading when missing",
@@ -1412,24 +1479,54 @@
   "coverSyncDone": "new album covers",
   "coverSyncStop": "Stop sync",
   "coverSyncStopped": "Stopped",
-  "coverSyncFailed": "Upload failed" ,
+  "coverSyncFailed": "Upload failed",
   "romajiService": "Romaji conversion service",
   "romajiSwitch": "Romaji conversion",
   "romajiSwitchDesc": "Lyric romaji comes from the external service; when off it is computed on the phone",
   "romajiServer": "Server",
   "romajiNoServer": "No romaji service configured",
-  "hiddenSongs": "Hidden Songs",
-  "hiddenSongCount": "{count} hidden",
-  "@hiddenSongCount": {"placeholders": {"count": {"type": "int"}}},
+  "hiddenSongs": "Hidden songs",
+  "hiddenSongCount": "{count} songs",
+  "@hiddenSongCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hideSongsConfirm": "Hide {count} selected songs? They stay on the source and can be restored from Hidden Songs.",
-  "@hideSongsConfirm": {"placeholders": {"count": {"type": "int"}}},
+  "@hideSongsConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "songsHidden": "Hidden {count} songs",
-  "@songsHidden": {"placeholders": {"count": {"type": "int"}}},
+  "@songsHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hiddenSongsEmpty": "No hidden songs",
-  "hiddenSongsHint": "Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.",
   "restore": "Restore",
   "restoreSelected": "Restore selected ({count})",
-  "@restoreSelected": {"placeholders": {"count": {"type": "int"}}},
+  "@restoreSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "songsRestored": "Restored {count} songs",
-  "@songsRestored": {"placeholders": {"count": {"type": "int"}}}
+  "@songsRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeFromPlaylist": "Remove from playlist"
 }

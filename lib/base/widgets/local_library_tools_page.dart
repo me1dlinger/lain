@@ -2,7 +2,6 @@ import 'package:lain/base/app.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/library_naming.dart';
 import 'package:lain/base/services/color_manager.dart';
-import 'package:lain/base/widgets/album_timeline_page.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/library_health_page.dart';
 import 'package:lain/base/widgets/library_naming_page.dart';
@@ -53,7 +52,6 @@ class _LocalLibraryToolsBody extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context)),
           children: [
-            appleSectionTitle(l10n.organizeSection),
             AppleFormSection(
               children: [
                 ListTile(
@@ -148,35 +146,6 @@ class _LocalLibraryToolsBody extends StatelessWidget {
                     pushSettingsPage<void>(
                       context,
                       settingsPageRoute<void>(() => const LibraryHealthPage()),
-                    );
-                  },
-                ),
-              ],
-            ),
-            appleSectionTitle(l10n.browseSection),
-            AppleFormSection(
-              children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.timeline_rounded,
-                    size: 30,
-                    color: iconColor.value,
-                  ),
-                  title: Text(l10n.albumTimeline),
-                  subtitle: Text(
-                    l10n.albumTimelineHint,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textColor.withAlpha(150),
-                    ),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    pushSettingsPage<void>(
-                      context,
-                      settingsPageRoute<void>(
-                        () => const AlbumTimelinePage(),
-                      ),
                     );
                   },
                 ),
