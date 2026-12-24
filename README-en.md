@@ -111,7 +111,7 @@ Supported sources:
 - Listening reports include yearly statistics, a monthly heatmap and top songs, albums and artists, counting a play at two thirds.
 - The yearly review shows total time, top artist, top songs and albums, monthly rhythm, streak, listening persona, loop records and year-over-year comparison across multiple pages.
 - Data and backup exports settings, server addresses, playlists and favorites, and listening statistics into a single JSON file, saves a rollback file before restoring, and never writes server passwords.
-- Home screen widgets provide 2x2 and 4x2 layouts, showing cover and playback progress; on Android each size independently configures its theme (light/dark/pastel), pastel ratio, cover blend, cover side, visible elements and live preview in Settings.
+- Home screen widgets provide 2x2 and 4x2 layouts, showing cover and playback progress; on Android each size independently configures its theme (light/dark/pastel), pastel ratio, cover blend, cover side, lyric visibility and live preview in Settings.
 
 ## About this project
 
