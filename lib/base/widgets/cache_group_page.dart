@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -28,59 +29,61 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
 
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 48, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: textColor,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      l10n.cacheGroup,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 48, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_ios_new_rounded,
                         color: textColor,
                       ),
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
+                    Expanded(
+                      child: Text(
+                        l10n.cacheGroup,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: appleSegmented<int>(
-                const [0, 1],
-                (value) => value == 0 ? l10n.playlists : l10n.artists,
-                _tab,
-                (value) => setState(() => _tab = value),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: appleSegmented<int>(
+                  const [0, 1],
+                  (value) => value == 0 ? l10n.playlists : l10n.artists,
+                  _tab,
+                  (value) => setState(() => _tab = value),
+                ),
               ),
-            ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: Listenable.merge([
-                  cacheEntriesNotifier,
-                  library.changeNotifier,
-                  cacheDownloadManager.notifier,
-                ]),
-                builder: (context, child) => _tab == 0
-                    ? _playlists(l10n, textColor)
-                    : _artists(l10n, textColor),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    cacheEntriesNotifier,
+                    library.changeNotifier,
+                    cacheDownloadManager.notifier,
+                  ]),
+                  builder: (context, child) => _tab == 0
+                      ? _playlists(l10n, textColor)
+                      : _artists(l10n, textColor),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -95,7 +98,10 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
       return Center(child: Text(l10n.cacheEmpty));
     }
     return ListView(
-      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context, base: 30)),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: contentBottomInset(context, base: 30),
+      ),
       children: [
         for (final playlist in playlists)
           _row(
@@ -128,7 +134,10 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
       return Center(child: Text(l10n.cacheEmpty));
     }
     return ListView(
-      padding: EdgeInsets.only(top: 8, bottom: contentBottomInset(context, base: 30)),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: contentBottomInset(context, base: 30),
+      ),
       children: [
         for (final artist in artists)
           _row(
@@ -162,10 +171,7 @@ class _CacheGroupPageState extends State<CacheGroupPage> {
     required VoidCallback onDownload,
   }) {
     return ListTile(
-      leading: SizedBox(
-        width: 44,
-        child: Center(child: leading),
-      ),
+      leading: SizedBox(width: 44, child: Center(child: leading)),
       title: Text(
         title,
         maxLines: 1,

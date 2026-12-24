@@ -68,8 +68,9 @@ List<String> settingsCategoryKeywords(SettingsCategory category) {
     case SettingsCategory.userInterface:
       return const [
         'theme', 'color', 'font', 'home', 'layout', 'cover', 'animation',
-        'language', 'ui', '主题', '颜色', '字体', '首页', '布局', '封面', '动画',
-        '语言', '界面',
+        'language', 'ui', 'widget', 'widgets',
+        '主题', '颜色', '字体', '首页', '布局', '封面', '动画',
+        '语言', '界面', '小组件', '桌面小组件',
       ];
     case SettingsCategory.playbackLyrics:
       return const [

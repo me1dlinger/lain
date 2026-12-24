@@ -12,12 +12,13 @@ import 'package:lain/base/data/folder_scan_settings.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/base/data/setting.dart';
+import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/services/bookmark_service.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/utils/path.dart';
-import 'package:lain/base/widgets/backdrop_tint.dart';
+import 'package:lain/base/widgets/vivid_backdrop.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
@@ -41,38 +42,59 @@ class LocalMusicSettingsPage extends StatelessWidget {
   }
 }
 
-/// The same page background the other pushed settings pages use, so nothing
-/// shows through while the page slides in.
+/// The shared background for every pushed settings page.
+///
+/// In vivid mode it paints the same blurred cover and pastel wash as the root
+/// settings layer, following the main page's cover-blend setting; other themes
+/// keep the opaque page colour. Keeping this here means every settings page
+/// added later inherits the vivid cover blur automatically instead of falling
+/// back to a flat background.
 Widget opaqueSettingsPage({
   required BuildContext context,
   required String title,
   required Widget body,
   List<Widget>? actions,
 }) {
-  // A page opened from a dialog over the player keeps the player's cover
-  // colour: the main page's colour would make the editor look like a different
-  // screen entirely.
-  final tint = surfaceTintOf(context);
+  return settingsPageSurface(
+    child: myScaffold(
+      context: context,
+      body: body,
+      label: '__pushed__',
+      title: title,
+      actions: actions,
+    ),
+  );
+}
+
+/// Shared full-page background for pushed settings/report pages. It paints the
+/// vivid blurred cover (same cover blend as the root layers) or the opaque page
+/// colour for other themes. Pages that build their own Scaffold should set its
+/// background to transparent and wrap it with this widget.
+Widget settingsPageSurface({required Widget child}) {
   return ListenableBuilder(
     listenable: Listenable.merge([
       layersManager.backgroundChangeNotifier,
+      mainPageThemeNotifier,
+      mainVividPastelRatioNotifier,
+      mainVividCoverBlendNotifier,
       panelColor.valueNotifier,
       pageBackgroundColor.valueNotifier,
-      ?tint,
     ]),
-    builder: (context, child) {
-      final base = mainPageThemeNotifier.value == .vivid ? tint?.value : null;
-      return Container(
-        color: base == null
-            ? colorManager.getSpecificOpaqueBgColor()
-            : Color.alphaBlend(colorManager.getSpecificBgColor(), base),
-        child: myScaffold(
-          context: context,
-          body: body,
-          label: '__pushed__',
-          title: title,
-          actions: actions,
-        ),
+    builder: (context, _) {
+      if (mainPageThemeNotifier.value != .vivid) {
+        return Container(
+          color: colorManager.getSpecificOpaqueBgColor(),
+          child: child,
+        );
+      }
+      final coverTint = mainVividCoverTint(
+        backgroundPicture?.color ?? Colors.grey,
+      );
+      return VividCoverBackdrop(
+        picture: backgroundPicture,
+        tint: coverTint,
+        overlayAlpha: mainVividOverlayAlpha(),
+        child: child,
       );
     },
   );

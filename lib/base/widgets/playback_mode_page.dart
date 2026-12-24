@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/data/playback_mode.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -41,10 +42,7 @@ class PlaybackModePage extends StatelessWidget {
     }
   }
 
-  static String modeDescription(
-    AppLocalizations l10n,
-    AudioPlaybackMode mode,
-  ) {
+  static String modeDescription(AppLocalizations l10n, AudioPlaybackMode mode) {
     switch (mode) {
       case AudioPlaybackMode.exclusive:
         return l10n.playbackModeExclusiveDesc;
@@ -78,66 +76,70 @@ class PlaybackModePage extends StatelessWidget {
         pageBackgroundColor.valueNotifier,
       ]),
       builder: (context, child) {
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                        ),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          l10n.playbackMode,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
                             color: textColor,
                           ),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                      // Same width as the back button, so the title stays
-                      // centred.
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ValueListenableBuilder<AudioPlaybackMode>(
-                    valueListenable: playbackModeNotifier,
-                    builder: (context, mode, child) {
-                      return ListView(
-                        padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
-                        children: [
-                          // The three modes explain themselves with their
-                          // one-line descriptions, so no dividers between
-                          // them and no further sections: what the modes are
-                          // is all the page needs to say.
-                          AppleFormSection(
-                            title: l10n.playbackMode,
-                            divided: false,
-                            children: [
-                              for (final value in modes)
-                                _modeRow(l10n, value, mode),
-                            ],
+                        Expanded(
+                          child: Text(
+                            l10n.playbackMode,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
                           ),
-                          if (!isMobilePlatform)
-                            _desktopNote(l10n),
-                        ],
-                      );
-                    },
+                        ),
+                        // Same width as the back button, so the title stays
+                        // centred.
+                        const SizedBox(width: 48),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: ValueListenableBuilder<AudioPlaybackMode>(
+                      valueListenable: playbackModeNotifier,
+                      builder: (context, mode, child) {
+                        return ListView(
+                          padding: EdgeInsets.only(
+                            top: 4,
+                            bottom: contentBottomInset(context, base: 30),
+                          ),
+                          children: [
+                            // The three modes explain themselves with their
+                            // one-line descriptions, so no dividers between
+                            // them and no further sections: what the modes are
+                            // is all the page needs to say.
+                            AppleFormSection(
+                              title: l10n.playbackMode,
+                              divided: false,
+                              children: [
+                                for (final value in modes)
+                                  _modeRow(l10n, value, mode),
+                              ],
+                            ),
+                            if (!isMobilePlatform) _desktopNote(l10n),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -204,15 +206,16 @@ class PlaybackModePage extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: textColor.withAlpha(160)),
+          Icon(
+            Icons.info_outline_rounded,
+            size: 16,
+            color: textColor.withAlpha(160),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n.playbackModeDesktopNote,
-              style: TextStyle(
-                fontSize: 13,
-                color: textColor.withAlpha(160),
-              ),
+              style: TextStyle(fontSize: 13, color: textColor.withAlpha(160)),
             ),
           ),
         ],

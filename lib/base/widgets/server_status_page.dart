@@ -12,6 +12,7 @@ import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/my_divider.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
 /// Server status of a stream source (Navidrome or Emby): whether it answers
@@ -108,14 +109,16 @@ class _ServerStatusPageState extends State<ServerStatusPage> {
         pageBackgroundColor.valueNotifier,
       ]),
       builder: (context, child) {
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                _header(l10n, textColor),
-                Expanded(child: _body(l10n, textColor)),
-              ],
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _header(l10n, textColor),
+                  Expanded(child: _body(l10n, textColor)),
+                ],
+              ),
             ),
           ),
         );

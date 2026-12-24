@@ -16,6 +16,7 @@ import 'package:lain/base/services/source_health.dart';
 import 'package:lain/base/utils/source_type.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/custom_text_field.dart';
 import 'package:lain/base/widgets/server_status_page.dart';
@@ -65,86 +66,90 @@ class _ServerListPageState extends State<ServerListPage> {
         sourceHealth.entries,
       ]),
       builder: (context, child) {
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                        ),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      // Two actions on the right, so the title needs the same
-                      // gap on the left to stay centred.
-                      const SizedBox(width: 48),
-                      Expanded(
-                        child: Text(
-                          l10n.servers,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
                             color: textColor,
                           ),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.refresh,
-                        icon: Icon(
-                          Icons.refresh_rounded,
-                          color: refreshing
-                              ? textColor.withAlpha(90)
-                              : textColor,
-                        ),
-                        onPressed: refreshing ? null : _refreshHealth,
-                      ),
-                      IconButton(
-                        tooltip: l10n.addServer,
-                        icon: Icon(Icons.add_rounded, color: textColor),
-                        onPressed: busy
-                            ? null
-                            : offlineModeNotifier.value
-                            ? () => showCenterMessage(l10n.offlineModeBlocked)
-                            : () => _edit(null),
-                      ),
-                    ],
-                  ),
-                ),
-                if (busy || refreshing) const LinearProgressIndicator(),
-                Expanded(
-                  child: ListView(
-                    // The pushed page sits above the root layers, so the
-                    // floating play bar can cover the last row.
-                    padding: EdgeInsets.fromLTRB(
-                      12,
-                      4,
-                      12,
-                      contentBottomInset(context, base: 24),
-                    ),
-                    children: [
-                      for (final server in config.servers)
-                        _serverRow(l10n, server, textColor),
-                      if (config.servers.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 30),
-                          child: Center(
-                            child: Text(
-                              l10n.noData,
-                              style: TextStyle(color: textColor.withAlpha(150)),
+                        // Two actions on the right, so the title needs the same
+                        // gap on the left to stay centred.
+                        const SizedBox(width: 48),
+                        Expanded(
+                          child: Text(
+                            l10n.servers,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
                             ),
                           ),
                         ),
-                    ],
+                        IconButton(
+                          tooltip: l10n.refresh,
+                          icon: Icon(
+                            Icons.refresh_rounded,
+                            color: refreshing
+                                ? textColor.withAlpha(90)
+                                : textColor,
+                          ),
+                          onPressed: refreshing ? null : _refreshHealth,
+                        ),
+                        IconButton(
+                          tooltip: l10n.addServer,
+                          icon: Icon(Icons.add_rounded, color: textColor),
+                          onPressed: busy
+                              ? null
+                              : offlineModeNotifier.value
+                              ? () => showCenterMessage(l10n.offlineModeBlocked)
+                              : () => _edit(null),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  if (busy || refreshing) const LinearProgressIndicator(),
+                  Expanded(
+                    child: ListView(
+                      // The pushed page sits above the root layers, so the
+                      // floating play bar can cover the last row.
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        4,
+                        12,
+                        contentBottomInset(context, base: 24),
+                      ),
+                      children: [
+                        for (final server in config.servers)
+                          _serverRow(l10n, server, textColor),
+                        if (config.servers.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 30),
+                            child: Center(
+                              child: Text(
+                                l10n.noData,
+                                style: TextStyle(
+                                  color: textColor.withAlpha(150),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -522,128 +527,130 @@ class _ServerEditPageState extends State<ServerEditPage> {
     final textColor = colorManager.getSpecificTextColor();
     final kinds = serverTypes;
 
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: textColor,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.server == null ? l10n.addServer : l10n.edit,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_ios_new_rounded,
                         color: textColor,
                       ),
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                // Leave room for the mini player: this page is pushed above the
-                // root layers, but the play bar still sits at the bottom of the
-                // screen and used to cover the test-and-save button.
-                padding: EdgeInsets.only(
-                  bottom: contentBottomInset(context, base: 30),
+                    Expanded(
+                      child: Text(
+                        widget.server == null ? l10n.addServer : l10n.edit,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
                 ),
-                children: [
-                  // A server's kind is part of its identity (and its database),
-                  // so it is chosen when the server is created and not changed
-                  // afterwards.
-                  if (widget.server == null)
+              ),
+              Expanded(
+                child: ListView(
+                  // Leave room for the mini player: this page is pushed above the
+                  // root layers, but the play bar still sits at the bottom of the
+                  // screen and used to cover the test-and-save button.
+                  padding: EdgeInsets.only(
+                    bottom: contentBottomInset(context, base: 30),
+                  ),
+                  children: [
+                    // A server's kind is part of its identity (and its database),
+                    // so it is chosen when the server is created and not changed
+                    // afterwards.
+                    if (widget.server == null)
+                      AppleFormSection(
+                        title: l10n.serverType,
+                        children: [
+                          appleSegmented<SourceType>(
+                            kinds,
+                            (value) => getSourceTypeDisplayName(l10n, value),
+                            type,
+                            (value) => setState(() {
+                              type = value;
+                              publicEditor.type = value;
+                              lanEditor.type = value;
+                            }),
+                          ),
+                        ],
+                      ),
                     AppleFormSection(
-                      title: l10n.serverType,
+                      title: l10n.servers,
                       children: [
-                        appleSegmented<SourceType>(
-                          kinds,
-                          (value) => getSourceTypeDisplayName(l10n, value),
-                          type,
-                          (value) => setState(() {
-                            type = value;
-                            publicEditor.type = value;
-                            lanEditor.type = value;
-                          }),
+                        appleTextFieldRow(
+                          l10n.serverName,
+                          nameTmp,
+                          placeholder: getSourceTypeDisplayName(l10n, type),
+                        ),
+                        appleTextFieldRow(l10n.username, usernameTmp),
+                        appleFormRow(
+                          l10n.password,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: appleTextField(
+                                  passwordTmp,
+                                  obscure: obscure,
+                                ),
+                              ),
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                icon: Icon(
+                                  obscure
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 18,
+                                  color: textColor,
+                                ),
+                                onPressed: () =>
+                                    setState(() => obscure = !obscure),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  AppleFormSection(
-                    title: l10n.servers,
-                    children: [
-                      appleTextFieldRow(
-                        l10n.serverName,
-                        nameTmp,
-                        placeholder: getSourceTypeDisplayName(l10n, type),
+                    _addressSection(l10n.publicAddress, publicEditor),
+                    _addressSection(l10n.lanAddress, lanEditor),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                      child: appleFilledButton(
+                        l10n.testAndSave,
+                        saving ? null : _save,
+                        busy: saving,
                       ),
-                      appleTextFieldRow(l10n.username, usernameTmp),
-                      appleFormRow(
-                        l10n.password,
-                        Row(
-                          children: [
-                            Expanded(
-                              child: appleTextField(
-                                passwordTmp,
-                                obscure: obscure,
-                              ),
-                            ),
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              icon: Icon(
-                                obscure
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 18,
-                                color: textColor,
-                              ),
-                              onPressed: () =>
-                                  setState(() => obscure = !obscure),
-                            ),
-                          ],
+                    ),
+                    if (widget.server != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: appleTextButton(
+                          l10n.delete,
+                          saving ? null : _delete,
+                          color: Colors.red,
                         ),
                       ),
-                    ],
-                  ),
-                  _addressSection(l10n.publicAddress, publicEditor),
-                  _addressSection(l10n.lanAddress, lanEditor),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                    child: appleFilledButton(
-                      l10n.testAndSave,
-                      saving ? null : _save,
-                      busy: saving,
-                    ),
-                  ),
-                  if (widget.server != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: appleTextButton(
-                        l10n.delete,
-                        saving ? null : _delete,
-                        color: Colors.red,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

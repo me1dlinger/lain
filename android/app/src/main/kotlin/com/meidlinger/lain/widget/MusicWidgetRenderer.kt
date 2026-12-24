@@ -9,10 +9,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
+import android.view.View
 import android.widget.RemoteViews
 import com.meidlinger.lain.MainActivity
 import com.meidlinger.lain.R
@@ -21,8 +23,8 @@ import java.io.File
 /**
  * Builds the home screen widget views from the state the Flutter side pushed.
  *
- * Everything is flat by design: a solid rounded panel, monochrome icons and
- * text, no gradients or accent colours.
+ * The panel is a generated rounded gradient (following the widget theme and,
+ * in pastel mode, the playing cover); icons and text follow the same palette.
  */
 object MusicWidgetRenderer {
     // Hard caps on top of the layouts' `maxLines="1" + ellipsize="end"`, so a very
@@ -36,12 +38,8 @@ object MusicWidgetRenderer {
     private const val COVER_RADIUS_DP = 10f
 
     private val coverCache = LruCache<String, Bitmap>(4)
-    private var transparentCover: Bitmap? = null
-
-    private fun emptyCover(): Bitmap =
-        transparentCover ?: Bitmap
-            .createBitmap(1, 1, Bitmap.Config.ARGB_8888)
-            .also { transparentCover = it }
+    private val backgroundCache = LruCache<String, Bitmap>(8)
+    private val placeholderCache = LruCache<Int, Bitmap>(6)
 
     fun update(
         context: Context,
@@ -51,8 +49,9 @@ object MusicWidgetRenderer {
         withLyrics: Boolean,
     ) {
         val state = MusicWidgetStore.read(data)
+        val appearance = MusicWidgetStore.readAppearance(data)
         for (id in ids) {
-            manager.updateAppWidget(id, build(context, id, state, withLyrics))
+            manager.updateAppWidget(id, build(context, id, state, appearance, withLyrics))
         }
     }
 
@@ -60,10 +59,18 @@ object MusicWidgetRenderer {
         context: Context,
         widgetId: Int,
         state: MusicWidgetState,
+        appearance: MusicWidgetAppearance,
         withLyrics: Boolean,
     ): RemoteViews {
         val layout = if (withLyrics) R.layout.widget_player_4x2 else R.layout.widget_player_2x2
         val views = RemoteViews(context.packageName, layout)
+
+        // The generated rounded gradient supplies the panel colour and keeps
+        // transparent corners, so it can follow the widget theme and cover.
+        views.setImageViewBitmap(
+            R.id.widget_bg,
+            backgroundBitmap(appearance, wide = withLyrics),
+        )
 
         val title = if (state.hasSong) {
             MusicWidgetStore.ellipsize(state.title, MAX_TITLE)
@@ -71,26 +78,72 @@ object MusicWidgetRenderer {
             context.getString(R.string.widget_empty_title)
         }
         views.setTextViewText(R.id.widget_title, title)
+        views.setTextColor(R.id.widget_title, appearance.textPrimary)
         views.setTextViewText(
             R.id.widget_artist,
             MusicWidgetStore.ellipsize(state.artist, MAX_ARTIST),
+        )
+        views.setTextColor(
+            R.id.widget_artist,
+            if (withLyrics) appearance.textPrimary else appearance.textSecondary,
         )
         if (withLyrics) {
             views.setTextViewText(
                 R.id.widget_lyric,
                 MusicWidgetStore.ellipsize(state.lyric, MAX_LYRIC),
             )
+            views.setTextColor(R.id.widget_lyric, appearance.textSecondary)
         }
 
-        val cover = coverBitmap(context, state.coverPath)
-        // A transparent 1x1 rather than a null bitmap: setting null through
-        // RemoteViews is not reliably supported, and this keeps the rounded
-        // placeholder background of the view visible.
-        views.setImageViewBitmap(R.id.widget_cover, cover ?: emptyCover())
+        views.setViewVisibility(
+            R.id.widget_cover,
+            if (appearance.showCover) View.VISIBLE else View.GONE,
+        )
+        if (appearance.showCover) {
+            val cover = coverBitmap(context, state.coverPath)
+                ?: placeholderCover(appearance.coverPlaceholder)
+            views.setImageViewBitmap(R.id.widget_cover, cover)
+        }
+        views.setViewVisibility(
+            R.id.widget_title,
+            if (appearance.showTitle) View.VISIBLE else View.GONE,
+        )
+        views.setViewVisibility(
+            R.id.widget_artist,
+            if (appearance.showArtist) View.VISIBLE else View.GONE,
+        )
+        if (withLyrics) {
+            views.setViewVisibility(
+                R.id.widget_lyric,
+                if (appearance.showLyric) View.VISIBLE else View.GONE,
+            )
+        }
+        views.setViewVisibility(
+            R.id.widget_controls,
+            if (appearance.showControls) View.VISIBLE else View.GONE,
+        )
 
+        val dark = appearance.theme == "dark"
+        views.setImageViewResource(
+            R.id.widget_prev,
+            if (dark) R.drawable.ic_widget_skip_previous_dark else R.drawable.ic_widget_skip_previous,
+        )
+        views.setImageViewResource(
+            R.id.widget_next,
+            if (dark) R.drawable.ic_widget_skip_next_dark else R.drawable.ic_widget_skip_next,
+        )
         views.setImageViewResource(
             R.id.widget_toggle,
-            if (state.isPlaying) R.drawable.ic_widget_pause_filled else R.drawable.ic_widget_play_filled,
+            if (state.isPlaying) {
+                if (dark) R.drawable.ic_widget_pause_filled_dark else R.drawable.ic_widget_pause_filled
+            } else {
+                if (dark) R.drawable.ic_widget_play_filled_dark else R.drawable.ic_widget_play_filled
+            },
+        )
+        views.setInt(
+            R.id.widget_toggle,
+            "setBackgroundResource",
+            if (dark) R.drawable.widget_play_button_background_dark else R.drawable.widget_play_button_background,
         )
         views.setContentDescription(
             R.id.widget_toggle,
@@ -146,6 +199,42 @@ object MusicWidgetRenderer {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+    }
+
+    private fun backgroundBitmap(appearance: MusicWidgetAppearance, wide: Boolean): Bitmap {
+        val key = "${appearance.theme}|${appearance.backgroundStart}|${appearance.backgroundEnd}|$wide"
+        backgroundCache.get(key)?.let { return it }
+
+        val width = if (wide) 560 else 280
+        val height = if (wide) 260 else 280
+        val radius = 50f
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(
+            0f,
+            0f,
+            width.toFloat(),
+            height.toFloat(),
+            appearance.backgroundStart,
+            appearance.backgroundEnd,
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint)
+        backgroundCache.put(key, bitmap)
+        return bitmap
+    }
+
+    private fun placeholderCover(color: Int): Bitmap {
+        placeholderCache.get(color)?.let { return it }
+
+        val size = 128
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), 22f, 22f, paint)
+        placeholderCache.put(color, bitmap)
+        return bitmap
     }
 
     /** Rounded, centre-cropped cover, or null when there is nothing to show. */

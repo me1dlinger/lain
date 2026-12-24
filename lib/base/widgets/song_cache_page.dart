@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -57,114 +58,121 @@ class _SongCachePageState extends State<SongCachePage> {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
 
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              // Both sides carry the same width (one 48px button vs two), so
-              // the title is centred against the screen padding.
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: textColor,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  // Balances the second button on the right-hand group.
-                  const SizedBox(width: 48),
-                  Expanded(
-                    child: Text(
-                      l10n.cacheSongs,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                // Both sides carry the same width (one 48px button vs two), so
+                // the title is centred against the screen padding.
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_ios_new_rounded,
                         color: textColor,
                       ),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    // Balances the second button on the right-hand group.
+                    const SizedBox(width: 48),
+                    Expanded(
+                      child: Text(
+                        l10n.cacheSongs,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.list_alt_rounded, color: textColor),
+                      onPressed: () {
+                        pushSettingsPage<void>(
+                          context,
+                          settingsPageRoute<void>(() => const CacheTasksPage()),
+                        );
+                      },
+                    ),
+                    IconButton(
+                      tooltip: l10n.clearCache,
+                      icon: Icon(Icons.delete_outline, color: textColor),
+                      onPressed: () async {
+                        // Two steps: clearing the audio cache is not reversible.
+                        if (!await showConfirmDialog(
+                          context,
+                          l10n.clearCacheConfirm,
+                        )) {
+                          return;
+                        }
+                        if (!context.mounted) {
+                          return;
+                        }
+                        if (!await showConfirmDialog(
+                          context,
+                          l10n.clearCacheConfirmAgain,
+                        )) {
+                          return;
+                        }
+                        await library.clearCache();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: TextField(
+                  controller: _searchController,
+                  style: TextStyle(fontSize: 14, color: textColor),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    prefixIcon: Icon(Icons.search_rounded, size: 20),
+                    hintText: l10n.cacheSearchHint,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(Icons.list_alt_rounded, color: textColor),
-                    onPressed: () {
-                      pushSettingsPage<void>(
-                        context,
-                        settingsPageRoute<void>(() => const CacheTasksPage()),
-                      );
-                    },
-                  ),
-                  IconButton(
-                    tooltip: l10n.clearCache,
-                    icon: Icon(Icons.delete_outline, color: textColor),
-                    onPressed: () async {
-                      // Two steps: clearing the audio cache is not reversible.
-                      if (!await showConfirmDialog(
-                        context,
-                        l10n.clearCacheConfirm,
-                      )) {
-                        return;
-                      }
-                      if (!context.mounted) {
-                        return;
-                      }
-                      if (!await showConfirmDialog(
-                        context,
-                        l10n.clearCacheConfirmAgain,
-                      )) {
-                        return;
-                      }
-                      await library.clearCache();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: TextField(
-                controller: _searchController,
-                style: TextStyle(fontSize: 14, color: textColor),
-                decoration: InputDecoration(
-                  isDense: true,
-                  prefixIcon: Icon(Icons.search_rounded, size: 20),
-                  hintText: l10n.cacheSearchHint,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  onChanged: (value) => setState(() => _query = value),
                 ),
-                onChanged: (value) => setState(() => _query = value),
               ),
-            ),
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: cacheEntriesNotifier,
-                builder: (context, entries, child) {
-                  final songs = groupCacheBySong(entries)
-                      .where(_matches)
-                      .toList();
-                  if (songs.isEmpty) {
-                    return Center(
-                      child: Text(
-                        _query.trim().isEmpty ? l10n.cacheEmpty : l10n.noResults,
-                        style: TextStyle(color: textColor.withAlpha(160)),
+              Expanded(
+                child: ValueListenableBuilder(
+                  valueListenable: cacheEntriesNotifier,
+                  builder: (context, entries, child) {
+                    final songs = groupCacheBySong(
+                      entries,
+                    ).where(_matches).toList();
+                    if (songs.isEmpty) {
+                      return Center(
+                        child: Text(
+                          _query.trim().isEmpty
+                              ? l10n.cacheEmpty
+                              : l10n.noResults,
+                          style: TextStyle(color: textColor.withAlpha(160)),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      padding: EdgeInsets.only(
+                        top: 4,
+                        bottom: contentBottomInset(context, base: 30),
                       ),
+                      itemCount: songs.length,
+                      itemBuilder: (context, index) {
+                        return _row(context, songs[index], textColor);
+                      },
                     );
-                  }
-                  return ListView.builder(
-                    padding: EdgeInsets.only(top: 4, bottom: contentBottomInset(context, base: 30)),
-                    itemCount: songs.length,
-                    itemBuilder: (context, index) {
-                      return _row(context, songs[index], textColor);
-                    },
-                  );
-                },
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -174,7 +182,8 @@ class _SongCachePageState extends State<SongCachePage> {
     final l10n = AppLocalizations.of(context);
     final song = cached.song;
     final size = '${(cached.size / (1024 * 1024)).toStringAsFixed(1)}MB';
-    final hasLyric = cached.lyric != null || (song?.lrcPath?.isNotEmpty ?? false);
+    final hasLyric =
+        cached.lyric != null || (song?.lrcPath?.isNotEmpty ?? false);
     return ListTile(
       leading: CoverArtWidget(
         size: 44,
@@ -217,10 +226,7 @@ class _SongCachePageState extends State<SongCachePage> {
               }
             },
             itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'song',
-                child: Text(l10n.deleteSongCache),
-              ),
+              PopupMenuItem(value: 'song', child: Text(l10n.deleteSongCache)),
               if (hasLyric)
                 PopupMenuItem(
                   value: 'lyric',

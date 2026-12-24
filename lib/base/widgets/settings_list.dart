@@ -70,9 +70,9 @@ import 'package:lain/base/widgets/home_layout_settings.dart';
 import 'package:lain/base/widgets/local_library_tools_page.dart';
 import 'package:lain/base/widgets/hidden_songs_page.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
-import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/base/widgets/theme_settings_page.dart';
+import 'package:lain/base/widgets/widget_settings_page.dart';
 import 'package:lain/base/widgets/stats_page.dart';
 import 'package:lain/base/data/service_settings.dart';
 import 'package:lain/base/data/setting.dart';
@@ -98,26 +98,12 @@ class SettingsCategoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    // The page slides in over the settings menu, so it has to paint an opaque
-    // background: with a transparent one the menu's text showed through the
-    // moving page.
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        layersManager.backgroundChangeNotifier,
-        panelColor.valueNotifier,
-        pageBackgroundColor.valueNotifier,
-      ]),
-      builder: (context, child) {
-        return Container(
-          color: colorManager.getSpecificOpaqueBgColor(),
-          child: myScaffold(
-            context: context,
-            body: SettingsList(category: category, iconSize: 30),
-            label: '__pushed__',
-            title: settingsCategoryTitle(l10n, category),
-          ),
-        );
-      },
+    // Use the shared pushed-page shell so vivid categories keep the root
+    // settings menu's blurred cover backdrop (and its cover-blend setting).
+    return opaqueSettingsPage(
+      context: context,
+      title: settingsCategoryTitle(l10n, category),
+      body: SettingsList(category: category, iconSize: 30),
     );
   }
 }
@@ -448,6 +434,7 @@ class _SettingsListState extends State<SettingsList> {
         return [
           appleSectionTitle(l10n.settingsSectionAppearance),
           themeListTile(context, l10n),
+          if (Platform.isAndroid) widgetsListTile(context, l10n),
           shareCardSettingsListTile(context, l10n),
           languageListTile(context, l10n),
           if (viewModeNotifier.value != .bigPicture)
@@ -2021,6 +2008,24 @@ class _SettingsListState extends State<SettingsList> {
         pushSettingsPage<void>(
           context,
           settingsPageRoute<void>(() => const ThemeSettingsPage()),
+        );
+      },
+    );
+  }
+
+  Widget widgetsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(
+        Icons.widgets_rounded,
+        size: iconSize,
+        color: iconColor.value,
+      ),
+      title: Text(l10n.widgets),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        pushSettingsPage<void>(
+          context,
+          settingsPageRoute<void>(() => const WidgetSettingsPage()),
         );
       },
     );

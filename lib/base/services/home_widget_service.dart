@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/audio_handler.dart';
+import 'package:lain/base/data/home_widget_settings.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/logger.dart';
@@ -12,6 +13,85 @@ import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 
 class HomeWidgetService {
+  static int _signedColor(Color color) => color.toARGB32().toSigned(32);
+
+  /// Pushes the widget theme, element switches and the resolved palette the
+  /// Android renderer draws with. Kept separate so changing a switch or the
+  /// theme can refresh placed widgets without waiting for playback.
+  static Future<void> _saveWidgetAppearance() async {
+    try {
+      if (!Platform.isAndroid) {
+        return;
+      }
+      final theme = homeWidgetThemeNotifier.value;
+      final colors = homeWidgetColorsFor(
+        theme,
+        currentCoverColorNotifier.value,
+      );
+      await HomeWidget.saveWidgetData('widgetTheme', theme.name);
+      await HomeWidget.saveWidgetData(
+        'widgetBgStart',
+        _signedColor(colors.backgroundStart),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetBgEnd',
+        _signedColor(colors.backgroundEnd),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetTextPrimary',
+        _signedColor(colors.textPrimary),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetTextSecondary',
+        _signedColor(colors.textSecondary),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetButtonFill',
+        _signedColor(colors.buttonFill),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetButtonGlyph',
+        _signedColor(colors.buttonGlyph),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetCoverPlaceholder',
+        _signedColor(colors.coverPlaceholder),
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetShowCover',
+        homeWidgetShowCoverNotifier.value,
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetShowTitle',
+        homeWidgetShowTitleNotifier.value,
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetShowArtist',
+        homeWidgetShowArtistNotifier.value,
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetShowLyric',
+        homeWidgetShowLyricNotifier.value,
+      );
+      await HomeWidget.saveWidgetData(
+        'widgetShowControls',
+        homeWidgetShowControlsNotifier.value,
+      );
+    } catch (error) {
+      logger.output("widget appearance save error: $error");
+    }
+  }
+
+  /// Applies the widget settings page edits to widgets already on the home
+  /// screen right away.
+  static Future<void> updateWidgetSettings() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    await _saveWidgetAppearance();
+    await reloadNowPlayingWidget();
+  }
+
   /// Android home screen widgets, addressed by fully qualified class name: the
   /// home_widget plugin resolves `androidName` against the application id, and
   /// these providers live in a sub-package.
@@ -49,6 +129,9 @@ class HomeWidgetService {
   }
 
   static Future<void> updateNowPlayingWidget() async {
+    if (Platform.isAndroid) {
+      await _saveWidgetAppearance();
+    }
     try {
       final song = currentSongNotifier.value;
       if (song != null) {

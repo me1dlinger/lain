@@ -5,6 +5,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/my_switch.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/layer/layers_manager.dart';
@@ -101,132 +102,134 @@ class ServiceSettingsPage extends StatelessWidget {
       ]),
       builder: (context, child) {
         final enabled = switchNotifier?.value ?? true;
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                        ),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
                             color: textColor,
                           ),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.only(
-                      top: 4,
-                      bottom: contentBottomInset(context, base: 30),
-                    ),
-                    children: [
-                      if (switchNotifier != null && switchTitle != null) ...[
-                        ListTile(
-                          title: Text(
-                            switchTitle!,
-                            style: TextStyle(fontSize: 15, color: textColor),
-                          ),
-                          trailing: SizedBox(
-                            width: 50,
-                            child: MySwitch(
-                              valueNotifier: switchNotifier,
-                              onToggleCallBack: () => setting.save(),
+                        Expanded(
+                          child: Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
                             ),
                           ),
                         ),
-                        if (switchDescription != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                            child: Text(
-                              switchDescription!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.4,
-                                color: textColor.withAlpha(150),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.only(
+                        top: 4,
+                        bottom: contentBottomInset(context, base: 30),
+                      ),
+                      children: [
+                        if (switchNotifier != null && switchTitle != null) ...[
+                          ListTile(
+                            title: Text(
+                              switchTitle!,
+                              style: TextStyle(fontSize: 15, color: textColor),
+                            ),
+                            trailing: SizedBox(
+                              width: 50,
+                              child: MySwitch(
+                                valueNotifier: switchNotifier,
+                                onToggleCallBack: () => setting.save(),
                               ),
                             ),
                           ),
-                      ],
-                      appleSectionTitle(sectionTitle),
-                      Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: textColor.withAlpha(20),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                          if (switchDescription != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                              child: Text(
+                                switchDescription!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: textColor.withAlpha(150),
+                                ),
+                              ),
+                            ),
+                        ],
+                        appleSectionTitle(sectionTitle),
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 20),
+                          decoration: BoxDecoration(
+                            color: textColor.withAlpha(20),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          leading: glyph != null
-                              ? Text(
-                                  glyph!,
-                                  style: TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.6,
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                            ),
+                            leading: glyph != null
+                                ? Text(
+                                    glyph!,
+                                    style: TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.6,
+                                      color: textColor.withAlpha(
+                                        enabled ? 220 : 90,
+                                      ),
+                                    ),
+                                  )
+                                : Icon(
+                                    iconData,
+                                    size: 24,
                                     color: textColor.withAlpha(
                                       enabled ? 220 : 90,
                                     ),
                                   ),
-                                )
-                              : Icon(
-                                  iconData,
-                                  size: 24,
-                                  color: textColor.withAlpha(
-                                    enabled ? 220 : 90,
-                                  ),
-                                ),
-                          title: Text(
-                            serverTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: textColor.withAlpha(enabled ? 220 : 90),
+                            title: Text(
+                              serverTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: textColor.withAlpha(enabled ? 220 : 90),
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            serverSubtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textColor.withAlpha(enabled ? 150 : 70),
+                            subtitle: Text(
+                              serverSubtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: textColor.withAlpha(enabled ? 150 : 70),
+                              ),
                             ),
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              color: textColor.withAlpha(enabled ? 160 : 70),
+                            ),
+                            onTap: enabled ? () => onEdit(context) : null,
                           ),
-                          trailing: Icon(
-                            Icons.chevron_right_rounded,
-                            color: textColor.withAlpha(enabled ? 160 : 70),
-                          ),
-                          onTap: enabled ? () => onEdit(context) : null,
                         ),
-                      ),
-                      if (footer != null) footer!,
-                    ],
+                        if (footer != null) footer!,
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -327,129 +330,131 @@ class _ServiceServerFormPageState extends State<ServiceServerFormPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: textColor,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        Icons.arrow_back_ios_new_rounded,
                         color: textColor,
                       ),
+                      onPressed: () => Navigator.of(context).maybePop(),
                     ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.only(
-                  bottom: contentBottomInset(context, base: 30),
-                ),
-                children: [
-                  AppleFormSection(
-                    title: widget.title,
-                    children: [
-                      appleTextFieldRow(
-                        l10n.commentServerName,
-                        nameTmp,
-                        placeholder: widget.defaultName,
-                      ),
-                      appleSegmented<String>(
-                        const ['http', 'https'],
-                        (value) => value,
-                        scheme,
-                        (value) => setState(() => scheme = value),
-                      ),
-                    ],
-                  ),
-                  _addressSection(
-                    l10n.lanAddress,
-                    lanHostTmp,
-                    lanPortTmp,
-                    lanIgnoreCert,
-                  ),
-                  _addressSection(
-                    l10n.publicAddress,
-                    publicHostTmp,
-                    publicPortTmp,
-                    publicIgnoreCert,
-                  ),
-                  AppleFormSection(
-                    title: l10n.apiKeyHint,
-                    children: [
-                      appleFormRow(
-                        l10n.apiKey,
-                        Row(
-                          children: [
-                            Expanded(
-                              child: appleTextField(
-                                apiKeyTmp,
-                                obscure: obscure,
-                              ),
-                            ),
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              icon: Icon(
-                                obscure
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 18,
-                                color: textColor,
-                              ),
-                              onPressed: () =>
-                                  setState(() => obscure = !obscure),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    Expanded(
                       child: Text(
-                        error!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: Colors.red,
+                        widget.title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
                         ),
                       ),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                    child: appleFilledButton(
-                      l10n.testAndSave,
-                      saving ? null : _save,
-                      busy: saving,
-                    ),
-                  ),
-                ],
+                    const SizedBox(width: 48),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.only(
+                    bottom: contentBottomInset(context, base: 30),
+                  ),
+                  children: [
+                    AppleFormSection(
+                      title: widget.title,
+                      children: [
+                        appleTextFieldRow(
+                          l10n.commentServerName,
+                          nameTmp,
+                          placeholder: widget.defaultName,
+                        ),
+                        appleSegmented<String>(
+                          const ['http', 'https'],
+                          (value) => value,
+                          scheme,
+                          (value) => setState(() => scheme = value),
+                        ),
+                      ],
+                    ),
+                    _addressSection(
+                      l10n.lanAddress,
+                      lanHostTmp,
+                      lanPortTmp,
+                      lanIgnoreCert,
+                    ),
+                    _addressSection(
+                      l10n.publicAddress,
+                      publicHostTmp,
+                      publicPortTmp,
+                      publicIgnoreCert,
+                    ),
+                    AppleFormSection(
+                      title: l10n.apiKeyHint,
+                      children: [
+                        appleFormRow(
+                          l10n.apiKey,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: appleTextField(
+                                  apiKeyTmp,
+                                  obscure: obscure,
+                                ),
+                              ),
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                icon: Icon(
+                                  obscure
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                  size: 18,
+                                  color: textColor,
+                                ),
+                                onPressed: () =>
+                                    setState(() => obscure = !obscure),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (error != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        child: Text(
+                          error!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.4,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                      child: appleFilledButton(
+                        l10n.testAndSave,
+                        saving ? null : _save,
+                        busy: saving,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

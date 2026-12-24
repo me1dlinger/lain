@@ -29,6 +29,7 @@ import 'package:lain/base/data/library_naming.dart';
 import 'package:lain/base/data/notice_setting.dart';
 import 'package:lain/base/data/offline_setting.dart';
 import 'package:lain/base/data/theme_customization.dart';
+import 'package:lain/base/data/home_widget_settings.dart';
 import 'package:lain/base/data/playback_effect_settings.dart';
 import 'package:lain/base/data/personal_scrobble.dart';
 import 'package:lain/base/data/playback_mode.dart';
@@ -235,6 +236,7 @@ class Setting {
       orElse: () => ThemeType.vivid,
     );
     loadThemeCustomization(json);
+    loadHomeWidgetSettings(json);
 
     final savedLyricsOffset = json['lyricsFontSizeOffset'] as double?;
     final savedFullscreenOffset = json['lyricsFullscreenFontSizeOffset'];
@@ -530,6 +532,7 @@ class Setting {
         'mainPageTheme': mainPageThemeNotifier.value.name,
         'lyricsPageTheme': lyricsPageThemeNotifier.value.name,
         ...themeCustomizationSettings(),
+        ...homeWidgetSettings(),
 
         'lyricsFontSizeOffset': lyricsFontSizeOffsetNotifier.value,
         'lyricsFullscreenFontSizeOffset':

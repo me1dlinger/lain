@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/offline_setting.dart';
@@ -314,61 +315,68 @@ class _CommentPageViewState extends State<CommentPageView>
         // contrast with that surface, not with the player's current lyrics
         // palette. Recompute it when the surface changes.
         final textColor = _fgOnPage();
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: textColor,
-                        ),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      Expanded(
-                        child: Text(
-                          l10n.comments,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_new_rounded,
                             color: textColor,
                           ),
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ),
-                      // Keeps the title centred against the back arrow.
-                      const SizedBox(width: 48),
-                    ],
+                        Expanded(
+                          child: Text(
+                            l10n.comments,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                          ),
+                        ),
+                        // Keeps the title centred against the back arrow.
+                        const SizedBox(width: 48),
+                      ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(12, 4, 12, contentBottomInset(context, base: 24)),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: _songHeader(l10n, textColor),
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        4,
+                        12,
+                        contentBottomInset(context, base: 24),
                       ),
-                      if (_server != null) ...[
-                        const SizedBox(height: 8),
+                      children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: _matchedRow(l10n, textColor),
+                          child: _songHeader(l10n, textColor),
                         ),
-                        const SizedBox(height: 8),
-                        _sortChips(l10n),
+                        if (_server != null) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: _matchedRow(l10n, textColor),
+                          ),
+                          const SizedBox(height: 8),
+                          _sortChips(l10n),
+                        ],
+                        const SizedBox(height: 12),
+                        ..._body(l10n, textColor),
                       ],
-                      const SizedBox(height: 12),
-                      ..._body(l10n, textColor),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

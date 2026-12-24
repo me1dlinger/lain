@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/services/color_manager.dart';
@@ -35,45 +36,49 @@ class _DownloadsPageState extends State<DownloadsPage> {
     final l10n = AppLocalizations.of(context);
     final textColor = colorManager.getSpecificTextColor();
 
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(l10n, textColor),
-            _queueControls(textColor),
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: downloadTasksNotifier,
-                builder: (context, tasks, child) {
-                  return ValueListenableBuilder(
-                    valueListenable: downloadsNotifier,
-                    builder: (context, items, child) {
-                      if (tasks.isEmpty && items.isEmpty) {
-                        return Center(child: Text(l10n.noDownloads));
-                      }
-                      return ListView(
-                        padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
-                        children: [
-                          _folderLine(l10n, textColor),
-                          if (tasks.isNotEmpty) ...[
-                            _sectionTitle(l10n.downloadTasks, textColor),
-                            for (final task in tasks)
-                              _taskRow(task, textColor, l10n),
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(l10n, textColor),
+              _queueControls(textColor),
+              Expanded(
+                child: ValueListenableBuilder(
+                  valueListenable: downloadTasksNotifier,
+                  builder: (context, tasks, child) {
+                    return ValueListenableBuilder(
+                      valueListenable: downloadsNotifier,
+                      builder: (context, items, child) {
+                        if (tasks.isEmpty && items.isEmpty) {
+                          return Center(child: Text(l10n.noDownloads));
+                        }
+                        return ListView(
+                          padding: EdgeInsets.only(
+                            bottom: contentBottomInset(context, base: 30),
+                          ),
+                          children: [
+                            _folderLine(l10n, textColor),
+                            if (tasks.isNotEmpty) ...[
+                              _sectionTitle(l10n.downloadTasks, textColor),
+                              for (final task in tasks)
+                                _taskRow(task, textColor, l10n),
+                            ],
+                            if (items.isNotEmpty) ...[
+                              _sectionTitle(l10n.downloads, textColor),
+                              for (final item in items)
+                                _row(item, l10n, textColor),
+                            ],
                           ],
-                          if (items.isNotEmpty) ...[
-                            _sectionTitle(l10n.downloads, textColor),
-                            for (final item in items)
-                              _row(item, l10n, textColor),
-                          ],
-                        ],
-                      );
-                    },
-                  );
-                },
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -222,11 +227,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
             },
           ),
           IconButton(
-            icon: Icon(
-              Icons.close_rounded,
-              size: 20,
-              color: textColor,
-            ),
+            icon: Icon(Icons.close_rounded, size: 20, color: textColor),
             onPressed: () => downloadManager.deleteTask(task),
           ),
         ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/stats.dart';
@@ -98,23 +99,25 @@ class _StatsPageState extends State<StatsPage> {
         pageBackgroundColor.valueNotifier,
       ]),
       builder: (context, child) {
-        return Scaffold(
-          backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-          body: SafeArea(
-            child: FutureBuilder(
-              // The store loads lazily on first use.
-              future: stats.ensureLoaded(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                return Column(
-                  children: [
-                    _header(l10n),
-                    Expanded(child: _content(l10n)),
-                  ],
-                );
-              },
+        return settingsPageSurface(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: SafeArea(
+              child: FutureBuilder(
+                // The store loads lazily on first use.
+                future: stats.ensureLoaded(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return Column(
+                    children: [
+                      _header(l10n),
+                      Expanded(child: _content(l10n)),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         );

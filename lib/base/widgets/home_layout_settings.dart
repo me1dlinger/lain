@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/home_layout.dart';
 import 'package:lain/base/data/setting.dart';
@@ -47,64 +48,68 @@ class _HomeLayoutSettingsState extends State<HomeLayoutSettings> {
 
     // The panel colour is translucent by design, so a pushed page composites it
     // into an opaque one instead of showing the navigator underneath.
-    return Scaffold(
-      backgroundColor: colorManager.getSpecificOpaqueBgColor(),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(l10n),
-            Expanded(
-              // Let a reorder or a switch redraw the list it belongs to.
-              child: ListenableBuilder(
-                listenable: Listenable.merge([
-                  homeButtonOrder,
-                  homeButtonHidden,
-                  homeShelfOrder,
-                  homeShelfHidden,
-                ]),
-                builder: (context, child) {
-                  return ListView(
-                    padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 30)),
-                    children: [
-                      _sectionTitle(l10n.homeTopButtons),
-                      _orderList<HomeButton>(
-                        tag: 'button',
-                        order: homeButtonOrder,
-                        hidden: homeButtonHidden,
-                        label: (button) => switch (button) {
-                          HomeButton.artists => l10n.artists,
-                          HomeButton.albums => l10n.albums,
-                          HomeButton.songs => l10n.songs,
-                          HomeButton.playlists => l10n.playlists,
-                          HomeButton.favorites => l10n.favorites,
-                          HomeButton.dailyMix => l10n.dailyMix,
-                          HomeButton.sessionDiary => l10n.sessionDiary,
-                          HomeButton.listeningReport => l10n.listeningReport,
-                        },
+    return settingsPageSurface(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(l10n),
+              Expanded(
+                // Let a reorder or a switch redraw the list it belongs to.
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([
+                    homeButtonOrder,
+                    homeButtonHidden,
+                    homeShelfOrder,
+                    homeShelfHidden,
+                  ]),
+                  builder: (context, child) {
+                    return ListView(
+                      padding: EdgeInsets.only(
+                        bottom: contentBottomInset(context, base: 30),
                       ),
-                      _sectionTitle(l10n.homeSections),
-                      _orderList<HomeShelf>(
-                        tag: 'shelf',
-                        order: homeShelfOrder,
-                        hidden: homeShelfHidden,
-                        label: (shelf) => switch (shelf) {
-                          HomeShelf.continuePlayback => l10n.continuePlayback,
-                          HomeShelf.albums => l10n.albums,
-                          HomeShelf.frequently => l10n.frequently,
-                          HomeShelf.rediscovery => l10n.rediscovery,
-                          HomeShelf.recentlyAdded => l10n.recentlyAdded,
-                          HomeShelf.recently => l10n.recently,
-                          HomeShelf.playlists => l10n.playlists,
-                          HomeShelf.randomSongs => l10n.randomSongs,
-                          HomeShelf.stats => l10n.statsCard,
-                        },
-                      ),
-                    ],
-                  );
-                },
+                      children: [
+                        _sectionTitle(l10n.homeTopButtons),
+                        _orderList<HomeButton>(
+                          tag: 'button',
+                          order: homeButtonOrder,
+                          hidden: homeButtonHidden,
+                          label: (button) => switch (button) {
+                            HomeButton.artists => l10n.artists,
+                            HomeButton.albums => l10n.albums,
+                            HomeButton.songs => l10n.songs,
+                            HomeButton.playlists => l10n.playlists,
+                            HomeButton.favorites => l10n.favorites,
+                            HomeButton.dailyMix => l10n.dailyMix,
+                            HomeButton.sessionDiary => l10n.sessionDiary,
+                            HomeButton.listeningReport => l10n.listeningReport,
+                          },
+                        ),
+                        _sectionTitle(l10n.homeSections),
+                        _orderList<HomeShelf>(
+                          tag: 'shelf',
+                          order: homeShelfOrder,
+                          hidden: homeShelfHidden,
+                          label: (shelf) => switch (shelf) {
+                            HomeShelf.continuePlayback => l10n.continuePlayback,
+                            HomeShelf.albums => l10n.albums,
+                            HomeShelf.frequently => l10n.frequently,
+                            HomeShelf.rediscovery => l10n.rediscovery,
+                            HomeShelf.recentlyAdded => l10n.recentlyAdded,
+                            HomeShelf.recently => l10n.recently,
+                            HomeShelf.playlists => l10n.playlists,
+                            HomeShelf.randomSongs => l10n.randomSongs,
+                            HomeShelf.stats => l10n.statsCard,
+                          },
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
