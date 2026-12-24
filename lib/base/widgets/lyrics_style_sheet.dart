@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/audio_handler.dart';
@@ -8,6 +10,8 @@ import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
+import 'package:lain/base/widgets/my_switch.dart';
+import 'package:lain/base/services/auto_karaoke.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
 /// The lyric style controls shared by the portrait player, the landscape
@@ -37,7 +41,7 @@ class _LyricsStyleSheet extends StatelessWidget {
     return MySheet(
       ListenableBuilder(
         listenable: Listenable.merge([
-          lyricsPageForegroundColor.valueNotifier,
+          textColor.valueNotifier,
           lyricsFontSizeOffsetNotifier,
           lyricsFullscreenFontSizeOffsetNotifier,
           lyricsFontWeightNotifier,
@@ -45,9 +49,10 @@ class _LyricsStyleSheet extends StatelessWidget {
           lyricsTextAlignNotifier,
           lyricsFullscreenTextAlignNotifier,
           fontFamilyNotifier,
+          lyricsAutoKaraokeNotifier,
         ]),
         builder: (context, child) {
-          final textColor = lyricsPageForegroundColor.value;
+          final textColor = colorManager.getSpecificTextColor();
           return SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -78,6 +83,7 @@ class _LyricsStyleSheet extends StatelessWidget {
                 _fontWeightRow(context, textColor),
                 _fontFamilyRow(context, l10n, textColor),
                 _alignmentRow(l10n, textColor),
+                _autoKaraokeRow(l10n, textColor),
                 const SizedBox(height: 12),
               ],
             ),
@@ -303,6 +309,26 @@ class _LyricsStyleSheet extends StatelessWidget {
     );
   }
 
+  Widget _autoKaraokeRow(AppLocalizations l10n, Color textColor) {
+    return _LyricsRow(
+      label: l10n.lyricsAutoKaraoke,
+      textColor: textColor,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: SizedBox(
+          width: 50,
+          child: MySwitch(
+            valueNotifier: lyricsAutoKaraokeNotifier,
+            onToggleCallBack: () {
+              setting.save();
+              unawaited(refreshAutoKaraokeForCurrentSong());
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _alignmentRow(AppLocalizations l10n, Color textColor) {
     Widget option(LyricsTextAlign value, IconData icon, String label) {
       final notifier = fullscreen
@@ -387,7 +413,7 @@ Future<void> showLyricsFontSheet(BuildContext context) {
     isScrollControlled: true,
     builder: (sheetContext) {
       final fonts = availableFonts();
-      final textColor = lyricsPageForegroundColor.value;
+      final textColor = colorManager.getSpecificTextColor();
 
       void select(String? font) {
         fontFamilyNotifier.value = font;

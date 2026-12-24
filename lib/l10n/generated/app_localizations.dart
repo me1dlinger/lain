@@ -5684,12 +5684,6 @@ abstract class AppLocalizations {
   /// **'Remove from library'**
   String get removeFromLibrary;
 
-  /// No description provided for @removeFromLibraryConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove this song from the library? The audio file is not deleted; you can restore it from Hidden songs.'**
-  String get removeFromLibraryConfirm;
-
   /// No description provided for @removedFromLibrary.
   ///
   /// In en, this message translates to:
@@ -5705,7 +5699,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteFileConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Permanently delete this audio file? This cannot be undone.'**
+  /// **'This cannot be undone. Continue?'**
   String get deleteFileConfirm;
 
   /// No description provided for @fileDeleted.

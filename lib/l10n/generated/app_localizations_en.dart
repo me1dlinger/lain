@@ -2969,18 +2969,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeFromLibrary => 'Remove from library';
 
   @override
-  String get removeFromLibraryConfirm =>
-      'Remove this song from the library? The audio file is not deleted; you can restore it from Hidden songs.';
-
-  @override
   String get removedFromLibrary => 'Removed from the library';
 
   @override
   String get deleteFile => 'Delete file';
 
   @override
-  String get deleteFileConfirm =>
-      'Permanently delete this audio file? This cannot be undone.';
+  String get deleteFileConfirm => 'This cannot be undone. Continue?';
 
   @override
   String get fileDeleted => 'File deleted';

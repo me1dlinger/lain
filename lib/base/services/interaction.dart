@@ -180,7 +180,11 @@ void removeCenterLoading() {
   _centerOverlayEntry = null;
 }
 
-Future<bool> showConfirmDialog(BuildContext context, String action) async {
+Future<bool> showConfirmDialog(
+  BuildContext context,
+  String action, {
+  String? subtitle,
+}) async {
   final l10n = AppLocalizations.of(context);
 
   final result = await showAnimationDialog<bool>(
@@ -217,7 +221,7 @@ Future<bool> showConfirmDialog(BuildContext context, String action) async {
                     Align(
                       alignment: .centerLeft,
                       child: Text(
-                        l10n.continueMsg,
+                        subtitle ?? l10n.continueMsg,
                         style: TextStyle(
                           fontSize: 14,
                           color: colorManager.getSpecificTextColor(),
@@ -1360,7 +1364,7 @@ void showSongOptions({
               }
               final confirmed = await showConfirmDialog(
                 pageContext,
-                l10n.removeFromLibraryConfirm,
+                l10n.removeFromLibrary,
               );
               if (!confirmed) {
                 return;
@@ -1385,7 +1389,8 @@ void showSongOptions({
                 }
                 final confirmed = await showConfirmDialog(
                   pageContext,
-                  l10n.deleteFileConfirm,
+                  l10n.deleteFile,
+                  subtitle: l10n.deleteFileConfirm,
                 );
                 if (!confirmed) {
                   return;

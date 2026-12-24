@@ -250,10 +250,7 @@ class SelectableSongListPage extends StatelessWidget {
               title: Text(l10n.removeFromLibrary),
               onTap: () async {
                 Navigator.of(context, rootNavigator: true).pop();
-                if (await showConfirmDialog(
-                  context,
-                  l10n.removeFromLibraryConfirm,
-                )) {
+                if (await showConfirmDialog(context, l10n.removeFromLibrary)) {
                   await library.hideSongs(selected);
                   showCenterMessage(l10n.removedFromLibrary);
                 }
@@ -441,7 +438,7 @@ class SelectableSongListPage extends StatelessWidget {
                         final songs = getSelectedSongList();
                         if (!await showConfirmDialog(
                           context,
-                          l10n.removeFromLibraryConfirm,
+                          l10n.removeFromLibrary,
                         )) {
                           return;
                         }

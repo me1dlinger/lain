@@ -2915,16 +2915,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeFromLibrary => '移出曲库';
 
   @override
-  String get removeFromLibraryConfirm => '从曲库移除这首歌？音频文件不会被删除，可在「被隐藏的歌曲」中恢复。';
-
-  @override
   String get removedFromLibrary => '已移出曲库';
 
   @override
   String get deleteFile => '删除文件';
 
   @override
-  String get deleteFileConfirm => '永久删除这个音频文件？此操作无法撤销。';
+  String get deleteFileConfirm => '此操作无法撤销，确认要继续吗？';
 
   @override
   String get fileDeleted => '文件已删除';

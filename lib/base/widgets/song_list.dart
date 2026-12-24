@@ -556,7 +556,7 @@ class _SongListState extends State<SongList> {
                   }
                   final confirmed = await showConfirmDialog(
                     context,
-                    l10n.removeFromLibraryConfirm,
+                    l10n.removeFromLibrary,
                   );
                   if (!confirmed) {
                     return;
@@ -575,7 +575,8 @@ class _SongListState extends State<SongList> {
                       final songs = selectedSongs;
                       final confirmed = await showConfirmDialog(
                         context,
-                        l10n.deleteFileConfirm,
+                        l10n.deleteFile,
+                        subtitle: l10n.deleteFileConfirm,
                       );
                       if (!confirmed) {
                         return;
