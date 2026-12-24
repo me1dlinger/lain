@@ -108,35 +108,34 @@ void main() {
     expect(find.byType(MeshGradientBackground), findsNothing);
   });
 
-  testWidgets(
-    'the mesh brightens for pastel/light pages and darkens for dark',
-    (tester) async {
-      addTearDown(() => lyricsPageThemeNotifier.value = ThemeType.vivid);
-      lyricsPageThemeNotifier.value = ThemeType.light;
+  testWidgets('the mesh only appears on the pastel lyrics theme', (
+    tester,
+  ) async {
+    addTearDown(() => lyricsPageThemeNotifier.value = ThemeType.vivid);
+    addTearDown(() => lyricsMeshGradientNotifier.value = true);
+    lyricsMeshGradientNotifier.value = true;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PlayerBackgroundSurface(
-              color: Colors.white,
-              child: const SizedBox.expand(),
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlayerBackgroundSurface(
+            color: Colors.white,
+            child: const SizedBox.expand(),
           ),
         ),
-      );
-      var mesh = tester.widget<MeshGradientBackground>(
-        find.byType(MeshGradientBackground),
-      );
-      expect(mesh.bright, isTrue);
+      ),
+    );
 
-      lyricsPageThemeNotifier.value = ThemeType.dark;
+    for (final theme in [ThemeType.light, ThemeType.dark]) {
+      lyricsPageThemeNotifier.value = theme;
       await tester.pump();
-      mesh = tester.widget<MeshGradientBackground>(
-        find.byType(MeshGradientBackground),
-      );
-      expect(mesh.bright, isFalse);
+      expect(find.byType(MeshGradientBackground), findsNothing);
+    }
 
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
+    lyricsPageThemeNotifier.value = ThemeType.vivid;
+    await tester.pump();
+    expect(find.byType(MeshGradientBackground), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

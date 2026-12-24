@@ -8,6 +8,8 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
+import 'package:lain/base/widgets/my_switch.dart';
+import 'package:lain/base/data/ui_motion_settings.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/cover_backdrop.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -263,6 +265,11 @@ class _LyricsThemeDetail extends StatelessWidget {
               },
               onChangeEnd: (_) => setting.save(),
             ),
+            _SwitchRow(
+              label: l10n.meshGradient,
+              notifier: lyricsMeshGradientNotifier,
+              onChangeEnd: () => setting.save(),
+            ),
           ],
         );
       case ThemeType.light:
@@ -375,6 +382,44 @@ Widget _fontWeightRow(
     onChanged: (value) => onChanged(fontWeightValues[value.round()]),
     onChangeEnd: (_) => onChangeEnd?.call(),
   );
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    required this.label,
+    required this.notifier,
+    required this.onChangeEnd,
+  });
+
+  final String label;
+  final ValueNotifier<bool> notifier;
+  final VoidCallback onChangeEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final textColor = colorManager.getSpecificTextColor();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 15, color: textColor),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 50,
+            child: MySwitch(
+              valueNotifier: notifier,
+              onToggleCallBack: onChangeEnd,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ColorRows extends StatelessWidget {

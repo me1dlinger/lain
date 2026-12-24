@@ -301,8 +301,9 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                       child: AnimatedContainer(
                         duration: Duration(milliseconds: 300),
                         curve: Curves.easeInOutCubic,
-                        color: (tint ?? lyricsVividCoverTint(currentCoverArtColor))
-                            .withAlpha(lyricsVividOverlayAlpha()),
+                        color:
+                            (tint ?? lyricsVividCoverTint(currentCoverArtColor))
+                                .withAlpha(lyricsVividOverlayAlpha()),
                       ),
                     ),
                   ),
@@ -883,17 +884,6 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                             ),
                           ),
                         ),
-                      ActionMenuTile(
-                        icon: Icons.gradient_rounded,
-                        label: l10n.meshGradient,
-                        trailing: SizedBox(
-                          width: 50,
-                          child: MySwitch(
-                            valueNotifier: lyricsMeshGradientNotifier,
-                            onToggleCallBack: () => setting.save(),
-                          ),
-                        ),
-                      ),
                       ActionMenuTile(
                         icon: Icons.directions_car_rounded,
                         label: l10n.drivingMode,

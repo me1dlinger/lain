@@ -487,10 +487,13 @@ class PlayerBackgroundSurface extends StatelessWidget {
         lyricsPageThemeNotifier,
       ]),
       builder: (context, _) {
-        if (!lyricsMeshGradientNotifier.value) {
+        // The flowing background belongs to the pastel lyrics page only:
+        // light/dark themes always keep their flat surface, even if the stored
+        // switch is still on.
+        if (lyricsPageThemeNotifier.value != ThemeType.vivid ||
+            !lyricsMeshGradientNotifier.value) {
           return Container(color: color, child: child);
         }
-        final bright = lyricsPageThemeNotifier.value != ThemeType.dark;
         return Container(
           color: color,
           child: Stack(
@@ -501,10 +504,7 @@ class PlayerBackgroundSurface extends StatelessWidget {
                   child: ValueListenableBuilder<CoverPalette>(
                     valueListenable: coverPaletteNotifier,
                     builder: (context, palette, _) {
-                      return MeshGradientBackground(
-                        palette: palette,
-                        bright: bright,
-                      );
+                      return MeshGradientBackground(palette: palette);
                     },
                   ),
                 ),
