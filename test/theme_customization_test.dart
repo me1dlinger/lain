@@ -47,7 +47,7 @@ void main() {
     expect(lyricsVividCoverBlendNotifier.value, minCoverBlend);
     expect(mainTextScaleNotifier.value, maxAppTextScale);
     expect(lyricsTextScaleNotifier.value, minAppTextScale);
-    expect(mainFontWeightNotifier.value, FontWeight.w700);
+    expect(mainFontWeightNotifier.value, 700);
   });
 
   test(
@@ -74,7 +74,7 @@ void main() {
     lyricsVividCoverBlendNotifier.value = 0.2;
     mainTextScaleNotifier.value = 1.1;
     lyricsTextScaleNotifier.value = 0.95;
-    mainFontWeightNotifier.value = FontWeight.w600;
+    mainFontWeightNotifier.value = 650;
 
     final saved = themeCustomizationSettings();
     expect(saved['mainLightBackground'], 0xFFF2F4F7);
@@ -83,6 +83,6 @@ void main() {
     expect(saved['lyricsVividCoverBlend'], 0.2);
     expect(saved['mainTextScale'], 1.1);
     expect(saved['lyricsTextScale'], 0.95);
-    expect(saved['mainFontWeight'], 600);
+    expect(saved['mainFontWeight'], 650);
   });
 }

@@ -1,0 +1,20 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
+
+void main() {
+  test('weights snap to 50-unit steps and clamp to 100..900', () {
+    expect(normalizeFontWeightValue(650), 650);
+    expect(normalizeFontWeightValue(625), 650);
+    expect(normalizeFontWeightValue(50), 100);
+    expect(normalizeFontWeightValue(2000), 900);
+    expect(normalizeFontWeightValue(null, fallback: 450), 450);
+  });
+
+  test('half steps keep exact wght variation with a static fallback', () {
+    final style = withFontWeightValue(const TextStyle(), 650);
+    expect(style.fontWeight, FontWeight.w700);
+    expect(style.fontVariations?.single.axis, 'wght');
+    expect(style.fontVariations?.single.value, 650);
+  });
+}

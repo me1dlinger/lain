@@ -8,6 +8,7 @@ import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/my_switch.dart';
@@ -199,22 +200,13 @@ class _LyricsStyleSheet extends StatelessWidget {
   }
 
   Widget _fontWeightRow(BuildContext context, Color textColor) {
-    const weights = [
-      FontWeight.w100,
-      FontWeight.w200,
-      FontWeight.w300,
-      FontWeight.w400,
-      FontWeight.w500,
-      FontWeight.w600,
-      FontWeight.w700,
-      FontWeight.w800,
-      FontWeight.w900,
-    ];
     final notifier = fullscreen
         ? lyricsFullscreenFontWeightNotifier
         : lyricsFontWeightNotifier;
-    final index = weights.indexOf(notifier.value);
-    final sliderIndex = index < 0 ? 6 : index;
+    final index = fontWeightValues.indexOf(
+      normalizeFontWeightValue(notifier.value),
+    );
+    final sliderIndex = index < 0 ? 12 : index;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
       child: Row(
@@ -245,10 +237,10 @@ class _LyricsStyleSheet extends StatelessWidget {
               child: Slider(
                 value: sliderIndex.toDouble(),
                 min: 0,
-                max: (weights.length - 1).toDouble(),
-                divisions: weights.length - 1,
+                max: (fontWeightValues.length - 1).toDouble(),
+                divisions: fontWeightValues.length - 1,
                 onChanged: (value) {
-                  notifier.value = weights[value.round()];
+                  notifier.value = fontWeightValues[value.round()];
                 },
                 onChangeEnd: (_) => setting.save(),
               ),

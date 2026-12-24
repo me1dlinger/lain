@@ -12,6 +12,7 @@ import 'package:lain/base/widgets/my_sheet.dart';
 import 'package:lain/base/widgets/cover_backdrop.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/layer/layers_manager.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 
@@ -280,43 +281,39 @@ class _LyricsThemeDetail extends StatelessWidget {
   }
 }
 
-const _fontWeights = <FontWeight>[
-  FontWeight.w100,
-  FontWeight.w200,
-  FontWeight.w300,
-  FontWeight.w400,
-  FontWeight.w500,
-  FontWeight.w600,
-  FontWeight.w700,
-  FontWeight.w800,
-  FontWeight.w900,
-];
-
 class _MainTypography extends StatelessWidget {
   const _MainTypography();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppleFormSection(
-      children: [
-        _SliderRow(
-          label: l10n.textSize,
-          value: mainTextScaleNotifier.value,
-          min: minAppTextScale,
-          max: maxAppTextScale,
-          valueLabel: '${(mainTextScaleNotifier.value * 100).round()}%',
-          onChanged: (value) {
-            mainTextScaleNotifier.value = value;
-            notifyThemeCustomizationChanged();
-          },
-          onChangeEnd: (_) => setting.save(),
-        ),
-        _fontWeightRow(l10n, mainFontWeightNotifier.value, (weight) {
-          mainFontWeightNotifier.value = weight;
-          notifyThemeCustomizationChanged();
-        }, () => setting.save()),
-      ],
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        mainTextScaleNotifier,
+        mainFontWeightNotifier,
+      ]),
+      builder: (context, _) {
+        return AppleFormSection(
+          children: [
+            _SliderRow(
+              label: l10n.textSize,
+              value: mainTextScaleNotifier.value,
+              min: minAppTextScale,
+              max: maxAppTextScale,
+              valueLabel: '${(mainTextScaleNotifier.value * 100).round()}%',
+              onChanged: (value) {
+                mainTextScaleNotifier.value = value;
+                notifyThemeCustomizationChanged();
+              },
+              onChangeEnd: (_) => setting.save(),
+            ),
+            _fontWeightRow(l10n, mainFontWeightNotifier.value, (weight) {
+              mainFontWeightNotifier.value = weight;
+              notifyThemeCustomizationChanged();
+            }, () => setting.save()),
+          ],
+        );
+      },
     );
   }
 }
@@ -327,45 +324,55 @@ class _LyricsTypography extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final weight = lyricsFontWeightNotifier.value;
-    return AppleFormSection(
-      children: [
-        _SliderRow(
-          label: l10n.textSize,
-          value: lyricsTextScaleNotifier.value,
-          min: minAppTextScale,
-          max: maxAppTextScale,
-          valueLabel: '${(lyricsTextScaleNotifier.value * 100).round()}%',
-          onChanged: (value) {
-            lyricsTextScaleNotifier.value = value;
-            notifyThemeCustomizationChanged();
-          },
-          onChangeEnd: (_) => setting.save(),
-        ),
-        _fontWeightRow(l10n, weight, (next) {
-          lyricsFontWeightNotifier.value = next;
-          lyricsFullscreenFontWeightNotifier.value = next;
-        }, () => setting.save()),
-      ],
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        lyricsTextScaleNotifier,
+        lyricsFontWeightNotifier,
+        lyricsFullscreenFontWeightNotifier,
+      ]),
+      builder: (context, _) {
+        final weight = lyricsFontWeightNotifier.value;
+        return AppleFormSection(
+          children: [
+            _SliderRow(
+              label: l10n.textSize,
+              value: lyricsTextScaleNotifier.value,
+              min: minAppTextScale,
+              max: maxAppTextScale,
+              valueLabel: '${(lyricsTextScaleNotifier.value * 100).round()}%',
+              onChanged: (value) {
+                lyricsTextScaleNotifier.value = value;
+                notifyThemeCustomizationChanged();
+              },
+              onChangeEnd: (_) => setting.save(),
+            ),
+            _fontWeightRow(l10n, weight, (next) {
+              lyricsFontWeightNotifier.value = next;
+              lyricsFullscreenFontWeightNotifier.value = next;
+            }, () => setting.save()),
+          ],
+        );
+      },
     );
   }
 }
 
 Widget _fontWeightRow(
   AppLocalizations l10n,
-  FontWeight weight,
-  ValueChanged<FontWeight> onChanged,
+  int weight,
+  ValueChanged<int> onChanged,
   VoidCallback? onChangeEnd,
 ) {
-  final index = _fontWeights.indexOf(weight);
+  final normalized = normalizeFontWeightValue(weight);
+  final index = fontWeightValues.indexOf(normalized);
   return _SliderRow(
     label: l10n.fontWeight,
-    value: (index < 0 ? 3 : index).toDouble(),
+    value: (index < 0 ? 6 : index).toDouble(),
     min: 0,
-    max: (_fontWeights.length - 1).toDouble(),
-    divisions: _fontWeights.length - 1,
-    valueLabel: 'w${weight.value}',
-    onChanged: (value) => onChanged(_fontWeights[value.round()]),
+    max: (fontWeightValues.length - 1).toDouble(),
+    divisions: fontWeightValues.length - 1,
+    valueLabel: '$normalized',
+    onChanged: (value) => onChanged(fontWeightValues[value.round()]),
     onChangeEnd: (_) => onChangeEnd?.call(),
   );
 }
@@ -527,15 +534,8 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
-FontWeight _previewShiftWeight(FontWeight base, FontWeight pageWeight) {
-  final delta = ((pageWeight.value - FontWeight.w400.value) / 100).round();
-  final value = (base.value + delta * 100).clamp(100, 900);
-  for (final weight in _fontWeights) {
-    if (weight.value == value) {
-      return weight;
-    }
-  }
-  return base;
+int _previewShiftWeight(int base, int pageWeight) {
+  return normalizeFontWeightValue(base + (pageWeight - 400), fallback: base);
 }
 
 class _PreviewArea extends StatelessWidget {
@@ -603,7 +603,7 @@ class _PreviewArea extends StatelessWidget {
                     ? vividCoverOverlayAlpha(mainVividCoverBlendNotifier.value)
                     : null,
                 sampleWeight: _previewShiftWeight(
-                  FontWeight.w600,
+                  600,
                   mainFontWeightNotifier.value,
                 ),
               ),
@@ -649,7 +649,7 @@ class _PreviewTile extends StatelessWidget {
   final Color foreground;
   final AppLocalizations l10n;
   final bool lyrics;
-  final FontWeight sampleWeight;
+  final int sampleWeight;
   final MyPicture? picture;
   final int? overlayAlpha;
 
@@ -752,10 +752,9 @@ class _PreviewTile extends StatelessWidget {
                     l10n.themePreviewText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: sampleWeight,
-                      color: foreground,
+                    style: withFontWeightValue(
+                      TextStyle(fontSize: 10, color: foreground),
+                      sampleWeight,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -800,10 +799,9 @@ class _PreviewTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: sampleWeight,
-            color: foreground,
+          style: withFontWeightValue(
+            TextStyle(fontSize: 11, color: foreground),
+            sampleWeight,
           ),
         ),
         const SizedBox(height: 7),

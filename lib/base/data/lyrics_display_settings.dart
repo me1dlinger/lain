@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 
 /// How lyric lines are aligned. [auto] keeps the layout the pages have always
 /// used: left in the full player, centred in the controls page and mini view.
@@ -50,14 +51,18 @@ FontWeight lyricsFontWeightFromValue(
 }
 
 final lyricsFontSizeOffsetNotifier = ValueNotifier(0.0);
-final lyricsFontWeightNotifier = ValueNotifier(FontWeight.bold);
+final lyricsFontWeightNotifier = ValueNotifier<int>(
+  defaultLyricsFontWeightValue,
+);
 final lyricsTextAlignNotifier = ValueNotifier(LyricsTextAlign.auto);
 
 /// The full-screen lyrics page has its own visual scale. It follows the
 /// cover-page offset, font family and romaji switch, but keeps its own size,
 /// weight and alignment so tuning one page cannot shrink the other.
 final lyricsFullscreenFontSizeOffsetNotifier = ValueNotifier(0.0);
-final lyricsFullscreenFontWeightNotifier = ValueNotifier(FontWeight.bold);
+final lyricsFullscreenFontWeightNotifier = ValueNotifier<int>(
+  defaultLyricsFontWeightValue,
+);
 final lyricsFullscreenTextAlignNotifier = ValueNotifier(LyricsTextAlign.auto);
 
 /// Whether line-synced lyrics without real word timings get synthesized

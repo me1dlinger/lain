@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/lyric.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/interaction.dart';
@@ -1120,21 +1121,12 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                         style: .new(fontWeight: .bold, color: value),
                       ),
                       Expanded(
-                        child: ValueListenableBuilder<FontWeight>(
+                        child: ValueListenableBuilder<int>(
                           valueListenable: lyricsFontWeightNotifier,
                           builder: (context, weight, _) {
-                            final fontWeights = [
-                              FontWeight.w100,
-                              FontWeight.w200,
-                              FontWeight.w300,
-                              FontWeight.w400,
-                              FontWeight.w500,
-                              FontWeight.w600,
-                              FontWeight.w700,
-                              FontWeight.w800,
-                              FontWeight.w900,
-                            ];
-                            final index = fontWeights.indexOf(weight);
+                            final index = fontWeightValues.indexOf(
+                              normalizeFontWeightValue(weight),
+                            );
 
                             return SliderTheme(
                               data: SliderTheme.of(context).copyWith(
@@ -1166,12 +1158,13 @@ class _PortraitLyricsPageState extends State<PortraitLyricsPage> {
                               child: Slider(
                                 value: index.toDouble(),
                                 min: 0,
-                                max: (fontWeights.length - 1).toDouble(),
-                                divisions: fontWeights.length - 1,
+                                max: (fontWeightValues.length - 1).toDouble(),
+                                divisions: fontWeightValues.length - 1,
                                 onChanged: (value) {
                                   lyricsFontWeightNotifier.value =
-                                      fontWeights[value.round()];
+                                      fontWeightValues[value.round()];
                                 },
+                                onChangeEnd: (_) => setting.save(),
                               ),
                             );
                           },

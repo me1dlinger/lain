@@ -471,7 +471,7 @@ void main() {
               line: line,
               position: const Duration(milliseconds: 200),
               fontSize: 16,
-              fontWeight: FontWeight.bold,
+              fontWeightValue: 700,
               expanded: false,
               tokenRomaji: const ['kimi no', 'namae'],
             ),

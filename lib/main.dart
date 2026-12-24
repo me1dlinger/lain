@@ -19,6 +19,7 @@ import 'package:lain/base/services/single_instance.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
 import 'package:lain/l10n/generated/app_localizations_en.dart';
 import 'package:lain/base/data/theme_customization.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/data/loader.dart';
 import 'package:lain/layer/layers_manager.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -32,38 +33,35 @@ import 'package:window_manager/window_manager.dart';
 import 'base/audio_handler.dart';
 import 'package:lain/base/services/download_manager.dart';
 
-TextStyle? _shiftedTextStyle(TextStyle? style, int delta) {
+TextStyle? _shiftedTextStyle(TextStyle? style, int mainWeight) {
   if (style == null) {
     return null;
   }
   final current = style.fontWeight?.value ?? FontWeight.w400.value;
-  final value = (current + delta * 100).clamp(100, 900);
-  final weight = FontWeight.values.firstWhere(
-    (candidate) => candidate.value == value,
-  );
-  return style.copyWith(fontWeight: weight);
+  final target = normalizeFontWeightValue(current + (mainWeight - 400));
+  return withFontWeightValue(style, target);
 }
 
 /// Applies the main-page weight setting to the Material text theme. Custom
 /// widgets that omit a weight inherit these styles; explicit design weights
 /// (titles, labels) still keep their relative emphasis.
-TextTheme _applyFontWeight(TextTheme theme, int delta) {
+TextTheme _applyFontWeight(TextTheme theme, int mainWeight) {
   return theme.copyWith(
-    displayLarge: _shiftedTextStyle(theme.displayLarge, delta),
-    displayMedium: _shiftedTextStyle(theme.displayMedium, delta),
-    displaySmall: _shiftedTextStyle(theme.displaySmall, delta),
-    headlineLarge: _shiftedTextStyle(theme.headlineLarge, delta),
-    headlineMedium: _shiftedTextStyle(theme.headlineMedium, delta),
-    headlineSmall: _shiftedTextStyle(theme.headlineSmall, delta),
-    titleLarge: _shiftedTextStyle(theme.titleLarge, delta),
-    titleMedium: _shiftedTextStyle(theme.titleMedium, delta),
-    titleSmall: _shiftedTextStyle(theme.titleSmall, delta),
-    bodyLarge: _shiftedTextStyle(theme.bodyLarge, delta),
-    bodyMedium: _shiftedTextStyle(theme.bodyMedium, delta),
-    bodySmall: _shiftedTextStyle(theme.bodySmall, delta),
-    labelLarge: _shiftedTextStyle(theme.labelLarge, delta),
-    labelMedium: _shiftedTextStyle(theme.labelMedium, delta),
-    labelSmall: _shiftedTextStyle(theme.labelSmall, delta),
+    displayLarge: _shiftedTextStyle(theme.displayLarge, mainWeight),
+    displayMedium: _shiftedTextStyle(theme.displayMedium, mainWeight),
+    displaySmall: _shiftedTextStyle(theme.displaySmall, mainWeight),
+    headlineLarge: _shiftedTextStyle(theme.headlineLarge, mainWeight),
+    headlineMedium: _shiftedTextStyle(theme.headlineMedium, mainWeight),
+    headlineSmall: _shiftedTextStyle(theme.headlineSmall, mainWeight),
+    titleLarge: _shiftedTextStyle(theme.titleLarge, mainWeight),
+    titleMedium: _shiftedTextStyle(theme.titleMedium, mainWeight),
+    titleSmall: _shiftedTextStyle(theme.titleSmall, mainWeight),
+    bodyLarge: _shiftedTextStyle(theme.bodyLarge, mainWeight),
+    bodyMedium: _shiftedTextStyle(theme.bodyMedium, mainWeight),
+    bodySmall: _shiftedTextStyle(theme.bodySmall, mainWeight),
+    labelLarge: _shiftedTextStyle(theme.labelLarge, mainWeight),
+    labelMedium: _shiftedTextStyle(theme.labelMedium, mainWeight),
+    labelSmall: _shiftedTextStyle(theme.labelSmall, mainWeight),
   );
 }
 
@@ -178,8 +176,6 @@ Future<void> main() async {
                 onSurface: textColor.value,
               );
         final mainWeight = mainFontWeightNotifier.value;
-        final weightDelta = ((mainWeight.value - FontWeight.w400.value) / 100)
-            .round();
         if (!immersiveWideLayoutNotifier.value) {
           WidgetsBinding.instance.addPersistentFrameCallback((_) {
             SystemChrome.setSystemUIOverlayStyle(
@@ -214,24 +210,26 @@ Future<void> main() async {
                 bodyColor: textColor.value,
                 displayColor: textColor.value,
               ),
-              weightDelta,
+              mainWeight,
             ),
             appBarTheme: AppBarTheme(
-              titleTextStyle: TextStyle(
-                color: textColor.value,
-                fontSize: 24,
-                fontFamily: fontFamilyNotifier.value,
-                fontWeight: mainWeight,
+              titleTextStyle: withFontWeightValue(
+                TextStyle(
+                  color: textColor.value,
+                  fontSize: 24,
+                  fontFamily: fontFamilyNotifier.value,
+                ),
+                mainWeight,
               ),
               iconTheme: IconThemeData(
                 color: iconColor.value,
-                weight: mainWeight.value.toDouble(),
+                weight: mainWeight.toDouble(),
               ),
             ),
 
             iconTheme: IconThemeData(
               color: iconColor.value,
-              weight: mainWeight.value.toDouble(),
+              weight: mainWeight.toDouble(),
             ),
             listTileTheme: ListTileThemeData(
               iconColor: iconColor.value,

@@ -6,6 +6,7 @@ import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/data/lyrics_display_settings.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/comment_server.dart';
 import 'package:lain/base/data/comment_setting.dart';
@@ -250,11 +251,11 @@ class Setting {
       lyricsFullscreenFontSizeOffsetNotifier.value = savedLyricsOffset ?? 0;
       lyricsFontSizeOffsetNotifier.value = 0;
     }
-    lyricsFontWeightNotifier.value = lyricsFontWeightFromValue(
+    lyricsFontWeightNotifier.value = normalizeFontWeightValue(
       json['lyricsFontWeight'],
       fallback: lyricsFontWeightNotifier.value,
     );
-    lyricsFullscreenFontWeightNotifier.value = lyricsFontWeightFromValue(
+    lyricsFullscreenFontWeightNotifier.value = normalizeFontWeightValue(
       json['lyricsFullscreenFontWeight'],
       fallback: lyricsFullscreenFontWeightNotifier.value,
     );
@@ -537,9 +538,8 @@ class Setting {
         'lyricsFontSizeOffset': lyricsFontSizeOffsetNotifier.value,
         'lyricsFullscreenFontSizeOffset':
             lyricsFullscreenFontSizeOffsetNotifier.value,
-        'lyricsFontWeight': lyricsFontWeightNotifier.value.value,
-        'lyricsFullscreenFontWeight':
-            lyricsFullscreenFontWeightNotifier.value.value,
+        'lyricsFontWeight': lyricsFontWeightNotifier.value,
+        'lyricsFullscreenFontWeight': lyricsFullscreenFontWeightNotifier.value,
         'lyricsTextAlign': lyricsTextAlignNotifier.value.name,
         'lyricsFullscreenTextAlign':
             lyricsFullscreenTextAlignNotifier.value.name,

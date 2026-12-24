@@ -16,6 +16,7 @@ import 'package:lain/base/services/romaji.dart';
 import 'package:lain/base/services/romaji_cache.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:lain/base/services/lyric_scroll.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/widgets/mesh_gradient_background.dart';
 import 'package:smooth_corner/smooth_corner.dart';
 
@@ -602,7 +603,7 @@ class LyricLineWidget extends StatelessWidget {
                             line: line,
                             position: audioHandler.getPosition(),
                             fontSize: fontSize,
-                            fontWeight: weight,
+                            fontWeightValue: weight,
                             expanded: expanded,
                             textAlign: textAlign,
                             tokenRomaji: showWordRomaji ? romaji!.words : null,
@@ -613,13 +614,15 @@ class LyricLineWidget extends StatelessWidget {
                       Text(
                         line.text,
                         textAlign: textAlign,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontWeight: weight,
-                          fontFamily: fontFamily,
-                          color: isCurrent
-                              ? textColor
-                              : textColor.withAlpha(128),
+                        style: withFontWeightValue(
+                          TextStyle(
+                            fontSize: fontSize,
+                            fontFamily: fontFamily,
+                            color: isCurrent
+                                ? textColor
+                                : textColor.withAlpha(128),
+                          ),
+                          weight,
                         ),
                       ),
                     if (showLineRomaji)
@@ -642,11 +645,13 @@ class LyricLineWidget extends StatelessWidget {
                       Text(
                         translate,
                         textAlign: textAlign,
-                        style: TextStyle(
-                          fontSize: fontSize - (expanded ? 8 : 4),
-                          fontWeight: weight,
-                          fontFamily: fontFamily,
-                          color: textColor.withAlpha(128),
+                        style: withFontWeightValue(
+                          TextStyle(
+                            fontSize: fontSize - (expanded ? 8 : 4),
+                            fontFamily: fontFamily,
+                            color: textColor.withAlpha(128),
+                          ),
+                          weight,
                         ),
                       ),
                   ],
@@ -664,7 +669,7 @@ class KaraokeText extends StatefulWidget {
   final LyricLine line;
   final Duration position;
   final double fontSize;
-  final FontWeight fontWeight;
+  final int fontWeightValue;
   final bool expanded;
   final TextAlign textAlign;
   final bool isDesktopLyrics;
@@ -679,7 +684,7 @@ class KaraokeText extends StatefulWidget {
     required this.line,
     required this.position,
     required this.fontSize,
-    required this.fontWeight,
+    required this.fontWeightValue,
     required this.expanded,
     this.textAlign = TextAlign.left,
     this.isDesktopLyrics = false,
@@ -783,7 +788,7 @@ class KaraokeTextState extends State<KaraokeText>
                 token: widget.line.tokens[i],
                 position: positionNotifier,
                 fontSize: widget.fontSize,
-                fontWeight: widget.fontWeight,
+                fontWeightValue: widget.fontWeightValue,
                 textColor: textColor,
                 isDesktopLyrics: widget.isDesktopLyrics,
                 showRomaji: tokenRomaji != null,
@@ -806,7 +811,7 @@ class _KaraokeTokenText extends StatefulWidget {
   final LyricToken token;
   final ValueListenable<Duration> position;
   final double fontSize;
-  final FontWeight fontWeight;
+  final int fontWeightValue;
   final Color textColor;
   final bool isDesktopLyrics;
   final bool showRomaji;
@@ -817,7 +822,7 @@ class _KaraokeTokenText extends StatefulWidget {
     required this.token,
     required this.position,
     required this.fontSize,
-    required this.fontWeight,
+    required this.fontWeightValue,
     required this.textColor,
     required this.isDesktopLyrics,
     this.showRomaji = false,
@@ -896,19 +901,22 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
       children: [
         Text(
           token.text,
-          style: TextStyle(
-            fontSize: widget.fontSize,
-            fontFamily: fontFamily,
-            color: Colors.transparent,
-            shadows: widget.isDesktopLyrics
-                ? [
-                    Shadow(
-                      offset: Offset(2, 2),
-                      blurRadius: isMobile ? 5 : 1,
-                      color: isMobile ? Colors.black87 : Colors.black54,
-                    ),
-                  ]
-                : null,
+          style: withFontWeightValue(
+            TextStyle(
+              fontSize: widget.fontSize,
+              fontFamily: fontFamily,
+              color: Colors.transparent,
+              shadows: widget.isDesktopLyrics
+                  ? [
+                      Shadow(
+                        offset: Offset(2, 2),
+                        blurRadius: isMobile ? 5 : 1,
+                        color: isMobile ? Colors.black87 : Colors.black54,
+                      ),
+                    ]
+                  : null,
+            ),
+            widget.fontWeightValue,
           ),
         ),
         ShaderMask(
@@ -943,11 +951,13 @@ class _KaraokeTokenTextState extends State<_KaraokeTokenText> {
           },
           child: Text(
             token.text,
-            style: TextStyle(
-              fontSize: widget.fontSize,
-              fontWeight: widget.fontWeight,
-              fontFamily: fontFamily,
-              color: widget.textColor,
+            style: withFontWeightValue(
+              TextStyle(
+                fontSize: widget.fontSize,
+                fontFamily: fontFamily,
+                color: widget.textColor,
+              ),
+              widget.fontWeightValue,
             ),
           ),
         ),

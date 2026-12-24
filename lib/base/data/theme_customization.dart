@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 
 /// User customisation of the theme. All values are concrete defaults so the UI
 /// can edit them directly; the settings file persists them under stable keys.
@@ -26,7 +27,7 @@ const double maxCoverBlend = 0.65;
 const double defaultAppTextScale = 1.0;
 const double minAppTextScale = 0.85;
 const double maxAppTextScale = 1.25;
-const FontWeight defaultMainFontWeight = FontWeight.w400;
+const int defaultMainFontWeight = defaultMainFontWeightValue;
 
 final mainLightBackgroundNotifier = ValueNotifier<Color>(
   defaultMainLightBackground,
@@ -54,7 +55,7 @@ final mainVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
 final lyricsVividCoverBlendNotifier = ValueNotifier<double>(defaultCoverBlend);
 final mainTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
 final lyricsTextScaleNotifier = ValueNotifier<double>(defaultAppTextScale);
-final mainFontWeightNotifier = ValueNotifier<FontWeight>(defaultMainFontWeight);
+final mainFontWeightNotifier = ValueNotifier<int>(defaultMainFontWeight);
 
 /// Bumped after any theme customisation edit so the MaterialApp shell rebuilds
 /// its ThemeData with the new surface/text colours and text scale.
@@ -97,19 +98,6 @@ double? _scaleFromSetting(Object? raw) {
   return null;
 }
 
-FontWeight _fontWeightFromSetting(
-  Object? raw, {
-  FontWeight fallback = defaultMainFontWeight,
-}) {
-  if (raw is int) {
-    for (final weight in FontWeight.values) {
-      if (weight.value == raw) {
-        return weight;
-      }
-    }
-  }
-  return fallback;
-}
 
 void loadThemeCustomization(Map<String, dynamic> json) {
   mainLightBackgroundNotifier.value =
@@ -154,7 +142,10 @@ void loadThemeCustomization(Map<String, dynamic> json) {
       _scaleFromSetting(json['lyricsTextScale']) ??
       legacyScale ??
       defaultAppTextScale;
-  mainFontWeightNotifier.value = _fontWeightFromSetting(json['mainFontWeight']);
+  mainFontWeightNotifier.value = normalizeFontWeightValue(
+    json['mainFontWeight'],
+    fallback: defaultMainFontWeight,
+  );
 }
 
 Map<String, Object> themeCustomizationSettings() => {
@@ -172,7 +163,7 @@ Map<String, Object> themeCustomizationSettings() => {
   'lyricsVividCoverBlend': lyricsVividCoverBlendNotifier.value,
   'mainTextScale': mainTextScaleNotifier.value,
   'lyricsTextScale': lyricsTextScaleNotifier.value,
-  'mainFontWeight': mainFontWeightNotifier.value.value,
+  'mainFontWeight': mainFontWeightNotifier.value,
 };
 
 void resetThemeCustomization() {
