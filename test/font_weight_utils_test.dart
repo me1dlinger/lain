@@ -16,5 +16,12 @@ void main() {
     expect(style.fontWeight, FontWeight.w700);
     expect(style.fontVariations?.single.axis, 'wght');
     expect(style.fontVariations?.single.value, 650);
+
+    final derived = withFontWeightValue(const TextStyle(), 625);
+    expect(derived.fontVariations?.single.value, 625);
+    expect(usesReducedListWeight(600), isFalse);
+    expect(usesReducedListWeight(650), isTrue);
+    expect(listTextWeight(650, focused: true), 650);
+    expect(listTextWeight(650, focused: false), 625);
   });
 }

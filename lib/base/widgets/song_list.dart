@@ -12,6 +12,8 @@ import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
+import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/services/download_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/keyboard.dart';
@@ -610,10 +612,8 @@ class _SongListState extends State<SongList> {
     final tint = surfaceTintOf(context);
     return ListenableBuilder(
       listenable: _selectionSurfaceListenable(tint),
-      builder: (context, child) => Material(
-        color: _selectionBarColor(tint),
-        child: child,
-      ),
+      builder: (context, child) =>
+          Material(color: _selectionBarColor(tint), child: child),
       child: _selectionActionRow(context),
     );
   }

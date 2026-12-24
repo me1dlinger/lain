@@ -5,6 +5,8 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/my_audio_metadata.dart';
+import 'package:lain/base/data/theme_customization.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 
 class SelectableSongListTile extends StatelessWidget {
@@ -55,18 +57,30 @@ class SelectableSongListTile extends StatelessWidget {
                 borderRadius: 4,
                 picture: song.picture,
               ),
-              title: ValueListenableBuilder(
-                valueListenable: currentSongNotifier,
-                builder: (_, currentSong, _) {
+              title: ListenableBuilder(
+                listenable: Listenable.merge([
+                  currentSongNotifier,
+                  highlightTextColor.valueNotifier,
+                  mainFontWeightNotifier,
+                ]),
+                builder: (context, _) {
+                  final focused = song == currentSongNotifier.value;
+                  final weightSetting = mainFontWeightNotifier.value;
+                  final base = TextStyle(
+                    color: focused ? highlightTextColor.value : textColor.value,
+                  );
+                  final style = usesReducedListWeight(weightSetting)
+                      ? withFontWeightValue(
+                          base,
+                          listTextWeight(weightSetting, focused: focused),
+                        )
+                      : base.copyWith(
+                          fontWeight: focused ? FontWeight.bold : null,
+                        );
                   return Text(
                     getTitle(song),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: song == currentSong
-                          ? highlightTextColor.value
-                          : textColor.value,
-                      fontWeight: song == currentSong ? FontWeight.bold : null,
-                    ),
+                    style: style,
                   );
                 },
               ),
@@ -89,10 +103,21 @@ class SelectableSongListTile extends StatelessWidget {
                     },
                   ),
                   Expanded(
-                    child: Text(
-                      "${getArtist(song)} - ${getAlbum(song)}",
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12),
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: mainFontWeightNotifier,
+                      builder: (context, weightSetting, _) {
+                        final base = const TextStyle(fontSize: 12);
+                        return Text(
+                          "${getArtist(song)} - ${getAlbum(song)}",
+                          overflow: TextOverflow.ellipsis,
+                          style: usesReducedListWeight(weightSetting)
+                              ? withFontWeightValue(
+                                  base,
+                                  listTextWeight(weightSetting, focused: false),
+                                )
+                              : base,
+                        );
+                      },
                     ),
                   ),
                 ],

@@ -1100,23 +1100,31 @@ extension _SongListPage on _SongListState {
                 ),
               ],
             ),
-            title: ValueListenableBuilder(
-              valueListenable: currentSongNotifier,
-              builder: (_, currentSong, _) {
-                return ValueListenableBuilder(
-                  valueListenable: highlightTextColor.valueNotifier,
-                  builder: (context, value, child) {
-                    return Text(
-                      getTitle(song),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: song == currentSong ? value : null,
-                        fontWeight: song == currentSong
-                            ? FontWeight.bold
-                            : null,
-                      ),
-                    );
-                  },
+            title: ListenableBuilder(
+              listenable: Listenable.merge([
+                currentSongNotifier,
+                highlightTextColor.valueNotifier,
+                mainFontWeightNotifier,
+              ]),
+              builder: (context, _) {
+                final currentSong = currentSongNotifier.value;
+                final focused = song == currentSong;
+                final weightSetting = mainFontWeightNotifier.value;
+                final base = TextStyle(
+                  color: focused ? highlightTextColor.value : null,
+                );
+                final style = usesReducedListWeight(weightSetting)
+                    ? withFontWeightValue(
+                        base,
+                        listTextWeight(weightSetting, focused: focused),
+                      )
+                    : base.copyWith(
+                        fontWeight: focused ? FontWeight.bold : null,
+                      );
+                return Text(
+                  getTitle(song),
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
                 );
               },
             ),
@@ -1130,10 +1138,24 @@ extension _SongListPage on _SongListState {
                         children: [
                           SongBadges(song: song),
                           Expanded(
-                            child: Text(
-                              "${getArtist(song)} - ${getAlbum(song)}",
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12),
+                            child: ValueListenableBuilder<int>(
+                              valueListenable: mainFontWeightNotifier,
+                              builder: (context, weightSetting, _) {
+                                final base = const TextStyle(fontSize: 12);
+                                return Text(
+                                  "${getArtist(song)} - ${getAlbum(song)}",
+                                  overflow: TextOverflow.ellipsis,
+                                  style: usesReducedListWeight(weightSetting)
+                                      ? withFontWeightValue(
+                                          base,
+                                          listTextWeight(
+                                            weightSetting,
+                                            focused: false,
+                                          ),
+                                        )
+                                      : base,
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -1169,10 +1191,24 @@ extension _SongListPage on _SongListState {
                     children: [
                       SongBadges(song: song),
                       Expanded(
-                        child: Text(
-                          "${getArtist(song)} - ${getAlbum(song)}",
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12),
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: mainFontWeightNotifier,
+                          builder: (context, weightSetting, _) {
+                            final base = const TextStyle(fontSize: 12);
+                            return Text(
+                              "${getArtist(song)} - ${getAlbum(song)}",
+                              overflow: TextOverflow.ellipsis,
+                              style: usesReducedListWeight(weightSetting)
+                                  ? withFontWeightValue(
+                                      base,
+                                      listTextWeight(
+                                        weightSetting,
+                                        focused: false,
+                                      ),
+                                    )
+                                  : base,
+                            );
+                          },
                         ),
                       ),
                     ],

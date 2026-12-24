@@ -3,6 +3,8 @@ import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/asset_images.dart';
 import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/data/theme_customization.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/widgets/buttons.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/my_sheet.dart';
@@ -213,14 +215,34 @@ class PlayQueueSheetState extends State<PlayQueueSheet> {
                           borderRadius: 4,
                           picture: song.picture,
                         ),
-                        title: ValueListenableBuilder(
-                          valueListenable: currentSongNotifier,
-                          builder: (_, currentSong, _) {
-                            final isCurrent = song == currentSong;
-                            // The song that repeat one will play again is
-                            // marked on its own row, in the row's icon colour.
+                        title: ListenableBuilder(
+                          listenable: Listenable.merge([
+                            currentSongNotifier,
+                            mainFontWeightNotifier,
+                          ]),
+                          builder: (context, _) {
+                            final isCurrent = song == currentSongNotifier.value;
+                            final weightSetting = mainFontWeightNotifier.value;
                             final repeatOne =
                                 isCurrent && playModeNotifier.value == 2;
+                            final base = TextStyle(
+                              color: isCurrent
+                                  ? specificHighlightText
+                                  : specificTextColor,
+                            );
+                            final style = usesReducedListWeight(weightSetting)
+                                ? withFontWeightValue(
+                                    base,
+                                    listTextWeight(
+                                      weightSetting,
+                                      focused: isCurrent,
+                                    ),
+                                  )
+                                : base.copyWith(
+                                    fontWeight: isCurrent
+                                        ? FontWeight.bold
+                                        : null,
+                                  );
                             return Row(
                               children: [
                                 if (repeatOne) ...[
@@ -235,27 +257,34 @@ class PlayQueueSheetState extends State<PlayQueueSheet> {
                                   child: Text(
                                     getTitle(song),
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontWeight: isCurrent
-                                          ? FontWeight.bold
-                                          : null,
-                                      color: isCurrent
-                                          ? specificHighlightText
-                                          : specificTextColor,
-                                    ),
+                                    style: style,
                                   ),
                                 ),
                               ],
                             );
                           },
                         ),
-                        subtitle: Text(
-                          "${getArtist(song)} - ${getAlbum(song)}",
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: specificTextColor,
-                          ),
+                        subtitle: ValueListenableBuilder<int>(
+                          valueListenable: mainFontWeightNotifier,
+                          builder: (context, weightSetting, _) {
+                            final base = TextStyle(
+                              fontSize: 12,
+                              color: specificTextColor,
+                            );
+                            return Text(
+                              "${getArtist(song)} - ${getAlbum(song)}",
+                              overflow: TextOverflow.ellipsis,
+                              style: usesReducedListWeight(weightSetting)
+                                  ? withFontWeightValue(
+                                      base,
+                                      listTextWeight(
+                                        weightSetting,
+                                        focused: false,
+                                      ),
+                                    )
+                                  : base,
+                            );
+                          },
                         ),
                         visualDensity: VisualDensity(vertical: -4),
                         onTap: () async {
@@ -282,30 +311,30 @@ class PlayQueueSheetState extends State<PlayQueueSheet> {
                               ),
                             ),
                             IconButton(
-                          color: specificIconColor,
+                              color: specificIconColor,
 
-                          onPressed: () async {
-                            audioHandler.delete(index);
-                            setState(() {});
-                            if (index < audioHandler.currentIndex) {
-                              audioHandler.currentIndex -= 1;
-                            } else if (index == audioHandler.currentIndex) {
-                              if (playQueue.isEmpty) {
-                                while (Navigator.canPop(context)) {
-                                  Navigator.pop(context);
+                              onPressed: () async {
+                                audioHandler.delete(index);
+                                setState(() {});
+                                if (index < audioHandler.currentIndex) {
+                                  audioHandler.currentIndex -= 1;
+                                } else if (index == audioHandler.currentIndex) {
+                                  if (playQueue.isEmpty) {
+                                    while (Navigator.canPop(context)) {
+                                      Navigator.pop(context);
+                                    }
+                                    await audioHandler.clear();
+                                  } else {
+                                    if (index == playQueue.length) {
+                                      audioHandler.currentIndex = 0;
+                                    }
+                                    await audioHandler.load();
+                                  }
                                 }
-                                await audioHandler.clear();
-                              } else {
-                                if (index == playQueue.length) {
-                                  audioHandler.currentIndex = 0;
-                                }
-                                await audioHandler.load();
-                              }
-                            }
-                            audioHandler.refreshQueueWindow();
-                            audioHandler.saveAllStates();
-                          },
-                          icon: Icon(Icons.clear_rounded, size: 20),
+                                audioHandler.refreshQueueWindow();
+                                audioHandler.saveAllStates();
+                              },
+                              icon: Icon(Icons.clear_rounded, size: 20),
                             ),
                           ],
                         ),

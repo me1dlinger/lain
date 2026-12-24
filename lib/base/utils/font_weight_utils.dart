@@ -57,12 +57,20 @@ FontWeight fontWeightForValue(int value) {
 /// the fallback, while `wght` carries the exact value (e.g. 650) on variable
 /// fonts.
 TextStyle withFontWeightValue(TextStyle style, int value) {
-  final weight = normalizeFontWeightValue(
-    value,
-    fallback: style.fontWeight?.value ?? defaultMainFontWeightValue,
-  );
+  // Derived weights such as X-25 are intentionally kept exact; only values
+  // loaded from settings are snapped to the slider's 50-unit steps.
+  final weight = value.clamp(minFontWeightValue, maxFontWeightValue);
   return style.copyWith(
     fontWeight: fontWeightForValue(weight),
     fontVariations: [FontVariation('wght', weight.toDouble())],
   );
+}
+
+/// When the main-page weight reaches 650 or more, list rows use X-25 so the
+/// currently playing row can stand out at X instead of blending into bold text.
+bool usesReducedListWeight(int mainWeight) => mainWeight >= 650;
+
+int listTextWeight(int mainWeight, {required bool focused}) {
+  final weight = focused ? mainWeight : mainWeight - 25;
+  return weight.clamp(minFontWeightValue, maxFontWeightValue);
 }
