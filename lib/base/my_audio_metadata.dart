@@ -119,7 +119,7 @@ class MyAudioMetadata {
     SourceType sourceType,
   ) {
     if (sourceType == .navidrome) {
-      return library.id2Song.putIfAbsent(
+      return library.obtainStreamSong(
         song['id'],
         () => MyAudioMetadata(
           AudioMetadata(
@@ -159,7 +159,7 @@ class MyAudioMetadata {
       // has no column for it, so a song that is already known has to be given it
       // here - otherwise sorting by added time falls back to the modified time.
       final created = _epochToDate(song['createdAt']);
-      final item = library.id2Song.putIfAbsent(song['guid'], () {
+      final item = library.obtainStreamSong(song['guid'], () {
         final audioSpec = song['audioSpec'] as Map? ?? const {};
         final album = song['album'] as Map? ?? const {};
         final artists = (song['artists'] as List?) ?? const [];
@@ -208,7 +208,7 @@ class MyAudioMetadata {
     final userData = song['UserData'] is Map ? song['UserData'] as Map : const {};
     final lastPlayedText = _parseEmbyDate(userData['LastPlayedDate']);
 
-    final item = library.id2Song.putIfAbsent(song['Id'], () {
+    final item = library.obtainStreamSong(song['Id'], () {
       final mediaSources = (song['MediaSources'] as List?) ?? [];
       final primarySource = mediaSources.isNotEmpty ? mediaSources.first : null;
       final streams = (primarySource?['MediaStreams'] as List?) ?? [];

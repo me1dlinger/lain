@@ -1417,5 +1417,19 @@
   "romajiSwitch": "Romaji conversion",
   "romajiSwitchDesc": "Lyric romaji comes from the external service; when off it is computed on the phone",
   "romajiServer": "Server",
-  "romajiNoServer": "No romaji service configured"
+  "romajiNoServer": "No romaji service configured",
+  "hiddenSongs": "Hidden Songs",
+  "hiddenSongCount": "{count} hidden",
+  "@hiddenSongCount": {"placeholders": {"count": {"type": "int"}}},
+  "hideSongsConfirm": "Hide {count} selected songs? They stay on the source and can be restored from Hidden Songs.",
+  "@hideSongsConfirm": {"placeholders": {"count": {"type": "int"}}},
+  "songsHidden": "Hidden {count} songs",
+  "@songsHidden": {"placeholders": {"count": {"type": "int"}}},
+  "hiddenSongsEmpty": "No hidden songs",
+  "hiddenSongsHint": "Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.",
+  "restore": "Restore",
+  "restoreSelected": "Restore selected ({count})",
+  "@restoreSelected": {"placeholders": {"count": {"type": "int"}}},
+  "songsRestored": "Restored {count} songs",
+  "@songsRestored": {"placeholders": {"count": {"type": "int"}}}
 }

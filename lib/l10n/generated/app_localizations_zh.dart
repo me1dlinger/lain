@@ -3322,4 +3322,41 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get romajiNoServer => '尚未配置罗马音服务';
+
+  @override
+  String get hiddenSongs => '隐藏的音乐';
+
+  @override
+  String hiddenSongCount(int count) {
+    return '已隐藏 $count 首';
+  }
+
+  @override
+  String hideSongsConfirm(int count) {
+    return '隐藏所选的 $count 首歌？音乐仍保留在音源中，之后可在隐藏列表还原。';
+  }
+
+  @override
+  String songsHidden(int count) {
+    return '已隐藏 $count 首';
+  }
+
+  @override
+  String get hiddenSongsEmpty => '暂无隐藏的歌曲';
+
+  @override
+  String get hiddenSongsHint => '隐藏的歌曲不会出现在资料库列表，同步后也会保持隐藏；可随时在这里还原。';
+
+  @override
+  String get restore => '还原';
+
+  @override
+  String restoreSelected(int count) {
+    return '还原所选（$count）';
+  }
+
+  @override
+  String songsRestored(int count) {
+    return '已还原 $count 首';
+  }
 }

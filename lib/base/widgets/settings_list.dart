@@ -68,6 +68,7 @@ import 'package:lain/base/widgets/song_cache_page.dart';
 import 'package:lain/base/widgets/cache_group_page.dart';
 import 'package:lain/base/widgets/home_layout_settings.dart';
 import 'package:lain/base/widgets/local_library_tools_page.dart';
+import 'package:lain/base/widgets/hidden_songs_page.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/my_scaffold.dart';
 import 'package:lain/base/widgets/settings_page_route.dart';
@@ -425,6 +426,7 @@ class _SettingsListState extends State<SettingsList> {
           // has its own second-level page.
           if (sourceType == .webdav) selectMusicFoldersListTile(context, l10n),
           syncListTile(context, l10n),
+          hiddenSongsListTile(context, l10n),
           if (isStreamSource) ...[
             appleSectionTitle(l10n.settingsSectionStreaming),
             lanDirectListTile(l10n),
@@ -1227,6 +1229,33 @@ class _SettingsListState extends State<SettingsList> {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const SyncPreviewPage()),
+        );
+      },
+    );
+  }
+
+  Widget hiddenSongsListTile(BuildContext context, AppLocalizations l10n) {
+    return ListenableBuilder(
+      listenable: library.hiddenChangeNotifier,
+      builder: (context, child) {
+        return ListTile(
+          leading: Icon(
+            Icons.visibility_off_outlined,
+            size: iconSize,
+            color: iconColor.value,
+          ),
+          title: Text(l10n.hiddenSongs),
+          subtitle: Text(
+            l10n.hiddenSongCount(library.hiddenSongList.length),
+            style: const TextStyle(fontSize: 12),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            pushSettingsPage<void>(
+              context,
+              settingsPageRoute<void>(() => const HiddenSongsPage()),
+            );
+          },
         );
       },
     );

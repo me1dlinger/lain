@@ -11,6 +11,7 @@ import 'package:lain/base/audio_handler.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/comment_setting.dart';
 import 'package:lain/base/data/loader.dart';
+import 'package:lain/base/data/library.dart';
 import 'package:lain/base/data/playlist.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/my_audio_metadata.dart';
@@ -1230,6 +1231,16 @@ void showSongOptions({
               if (context.mounted) {
                 showAddPlaylistDialog(context, [song]);
               }
+            },
+          ),
+
+          _optionItem(
+            leading: Icon(Icons.visibility_off_outlined),
+            text: l10n.hide,
+            onTap: () async {
+              Navigator.pop(context);
+              await library.hideSongs([song]);
+              showCenterMessage(l10n.songsHidden(1));
             },
           ),
 

@@ -48,6 +48,16 @@ Future<void> refreshRandomSongs({bool force = false}) async {
         !library.cachedOnly &&
         streamClient != null) {
       songs = await streamClient!.getRandomSongs(randomShelfSize);
+      if (songs != null) {
+        final seen = <String>{};
+        songs = [
+          for (final song in songs)
+            if (!library.isHiddenSong(song.id) && seen.add(song.id)) song,
+        ];
+        if (songs.isEmpty) {
+          songs = null;
+        }
+      }
       if (signals != null && songs != null && songs.isNotEmpty) {
         songs = _softenServerList(songs, signals);
       }
@@ -153,6 +163,22 @@ List<MyAudioMetadata> _softenServerList(
     combined.length,
     Random(),
   );
+}
+
+/// Drops hidden songs from the shelf in place after the listener hides them.
+void removeHiddenFromRandomSongs() {
+  final before = randomSongsNotifier.value;
+  if (before.isEmpty) {
+    return;
+  }
+  final after = [
+    for (final song in before)
+      if (!library.isHiddenSong(song.id)) song,
+  ];
+  if (after.length != before.length) {
+    randomSongsNotifier.value = after;
+    randomSongsChangeNotifier.value++;
+  }
 }
 
 /// A source change invalidates the set: the next visit redraws it from the new

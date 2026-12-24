@@ -12,6 +12,8 @@ import 'package:lain/base/data/database.dart';
 import 'package:lain/base/data/artist_album.dart';
 import 'package:lain/base/data/cache_download_settings.dart';
 import 'package:lain/base/data/folder_scan_settings.dart';
+import 'package:lain/base/data/history.dart';
+import 'package:lain/base/data/random_songs.dart';
 import 'package:lain/base/extensions/metadata_extension.dart';
 import 'package:lain/base/services/background_task_service.dart';
 import 'package:lain/base/services/file_time.dart';
@@ -190,6 +192,15 @@ class Library {
   final Set<String> _excludedSongIds = {};
   File? _excludedSongsFile;
 
+  /// Songs the listener chose to hide from normal library lists. Unlike a
+  /// removed local file they stay on the source and in the metadata database,
+  /// so a sync keeps recognising them and a later restore needs no refetch.
+  /// The ids live per library scope, just like the metadata database.
+  final Set<String> _hiddenSongIds = {};
+  final List<MyAudioMetadata> hiddenSongList = [];
+  final Map<String, MyAudioMetadata> hiddenId2Song = {};
+  final hiddenChangeNotifier = ValueNotifier(0);
+
   bool canModify = false;
 
   /// Newest songs first, by the creation time of a local file or the `created`
@@ -232,6 +243,159 @@ class Library {
         // A missing exclusion file simply excludes nothing.
       }
     }
+    _loadHiddenSongIds();
+  }
+
+  File get _hiddenSongsFile => File(
+    '${appSupportDir.path}/${getLibraryScope(sourceType)}/hidden_songs.json',
+  );
+
+  void _loadHiddenSongIds() {
+    try {
+      final file = _hiddenSongsFile;
+      if (!file.existsSync()) {
+        return;
+      }
+      final raw = jsonDecode(file.readAsStringSync());
+      final ids = raw is Map ? raw['ids'] : raw;
+      if (ids is List) {
+        for (final id in ids) {
+          if (id is String && id.isNotEmpty) {
+            _hiddenSongIds.add(id);
+          }
+        }
+      }
+    } catch (e) {
+      logger.output('[library] load hidden songs: $e');
+    }
+  }
+
+  Future<void> _saveHiddenSongIds() async {
+    try {
+      final file = _hiddenSongsFile;
+      await file.parent.create(recursive: true);
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(
+        jsonEncode({'version': 1, 'ids': _hiddenSongIds.toList()}),
+        flush: true,
+      );
+      await tmp.rename(file.path);
+    } catch (e) {
+      logger.output('[library] save hidden songs: $e');
+    }
+  }
+
+  bool isHiddenSong(String id) => _hiddenSongIds.contains(id);
+
+  /// Returns the shared object for a streamed song id. Hidden songs live in
+  /// their own map, so a server fetch (random, search, playlist sync) cannot
+  /// put them back into the visible library.
+  MyAudioMetadata obtainStreamSong(
+    String id,
+    MyAudioMetadata Function() create,
+  ) {
+    if (_hiddenSongIds.contains(id)) {
+      return hiddenId2Song.putIfAbsent(id, create);
+    }
+    return id2Song.putIfAbsent(id, create);
+  }
+
+  void _addHiddenSong(MyAudioMetadata song) {
+    if (!hiddenId2Song.containsKey(song.id)) {
+      hiddenSongList.add(song);
+    } else {
+      final index = hiddenSongList.indexWhere((item) => item.id == song.id);
+      if (index >= 0) {
+        hiddenSongList[index] = song;
+      }
+    }
+    hiddenId2Song[song.id] = song;
+  }
+
+  /// Takes [songs] out of every normal library list without touching the
+  /// source or the metadata database. A sync recognises their ids and keeps
+  /// them in the hidden list instead of putting them back into the library.
+  Future<void> hideSongs(Iterable<MyAudioMetadata> songs) async {
+    final changed = <String>{};
+    for (final song in songs) {
+      if (_hiddenSongIds.add(song.id)) {
+        changed.add(song.id);
+      }
+      _addHiddenSong(song);
+      id2Song.remove(song.id);
+      songList.removeWhere((item) => item.id == song.id);
+      incompleteTagSongs.removeWhere((item) => item.id == song.id);
+    }
+    if (changed.isEmpty) {
+      return;
+    }
+    // Open album/artist pages hold the objects from before the reclassify;
+    // drop the hidden songs from them too so the page updates in place.
+    for (final album in artistAlbumManager.albumList) {
+      album.songList.removeWhere((song) => changed.contains(song.id));
+    }
+    for (final artist in artistAlbumManager.artistList) {
+      final before = artist.songList.length;
+      artist.songList.removeWhere((song) => changed.contains(song.id));
+      if (artist.songList.length != before) {
+        artist.changeNotifier.value++;
+      }
+    }
+    await _saveHiddenSongIds();
+    if (isNotStreamSource) {
+      unawaited(_saveMetadata());
+    }
+    for (final folder in folderList) {
+      unawaited(folder.hideSongs(changed));
+    }
+    artistAlbumManager.classify();
+    playlistManager.resolveAfterLibraryLoad();
+    history.removeSongs(changed);
+    removeHiddenFromRandomSongs();
+    _notifyViewChanged();
+    hiddenChangeNotifier.value++;
+  }
+
+  /// Puts hidden songs back into the normal library lists. Their rows are
+  /// still in the metadata database, so restoring needs no scan or download.
+  Future<void> restoreHiddenSongs(Iterable<MyAudioMetadata> songs) async {
+    final restoredIds = <String>{};
+    final restored = <MyAudioMetadata>[];
+    for (final song in songs) {
+      if (!_hiddenSongIds.remove(song.id)) {
+        continue;
+      }
+      restoredIds.add(song.id);
+      hiddenId2Song.remove(song.id);
+      hiddenSongList.removeWhere((item) => item.id == song.id);
+      if (!id2Song.containsKey(song.id)) {
+        id2Song[song.id] = song;
+        songList.add(song);
+        restored.add(song);
+      }
+    }
+    if (restoredIds.isEmpty) {
+      return;
+    }
+    await _saveHiddenSongIds();
+    if (isNotStreamSource) {
+      unawaited(_saveMetadata());
+    }
+    for (final folder in folderList) {
+      await folder.restoreSongs(restoredIds);
+    }
+    artistAlbumManager.classify();
+    playlistManager.resolveAfterLibraryLoad();
+    if (restored.isNotEmpty) {
+      unawaited(refreshRandomSongs(force: true));
+    }
+    _notifyViewChanged();
+    hiddenChangeNotifier.value++;
+  }
+
+  void _notifyViewChanged() {
+    changeNotifier.value++;
+    layersManager.updateBackground();
   }
 
   Future<bool> updateFolders(List<String> idList) async {
@@ -307,20 +471,28 @@ class Library {
       await initFolders();
     }
 
+    hiddenSongList.clear();
+    hiddenId2Song.clear();
+    var offset = 0;
     do {
       final rows = await (_metadataDB!.select(
         _metadataDB!.metadataItems,
-      )..limit(1000, offset: songList.length)).get();
+      )..limit(1000, offset: offset)).get();
 
       if (rows.isEmpty) {
         break;
       }
+      offset += rows.length;
 
       for (final row in rows) {
         if (sourceType == .local && _excludedSongIds.contains(row.id)) {
           continue;
         }
         final song = row.toMetadata();
+        if (_hiddenSongIds.contains(row.id)) {
+          _addHiddenSong(song);
+          continue;
+        }
         id2Song.putIfAbsent(row.id, () => song);
         songList.add(song);
       }
@@ -369,7 +541,7 @@ class Library {
   /// time still works after the app is restarted.
   Future<void> _restoreServerCreatedTimes() async {
     await serverCreatedTimes.ensureLoaded();
-    for (final song in songList) {
+    for (final song in [...songList, ...hiddenSongList]) {
       song.created ??= serverCreatedTimes.at(song.id);
     }
   }
@@ -388,7 +560,7 @@ class Library {
         return;
       }
       var changed = false;
-      for (final song in songList) {
+      for (final song in [...songList, ...hiddenSongList]) {
         if (song.created == null) {
           final time = times[pathOf(song)];
           if (time != null) {
@@ -408,7 +580,7 @@ class Library {
     apply(await fileCreationTimes.cached());
 
     final unknown = [
-      for (final song in songList)
+      for (final song in [...songList, ...hiddenSongList])
         if (song.created == null) pathOf(song),
     ];
     if (unknown.isEmpty) {
@@ -890,7 +1062,8 @@ class Library {
     final stats = {
       for (final row in stored) row.id: (row.playCount, row.lastPlayed),
     };
-    for (final song in songList) {
+    final allSongs = [...songList, ...hiddenSongList];
+    for (final song in allSongs) {
       final saved = stats[song.id];
       if (saved == null) {
         continue;
@@ -912,7 +1085,7 @@ class Library {
       await db.batch((batch) {
         batch.insertAll(
           db.metadataItems,
-          songList.map((e) => e.toCompanion()).toList(),
+          allSongs.map((e) => e.toCompanion()).toList(),
         );
       });
     });
@@ -1103,7 +1276,7 @@ class Library {
     if (sourceType == .local && _excludedSongIds.contains(id)) {
       return null;
     }
-    MyAudioMetadata? song = library.id2Song[id];
+    MyAudioMetadata? song = library.id2Song[id] ?? hiddenId2Song[id];
     // A song stored before its tags could be read (or read by a build whose
     // native tag reader missed an ID3v2.4 file) stays "incomplete" forever
     // because the modified-time shortcut skips it. Repair those once.
@@ -1136,7 +1309,7 @@ class Library {
       }
 
       if (tmp != null) {
-        final previous = library.id2Song[id];
+        final previous = library.id2Song[id] ?? hiddenId2Song[id];
         song = MyAudioMetadata(
           tmp,
           id: id,
@@ -1236,6 +1409,8 @@ class Library {
         final tasks = <Future>[];
 
         Set<String> validId = {};
+        final validHiddenId = <String>{};
+        final hiddenTmp = <String, MyAudioMetadata>{};
 
         Future<void> syncOne(
           String id,
@@ -1250,6 +1425,14 @@ class Library {
             created: created,
           );
           if (song != null) {
+            if (_hiddenSongIds.contains(id)) {
+              validHiddenId.add(id);
+              hiddenTmp[id] = song;
+              if (hiddenTmp.length % updateCount == 0) {
+                _syncNotify();
+              }
+              return;
+            }
             if (sourceType == .local &&
                 skipIncompleteTagsNotifier.value &&
                 songHasMissingTags(song)) {
@@ -1325,6 +1508,25 @@ class Library {
 
         id2Song.removeWhere((id, song) => !validId.contains(id));
 
+        // Rebuild the hidden songs from what the scan actually found: a hidden
+        // file that vanished from the folder or server drops out too.
+        final hiddenChanges = _hiddenSongIds
+            .where((id) => !validHiddenId.contains(id))
+            .toList();
+        if (hiddenChanges.isNotEmpty) {
+          _hiddenSongIds.removeAll(hiddenChanges);
+        }
+        hiddenSongList
+          ..clear()
+          ..addAll(hiddenTmp.values);
+        hiddenId2Song
+          ..clear()
+          ..addAll(hiddenTmp);
+        if (hiddenChanges.isNotEmpty) {
+          await _saveHiddenSongIds();
+        }
+        hiddenChangeNotifier.value++;
+
         if (sourceType == .webdav) {
           // "Added time" is not stored in the metadata database; keep the
           // server's creationdate in the same file the stream sources use so a
@@ -1347,11 +1549,18 @@ class Library {
 
         // feiniu does not contain playcount field, we keep it.
         if (sourceType == .feiniu) {
-          id2SongTmp = Map.fromEntries(
-            id2Song.entries.where((entry) => entry.value.playCount > 0),
-          );
+          id2SongTmp = Map.fromEntries([
+            ...id2Song.entries.where((entry) => entry.value.playCount > 0),
+            ...hiddenId2Song.entries.where(
+              (entry) => entry.value.playCount > 0,
+            ),
+          ]);
         }
 
+        hiddenId2Song.clear();
+        hiddenSongList.clear();
+        final hiddenTmp = <String, MyAudioMetadata>{};
+        final hiddenSeenOnServer = <String>{};
         id2Song.clear();
         songList.clear();
 
@@ -1382,7 +1591,17 @@ class Library {
                     song.lastPlayed = id2SongTmp[song.id]?.lastPlayed;
                   }
                 }
-                songList.addAll(songs);
+                for (final song in songs) {
+                  if (_hiddenSongIds.contains(song.id)) {
+                    // The server still has it, but the listener hid it: keep
+                    // its metadata in the hidden list instead of the library.
+                    id2Song.remove(song.id);
+                    hiddenTmp[song.id] = song;
+                    hiddenSeenOnServer.add(song.id);
+                  } else {
+                    songList.add(song);
+                  }
+                }
 
                 for (final song in songs) {
                   serverCreatedTimes.record(song.id, song.created);
@@ -1403,6 +1622,21 @@ class Library {
         }
         await Future.wait(tasks);
         await pool.close();
+
+        hiddenSongList
+          ..clear()
+          ..addAll(hiddenTmp.values);
+        hiddenId2Song
+          ..clear()
+          ..addAll(hiddenTmp);
+        final vanished = _hiddenSongIds
+            .where((id) => !hiddenSeenOnServer.contains(id))
+            .toList();
+        if (vanished.isNotEmpty) {
+          _hiddenSongIds.removeAll(vanished);
+          await _saveHiddenSongIds();
+        }
+        hiddenChangeNotifier.value++;
     }
 
     canModify = true;

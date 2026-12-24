@@ -47,6 +47,10 @@ class Folder {
 
   List<MyAudioMetadata> songList = [];
 
+  /// Ids kept in this folder's stored list although the songs are currently
+  /// hidden from the library. They stay on disk and come back on restore.
+  final Set<String> _keptHiddenIds = {};
+
   Map<String, DateTime> pathAndModified = {};
 
   /// Local only: file creation ("added") time per path.
@@ -175,7 +179,14 @@ class Folder {
       await _songIdListFile.readAsString(),
     );
     for (final id in songIdList) {
-      songList.add(library.id2Song[id]!);
+      if (library.isHiddenSong(id)) {
+        _keptHiddenIds.add(id);
+        continue;
+      }
+      final song = library.id2Song[id];
+      if (song != null) {
+        songList.add(song);
+      }
     }
 
     canModify = true;
@@ -185,8 +196,49 @@ class Folder {
 
   Future<void> _saveSongIdList() async {
     await _songIdListFile.writeAsString(
-      jsonEncode(songList.map((e) => e.id).toList()),
+      jsonEncode([
+        ...songList.map((e) => e.id),
+        ..._keptHiddenIds,
+      ]),
     );
+  }
+
+  /// Takes hidden songs out of the visible folder list while remembering they
+  /// belong here.
+  Future<void> hideSongs(Set<String> ids) async {
+    final removed = [
+      for (final song in songList)
+        if (ids.contains(song.id)) song.id,
+    ];
+    if (removed.isEmpty) {
+      return;
+    }
+    songList.removeWhere((song) => ids.contains(song.id));
+    _keptHiddenIds.addAll(removed);
+    changeNotifier.value++;
+    layersManager.updateBackground();
+    await _saveSongIdList();
+  }
+
+  /// Puts restored songs back where they were before being hidden.
+  Future<void> restoreSongs(Set<String> ids) async {
+    var changed = false;
+    for (final id in ids) {
+      if (!_keptHiddenIds.remove(id)) {
+        continue;
+      }
+      final song = library.id2Song[id];
+      if (song != null && !songList.any((item) => item.id == id)) {
+        songList.add(song);
+        changed = true;
+      }
+    }
+    if (!changed) {
+      return;
+    }
+    changeNotifier.value++;
+    layersManager.updateBackground();
+    await _saveSongIdList();
   }
 
   /// Replaces [oldId] with [newId] in this folder's list and on disk.
@@ -243,6 +295,10 @@ class Folder {
     final songIdList = await readJsonListFile(_songIdListFile);
 
     for (final id in songIdList) {
+      if (id is String && library.isHiddenSong(id)) {
+        _keptHiddenIds.add(id);
+        continue;
+      }
       final song = library.id2Song[id];
 
       if (song != null) {
@@ -266,6 +322,10 @@ class Folder {
         id = convertIOSPath(path);
       }
 
+      if (library.isHiddenSong(id)) {
+        _keptHiddenIds.add(id);
+        continue;
+      }
       final song = library.id2Song[id];
       if (song != null) {
         songList.add(song);

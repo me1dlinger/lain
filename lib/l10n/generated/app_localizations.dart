@@ -6493,6 +6493,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No romaji service configured'**
   String get romajiNoServer;
+
+  /// No description provided for @hiddenSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden Songs'**
+  String get hiddenSongs;
+
+  /// No description provided for @hiddenSongCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hidden'**
+  String hiddenSongCount(int count);
+
+  /// No description provided for @hideSongsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide {count} selected songs? They stay on the source and can be restored from Hidden Songs.'**
+  String hideSongsConfirm(int count);
+
+  /// No description provided for @songsHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden {count} songs'**
+  String songsHidden(int count);
+
+  /// No description provided for @hiddenSongsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No hidden songs'**
+  String get hiddenSongsEmpty;
+
+  /// No description provided for @hiddenSongsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.'**
+  String get hiddenSongsHint;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @restoreSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore selected ({count})'**
+  String restoreSelected(int count);
+
+  /// No description provided for @songsRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {count} songs'**
+  String songsRestored(int count);
 }
 
 class _AppLocalizationsDelegate

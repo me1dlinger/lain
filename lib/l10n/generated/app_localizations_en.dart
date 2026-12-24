@@ -3390,4 +3390,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get romajiNoServer => 'No romaji service configured';
+
+  @override
+  String get hiddenSongs => 'Hidden Songs';
+
+  @override
+  String hiddenSongCount(int count) {
+    return '$count hidden';
+  }
+
+  @override
+  String hideSongsConfirm(int count) {
+    return 'Hide $count selected songs? They stay on the source and can be restored from Hidden Songs.';
+  }
+
+  @override
+  String songsHidden(int count) {
+    return 'Hidden $count songs';
+  }
+
+  @override
+  String get hiddenSongsEmpty => 'No hidden songs';
+
+  @override
+  String get hiddenSongsHint =>
+      'Hidden songs stay out of the library lists, including after a sync. Restore them here anytime.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String restoreSelected(int count) {
+    return 'Restore selected ($count)';
+  }
+
+  @override
+  String songsRestored(int count) {
+    return 'Restored $count songs';
+  }
 }

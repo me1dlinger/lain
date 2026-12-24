@@ -61,7 +61,9 @@ List<String> settingsCategoryKeywords(SettingsCategory category) {
       return const [
         'server', 'source', 'navidrome', 'emby', 'webdav', 'local',
         'scan', 'folder', 'offline', 'random', 'quality', 'lan', 'login',
+        'hidden', 'hide', 'restore',
         '服务器', '音乐源', '扫描', '文件夹', '离线', '随机', '音质', '局域网',
+        '隐藏', '还原',
       ];
     case SettingsCategory.userInterface:
       return const [

@@ -521,6 +521,24 @@ class _SongListState extends State<SongList> {
                   );
                   exitSelectionMode();
                 }),
+                action(Icons.visibility_off_outlined, l10n.hide, () async {
+                  tryVibrate();
+                  final songs = selectedSongs;
+                  if (songs.isEmpty) {
+                    return;
+                  }
+                  final confirmed = await showConfirmDialog(
+                    context,
+                    l10n.hideSongsConfirm(songs.length),
+                  );
+                  if (!confirmed) {
+                    return;
+                  }
+                  await library.hideSongs(songs);
+                  showCenterMessage(l10n.songsHidden(songs.length));
+                  exitSelectionMode();
+                  updateSongList();
+                }),
                 if (isLocalLibrary)
                   action(Icons.search_rounded, l10n.batchSearchTags, () {
                     tryVibrate();
@@ -1190,6 +1208,10 @@ class _SongListState extends State<SongList> {
     final currentSongList = List<MyAudioMetadata>.from(
       searchValue.isEmpty ? songList : tmpSongList,
     );
+    // Hidden songs stay out of every normal list - including pages whose
+    // source list (an artist's copy, a playlist, the queue-derived shelves)
+    // was built before the listener hid them.
+    currentSongList.removeWhere((song) => library.isHiddenSong(song.id));
     // Offline cached mode reaches playlists and history too: a page must not
     // show a song whose audio is not on disk.
     if (library.cachedOnly) {
@@ -1440,6 +1462,7 @@ class _SongListState extends State<SongList> {
     sortTypeNotifier.addListener(resetSelectedAndUpdateSongList);
     sortTypeNotifier.addListener(refreshBackdrop);
     changeNotifier.addListener(updateSongList);
+    library.changeNotifier.addListener(updateSongList);
     textController.addListener(startNewSearchIfNeed);
   }
 
@@ -1454,6 +1477,7 @@ class _SongListState extends State<SongList> {
     sortTypeNotifier.removeListener(resetSelectedAndUpdateSongList);
     sortTypeNotifier.removeListener(refreshBackdrop);
     changeNotifier.removeListener(updateSongList);
+    library.changeNotifier.removeListener(updateSongList);
     randomSongsNotifier.removeListener(_onRandomSongsUpdated);
     textController.removeListener(startNewSearchIfNeed);
     scrollController.dispose();

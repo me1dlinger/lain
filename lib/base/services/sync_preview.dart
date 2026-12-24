@@ -78,6 +78,9 @@ class SyncPreviewService {
           break;
         }
         for (final song in songs) {
+          if (library.isHiddenSong(song.id)) {
+            continue;
+          }
           found[song.id] = song;
           if (song.modified != null) {
             modifiedById[song.id] = song.modified!;
@@ -94,7 +97,8 @@ class SyncPreviewService {
           // A file removed from the library is skipped by the sync; offering
           // it as "new" here made the preview permanently disagree with the
           // result of pressing Apply.
-          if (library.isExcludedSong(entry.key)) {
+          if (library.isExcludedSong(entry.key) ||
+              library.isHiddenSong(entry.key)) {
             continue;
           }
           final song = library.id2Song[entry.key];

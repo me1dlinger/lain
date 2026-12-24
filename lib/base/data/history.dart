@@ -35,13 +35,15 @@ class History {
 
     if (sourceType == .emby) {
       frequentlySongList.addAll(
-        await (streamClient as EmbyClient?)?.getFrequentlySongs() ?? [],
+        (await (streamClient as EmbyClient?)?.getFrequentlySongs() ?? [])
+            .where((song) => !library.isHiddenSong(song.id)),
       );
       _trim(frequentlySongList);
       frequentlyChangeNotifier.value++;
 
       recentlySongList.addAll(
-        await (streamClient as EmbyClient?)?.getRecentlySongs() ?? [],
+        (await (streamClient as EmbyClient?)?.getRecentlySongs() ?? [])
+            .where((song) => !library.isHiddenSong(song.id)),
       );
       _trim(recentlySongList);
       recentlyChangeNotifier.value++;
@@ -69,7 +71,8 @@ class History {
       _trim(recentlySongList);
     } else {
       recentlySongList.addAll(
-        await (streamClient as FeiniuClient?)?.getRecentlySongs() ?? [],
+        (await (streamClient as FeiniuClient?)?.getRecentlySongs() ?? [])
+            .where((song) => !library.isHiddenSong(song.id)),
       );
       _trim(recentlySongList);
     }
@@ -122,12 +125,38 @@ class History {
   void applyFrequently(List<MyAudioMetadata> songs) {
     frequentlySongList
       ..clear()
-      ..addAll(songs);
+      ..addAll(songs.where((song) => !library.isHiddenSong(song.id)));
     _trim(frequentlySongList);
     frequentlyChangeNotifier.value++;
   }
 
+  /// Drops hidden songs from the shelves right away, without waiting for the
+  /// next library load or a server refresh.
+  void removeSongs(Iterable<String> ids) {
+    final hidden = ids.toSet();
+    var changed = false;
+    for (final list in [
+      frequentlySongList,
+      recentlySongList,
+      rediscoverySongList,
+    ]) {
+      final before = list.length;
+      list.removeWhere((song) => hidden.contains(song.id));
+      if (list.length != before) {
+        changed = true;
+      }
+    }
+    if (changed) {
+      frequentlyChangeNotifier.value++;
+      recentlyChangeNotifier.value++;
+      rediscoveryChangeNotifier.value++;
+    }
+  }
+
   void _addSongTimes(MyAudioMetadata song, int times) {
+    if (library.isHiddenSong(song.id)) {
+      return;
+    }
     int index = frequentlySongList.indexOf(song);
 
     song.playCount += times;
@@ -173,6 +202,9 @@ class History {
   }
 
   void _add2Recently(MyAudioMetadata song) {
+    if (library.isHiddenSong(song.id)) {
+      return;
+    }
     recentlySongList.remove(song);
     recentlySongList.insert(0, song);
     _trim(recentlySongList);
