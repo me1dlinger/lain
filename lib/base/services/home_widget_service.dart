@@ -15,67 +15,92 @@ import 'package:lain/base/utils/metadata_utils.dart';
 class HomeWidgetService {
   static int _signedColor(Color color) => color.toARGB32().toSigned(32);
 
+  /// Pushes one size's theme, element switches, layout and resolved palette.
+  /// Keys are prefixed so the compact 2x2 and wide 4x2 widgets stay independent.
+  static Future<void> _saveOneAppearance(
+    String prefix,
+    HomeWidgetConfig config,
+  ) async {
+    final colors = homeWidgetColorsFor(
+      config,
+      currentCoverColorNotifier.value,
+    );
+    await HomeWidget.saveWidgetData('${prefix}Theme', config.theme.name);
+    await HomeWidget.saveWidgetData('${prefix}Layout', config.layout.name);
+    await HomeWidget.saveWidgetData(
+      '${prefix}BgStart',
+      _signedColor(colors.backgroundStart),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}BgEnd',
+      _signedColor(colors.backgroundEnd),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}TextPrimary',
+      _signedColor(colors.textPrimary),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}TextSecondary',
+      _signedColor(colors.textSecondary),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ButtonFill',
+      _signedColor(colors.buttonFill),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ButtonGlyph',
+      _signedColor(colors.buttonGlyph),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}CoverPlaceholder',
+      _signedColor(colors.coverPlaceholder),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ShowCover',
+      config.showCover,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ShowTitle',
+      config.showTitle,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ShowArtist',
+      config.showArtist,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ShowLyric',
+      config.showLyric,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}ShowControls',
+      config.showControls,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}PastelRatio',
+      config.pastelRatio,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}CoverBlend',
+      config.coverBlend,
+    );
+  }
+
   /// Pushes the widget theme, element switches and the resolved palette the
-  /// Android renderer draws with. Kept separate so changing a switch or the
-  /// theme can refresh placed widgets without waiting for playback.
+  /// Android renderer draws with. Kept separate so changing a switch, layout,
+  /// theme or pastel slider can refresh placed widgets without waiting for
+  /// playback.
   static Future<void> _saveWidgetAppearance() async {
     try {
       if (!Platform.isAndroid) {
         return;
       }
-      final theme = homeWidgetThemeNotifier.value;
-      final colors = homeWidgetColorsFor(
-        theme,
-        currentCoverColorNotifier.value,
+      await _saveOneAppearance(
+        'widget2x2',
+        homeWidgetCompactConfigNotifier.value,
       );
-      await HomeWidget.saveWidgetData('widgetTheme', theme.name);
-      await HomeWidget.saveWidgetData(
-        'widgetBgStart',
-        _signedColor(colors.backgroundStart),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetBgEnd',
-        _signedColor(colors.backgroundEnd),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetTextPrimary',
-        _signedColor(colors.textPrimary),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetTextSecondary',
-        _signedColor(colors.textSecondary),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetButtonFill',
-        _signedColor(colors.buttonFill),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetButtonGlyph',
-        _signedColor(colors.buttonGlyph),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetCoverPlaceholder',
-        _signedColor(colors.coverPlaceholder),
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetShowCover',
-        homeWidgetShowCoverNotifier.value,
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetShowTitle',
-        homeWidgetShowTitleNotifier.value,
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetShowArtist',
-        homeWidgetShowArtistNotifier.value,
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetShowLyric',
-        homeWidgetShowLyricNotifier.value,
-      );
-      await HomeWidget.saveWidgetData(
-        'widgetShowControls',
-        homeWidgetShowControlsNotifier.value,
+      await _saveOneAppearance(
+        'widget4x2',
+        homeWidgetWideConfigNotifier.value,
       );
     } catch (error) {
       logger.output("widget appearance save error: $error");

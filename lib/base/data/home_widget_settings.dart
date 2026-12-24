@@ -2,17 +2,96 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/services/color_manager.dart';
 
-/// Which theme the Android home-screen player widget paints itself with.
+/// Which theme a home-screen player widget paints itself with.
 enum HomeWidgetTheme { light, dark, vivid }
 
-final homeWidgetThemeNotifier = ValueNotifier<HomeWidgetTheme>(
-  HomeWidgetTheme.light,
+/// Which side the cover sits on inside the widget. The text column fills the
+/// rest and the playback controls stay with it, so mirroring the cover keeps
+/// the widget balanced in either direction.
+enum HomeWidgetLayout { coverStart, coverEnd }
+
+/// One widget size's complete look and visible elements. 2x2 and 4x2 each keep
+/// their own copy, so tuning the compact widget never changes the wide one.
+class HomeWidgetConfig {
+  final HomeWidgetTheme theme;
+  final HomeWidgetLayout layout;
+  final bool showCover;
+  final bool showTitle;
+  final bool showArtist;
+  final bool showLyric;
+  final bool showControls;
+  final double pastelRatio;
+  final double coverBlend;
+
+  const HomeWidgetConfig({
+    this.theme = HomeWidgetTheme.light,
+    this.layout = HomeWidgetLayout.coverStart,
+    this.showCover = true,
+    this.showTitle = true,
+    this.showArtist = true,
+    this.showLyric = true,
+    this.showControls = true,
+    this.pastelRatio = defaultPastelRatio,
+    this.coverBlend = defaultCoverBlend,
+  });
+
+  HomeWidgetConfig copyWith({
+    HomeWidgetTheme? theme,
+    HomeWidgetLayout? layout,
+    bool? showCover,
+    bool? showTitle,
+    bool? showArtist,
+    bool? showLyric,
+    bool? showControls,
+    double? pastelRatio,
+    double? coverBlend,
+  }) {
+    return HomeWidgetConfig(
+      theme: theme ?? this.theme,
+      layout: layout ?? this.layout,
+      showCover: showCover ?? this.showCover,
+      showTitle: showTitle ?? this.showTitle,
+      showArtist: showArtist ?? this.showArtist,
+      showLyric: showLyric ?? this.showLyric,
+      showControls: showControls ?? this.showControls,
+      pastelRatio: pastelRatio ?? this.pastelRatio,
+      coverBlend: coverBlend ?? this.coverBlend,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeWidgetConfig &&
+      other.theme == theme &&
+      other.layout == layout &&
+      other.showCover == showCover &&
+      other.showTitle == showTitle &&
+      other.showArtist == showArtist &&
+      other.showLyric == showLyric &&
+      other.showControls == showControls &&
+      other.pastelRatio == pastelRatio &&
+      other.coverBlend == coverBlend;
+
+  @override
+  int get hashCode => Object.hash(
+    theme,
+    layout,
+    showCover,
+    showTitle,
+    showArtist,
+    showLyric,
+    showControls,
+    pastelRatio,
+    coverBlend,
+  );
+}
+
+final homeWidgetCompactConfigNotifier = ValueNotifier<HomeWidgetConfig>(
+  const HomeWidgetConfig(),
 );
-final homeWidgetShowCoverNotifier = ValueNotifier<bool>(true);
-final homeWidgetShowTitleNotifier = ValueNotifier<bool>(true);
-final homeWidgetShowArtistNotifier = ValueNotifier<bool>(true);
-final homeWidgetShowLyricNotifier = ValueNotifier<bool>(true);
-final homeWidgetShowControlsNotifier = ValueNotifier<bool>(true);
+final homeWidgetWideConfigNotifier = ValueNotifier<HomeWidgetConfig>(
+  const HomeWidgetConfig(),
+);
 
 /// The concrete palette pushed to the Android widget and painted in the live
 /// preview, so both sides always show the same thing.
@@ -36,8 +115,8 @@ class HomeWidgetColors {
   final Color coverPlaceholder;
 }
 
-HomeWidgetColors homeWidgetColorsFor(HomeWidgetTheme theme, Color cover) {
-  switch (theme) {
+HomeWidgetColors homeWidgetColorsFor(HomeWidgetConfig config, Color cover) {
+  switch (config.theme) {
     case HomeWidgetTheme.light:
       return const HomeWidgetColors(
         backgroundStart: Color(0xFFFFFFFF),
@@ -59,14 +138,13 @@ HomeWidgetColors homeWidgetColorsFor(HomeWidgetTheme theme, Color cover) {
         coverPlaceholder: Color(0xFF3A393D),
       );
     case HomeWidgetTheme.vivid:
-      final tint = vividCoverTint(
-        cover,
-        ratio: mainVividPastelRatioNotifier.value,
-      );
-      // A soft two-stop wash: a lighter top-left and the cover's pastel tone at
-      // the bottom-right. It follows the current song's cover without becoming
-      // too saturated for text.
-      final deep = Color.lerp(tint, cover, 0.12)!;
+      final tint = vividCoverTint(cover, ratio: config.pastelRatio);
+      // A soft two-stop wash: a lighter top-left and the cover tone mixed in
+      // by the widget's own cover-blend setting at the bottom-right. Scaling
+      // the blend to 40% keeps dark covers readable while still making the
+      // slider visibly change the panel's colour depth.
+      final mix = config.coverBlend.clamp(minCoverBlend, maxCoverBlend);
+      final deep = Color.lerp(tint, cover, mix * 0.40)!;
       return HomeWidgetColors(
         backgroundStart: Color.lerp(tint, Colors.white, 0.28)!,
         backgroundEnd: Color.lerp(deep, Colors.white, 0.04)!,
@@ -88,39 +166,118 @@ HomeWidgetTheme _widgetThemeFromName(Object? name) {
   return HomeWidgetTheme.light;
 }
 
+HomeWidgetLayout _layoutFromName(Object? name) {
+  for (final value in HomeWidgetLayout.values) {
+    if (value.name == name) {
+      return value;
+    }
+  }
+  return HomeWidgetLayout.coverStart;
+}
+
+double _pastelRatioFromSetting(Object? value, {double? fallback}) {
+  if (value is num) {
+    return value.toDouble().clamp(minPastelRatio, maxPastelRatio);
+  }
+  return fallback ?? defaultPastelRatio;
+}
+
+double _coverBlendFromSetting(Object? value, {double? fallback}) {
+  if (value is num) {
+    return value.toDouble().clamp(minCoverBlend, maxCoverBlend);
+  }
+  return fallback ?? defaultCoverBlend;
+}
+
 bool _boolFromSetting(Object? value, {required bool fallback}) {
   return value is bool ? value : fallback;
 }
 
-void loadHomeWidgetSettings(Map<String, dynamic> json) {
-  homeWidgetThemeNotifier.value = _widgetThemeFromName(json['homeWidgetTheme']);
-  homeWidgetShowCoverNotifier.value = _boolFromSetting(
-    json['homeWidgetShowCover'],
-    fallback: true,
-  );
-  homeWidgetShowTitleNotifier.value = _boolFromSetting(
-    json['homeWidgetShowTitle'],
-    fallback: true,
-  );
-  homeWidgetShowArtistNotifier.value = _boolFromSetting(
-    json['homeWidgetShowArtist'],
-    fallback: true,
-  );
-  homeWidgetShowLyricNotifier.value = _boolFromSetting(
-    json['homeWidgetShowLyric'],
-    fallback: true,
-  );
-  homeWidgetShowControlsNotifier.value = _boolFromSetting(
-    json['homeWidgetShowControls'],
-    fallback: true,
+HomeWidgetConfig _configFromJson(
+  Map<String, dynamic> json,
+  String prefix, {
+  required HomeWidgetConfig legacy,
+}) {
+  return HomeWidgetConfig(
+    theme: json.containsKey('homeWidget${prefix}Theme')
+        ? _widgetThemeFromName(json['homeWidget${prefix}Theme'])
+        : legacy.theme,
+    layout: json.containsKey('homeWidget${prefix}Layout')
+        ? _layoutFromName(json['homeWidget${prefix}Layout'])
+        : legacy.layout,
+    showCover: _boolFromSetting(
+      json['homeWidget${prefix}ShowCover'],
+      fallback: legacy.showCover,
+    ),
+    showTitle: _boolFromSetting(
+      json['homeWidget${prefix}ShowTitle'],
+      fallback: legacy.showTitle,
+    ),
+    showArtist: _boolFromSetting(
+      json['homeWidget${prefix}ShowArtist'],
+      fallback: legacy.showArtist,
+    ),
+    showLyric: _boolFromSetting(
+      json['homeWidget${prefix}ShowLyric'],
+      fallback: legacy.showLyric,
+    ),
+    showControls: _boolFromSetting(
+      json['homeWidget${prefix}ShowControls'],
+      fallback: legacy.showControls,
+    ),
+    pastelRatio: _pastelRatioFromSetting(
+      json['homeWidget${prefix}PastelRatio'],
+      fallback: legacy.pastelRatio,
+    ),
+    coverBlend: _coverBlendFromSetting(
+      json['homeWidget${prefix}CoverBlend'],
+      fallback: legacy.coverBlend,
+    ),
   );
 }
 
+void loadHomeWidgetSettings(Map<String, dynamic> json) {
+  // Older builds stored one shared widget configuration; carry it into both
+  // sizes until the independent per-size keys have been written.
+  final legacy = HomeWidgetConfig(
+    theme: _widgetThemeFromName(json['homeWidgetTheme']),
+    layout: _layoutFromName(json['homeWidgetLayout']),
+    showCover: _boolFromSetting(json['homeWidgetShowCover'], fallback: true),
+    showTitle: _boolFromSetting(json['homeWidgetShowTitle'], fallback: true),
+    showArtist: _boolFromSetting(json['homeWidgetShowArtist'], fallback: true),
+    showLyric: _boolFromSetting(json['homeWidgetShowLyric'], fallback: true),
+    showControls: _boolFromSetting(
+      json['homeWidgetShowControls'],
+      fallback: true,
+    ),
+    pastelRatio: _pastelRatioFromSetting(json['homeWidgetPastelRatio']),
+    coverBlend: _coverBlendFromSetting(json['homeWidgetCoverBlend']),
+  );
+  homeWidgetCompactConfigNotifier.value = _configFromJson(
+    json,
+    'Compact',
+    legacy: legacy,
+  );
+  homeWidgetWideConfigNotifier.value = _configFromJson(
+    json,
+    'Wide',
+    legacy: legacy,
+  );
+}
+
+Map<String, Object> _configSettings(String prefix, HomeWidgetConfig config) => {
+  'homeWidget${prefix}Theme': config.theme.name,
+  'homeWidget${prefix}Layout': config.layout.name,
+  'homeWidget${prefix}ShowCover': config.showCover,
+  'homeWidget${prefix}ShowTitle': config.showTitle,
+  'homeWidget${prefix}ShowArtist': config.showArtist,
+  'homeWidget${prefix}ShowLyric': config.showLyric,
+  'homeWidget${prefix}ShowControls': config.showControls,
+  'homeWidget${prefix}PastelRatio': config.pastelRatio,
+  'homeWidget${prefix}CoverBlend': config.coverBlend,
+};
+
 Map<String, Object> homeWidgetSettings() => {
-  'homeWidgetTheme': homeWidgetThemeNotifier.value.name,
-  'homeWidgetShowCover': homeWidgetShowCoverNotifier.value,
-  'homeWidgetShowTitle': homeWidgetShowTitleNotifier.value,
-  'homeWidgetShowArtist': homeWidgetShowArtistNotifier.value,
-  'homeWidgetShowLyric': homeWidgetShowLyricNotifier.value,
-  'homeWidgetShowControls': homeWidgetShowControlsNotifier.value,
+  ..._configSettings('Compact', homeWidgetCompactConfigNotifier.value),
+  ..._configSettings('Wide', homeWidgetWideConfigNotifier.value),
 };

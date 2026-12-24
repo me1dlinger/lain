@@ -1102,7 +1102,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetPreview => '实时预览';
 
   @override
-  String get widgetElements => '元素与布局';
+  String get widgetElements => '显示元素';
+
+  @override
+  String get widgetLayout => '封面位置';
+
+  @override
+  String get widgetLayoutStart => '左侧';
+
+  @override
+  String get widgetLayoutEnd => '右侧';
 
   @override
   String get widgetShowCover => '显示封面';
@@ -1114,7 +1123,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgetShowArtist => '显示艺术家';
 
   @override
-  String get widgetShowLyric => '显示歌词（4×2）';
+  String get widgetShowLyric => '显示歌词';
 
   @override
   String get widgetShowControls => '显示播放控制';

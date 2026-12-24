@@ -1,58 +1,111 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/home_widget_settings.dart';
+import 'package:lain/base/data/theme_customization.dart';
 
 void main() {
   setUp(() {
-    homeWidgetThemeNotifier.value = HomeWidgetTheme.light;
-    homeWidgetShowCoverNotifier.value = true;
-    homeWidgetShowTitleNotifier.value = true;
-    homeWidgetShowArtistNotifier.value = true;
-    homeWidgetShowLyricNotifier.value = true;
-    homeWidgetShowControlsNotifier.value = true;
+    homeWidgetCompactConfigNotifier.value = const HomeWidgetConfig();
+    homeWidgetWideConfigNotifier.value = const HomeWidgetConfig();
   });
 
-  test('widget appearance defaults and persists element switches', () {
-    loadHomeWidgetSettings(const {});
-    expect(homeWidgetThemeNotifier.value, HomeWidgetTheme.light);
-    expect(homeWidgetShowCoverNotifier.value, isTrue);
-    expect(homeWidgetShowControlsNotifier.value, isTrue);
-
+  test('widget size configurations stay independent and persist separately', () {
     loadHomeWidgetSettings({
-      'homeWidgetTheme': 'dark',
-      'homeWidgetShowCover': false,
-      'homeWidgetShowTitle': false,
-      'homeWidgetShowArtist': false,
-      'homeWidgetShowLyric': false,
-      'homeWidgetShowControls': false,
+      'homeWidgetCompactTheme': 'dark',
+      'homeWidgetCompactLayout': 'coverEnd',
+      'homeWidgetCompactShowCover': false,
+      'homeWidgetCompactPastelRatio': 0.7,
+      'homeWidgetCompactCoverBlend': 0.5,
+      'homeWidgetWideTheme': 'vivid',
+      'homeWidgetWideLayout': 'coverStart',
+      'homeWidgetWideShowLyric': false,
+      'homeWidgetWidePastelRatio': 0.8,
+      'homeWidgetWideCoverBlend': 0.2,
     });
-    expect(homeWidgetThemeNotifier.value, HomeWidgetTheme.dark);
-    expect(homeWidgetShowCoverNotifier.value, isFalse);
-    expect(homeWidgetShowTitleNotifier.value, isFalse);
-    expect(homeWidgetShowArtistNotifier.value, isFalse);
-    expect(homeWidgetShowLyricNotifier.value, isFalse);
-    expect(homeWidgetShowControlsNotifier.value, isFalse);
+
+    expect(homeWidgetCompactConfigNotifier.value.theme, HomeWidgetTheme.dark);
+    expect(
+      homeWidgetCompactConfigNotifier.value.layout,
+      HomeWidgetLayout.coverEnd,
+    );
+    expect(homeWidgetCompactConfigNotifier.value.showCover, isFalse);
+    expect(homeWidgetCompactConfigNotifier.value.pastelRatio, 0.7);
+    expect(homeWidgetCompactConfigNotifier.value.coverBlend, 0.5);
+    expect(homeWidgetWideConfigNotifier.value.theme, HomeWidgetTheme.vivid);
+    expect(homeWidgetWideConfigNotifier.value.showLyric, isFalse);
+    expect(homeWidgetWideConfigNotifier.value.pastelRatio, 0.8);
+    expect(homeWidgetWideConfigNotifier.value.coverBlend, 0.2);
 
     final saved = homeWidgetSettings();
-    expect(saved['homeWidgetTheme'], 'dark');
-    expect(saved['homeWidgetShowCover'], false);
-    expect(saved['homeWidgetShowControls'], false);
+    expect(saved['homeWidgetCompactTheme'], 'dark');
+    expect(saved['homeWidgetCompactLayout'], 'coverEnd');
+    expect(saved['homeWidgetCompactShowCover'], false);
+    expect(saved['homeWidgetCompactPastelRatio'], 0.7);
+    expect(saved['homeWidgetWideTheme'], 'vivid');
+    expect(saved['homeWidgetWideShowLyric'], false);
+    expect(saved['homeWidgetWideCoverBlend'], 0.2);
   });
 
-  test('pastel widget colours follow the cover while light stays neutral', () {
-    final light = homeWidgetColorsFor(HomeWidgetTheme.light, Colors.red);
+  test('the old shared widget configuration migrates into both sizes', () {
+    loadHomeWidgetSettings({
+      'homeWidgetTheme': 'dark',
+      'homeWidgetLayout': 'coverEnd',
+      'homeWidgetShowArtist': false,
+      'homeWidgetPastelRatio': 0.72,
+      'homeWidgetCoverBlend': 0.4,
+    });
+    for (final config in [
+      homeWidgetCompactConfigNotifier.value,
+      homeWidgetWideConfigNotifier.value,
+    ]) {
+      expect(config.theme, HomeWidgetTheme.dark);
+      expect(config.layout, HomeWidgetLayout.coverEnd);
+      expect(config.showArtist, isFalse);
+      expect(config.pastelRatio, 0.72);
+      expect(config.coverBlend, 0.4);
+    }
+  });
+
+  test('pastel widget colours depend on the per-size ratio and blend', () {
+    const cover = Color(0xFF8B3A3A);
+    final light = homeWidgetColorsFor(
+      const HomeWidgetConfig(theme: HomeWidgetTheme.light),
+      cover,
+    );
     expect(light.backgroundStart.toARGB32(), 0xFFFFFFFF);
 
-    final pastelRed = homeWidgetColorsFor(
-      HomeWidgetTheme.vivid,
-      const Color(0xFF8B3A3A),
+    final pastel = homeWidgetColorsFor(
+      const HomeWidgetConfig(theme: HomeWidgetTheme.vivid),
+      cover,
     );
-    final pastelBlue = homeWidgetColorsFor(
-      HomeWidgetTheme.vivid,
-      const Color(0xFF2F5D8A),
+    expect(pastel.backgroundStart.computeLuminance(), greaterThan(0.6));
+
+    homeWidgetCompactConfigNotifier.value = const HomeWidgetConfig(
+      theme: HomeWidgetTheme.light,
     );
-    expect(pastelRed.backgroundStart, isNot(pastelBlue.backgroundStart));
-    expect(pastelRed.backgroundStart.computeLuminance(), greaterThan(0.6));
-    expect(pastelBlue.backgroundStart.computeLuminance(), greaterThan(0.6));
+    homeWidgetWideConfigNotifier.value = const HomeWidgetConfig(
+      theme: HomeWidgetTheme.vivid,
+      pastelRatio: 0.65,
+      coverBlend: 0.6,
+    );
+    final compact = homeWidgetColorsFor(
+      homeWidgetCompactConfigNotifier.value,
+      cover,
+    );
+    final wide = homeWidgetColorsFor(
+      homeWidgetWideConfigNotifier.value,
+      cover,
+    );
+    expect(compact.backgroundStart, isNot(wide.backgroundStart));
+    expect(
+      wide.backgroundEnd,
+      isNot(
+        homeWidgetColorsFor(
+          const HomeWidgetConfig(theme: HomeWidgetTheme.vivid),
+          cover,
+        ).backgroundEnd,
+      ),
+    );
+    expect(defaultPastelRatio, 0.90);
   });
 }

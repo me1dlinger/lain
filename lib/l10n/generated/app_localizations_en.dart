@@ -1116,7 +1116,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetPreview => 'Live Preview';
 
   @override
-  String get widgetElements => 'Elements & Layout';
+  String get widgetElements => 'Visible Elements';
+
+  @override
+  String get widgetLayout => 'Cover Position';
+
+  @override
+  String get widgetLayoutStart => 'Left';
+
+  @override
+  String get widgetLayoutEnd => 'Right';
 
   @override
   String get widgetShowCover => 'Show Cover';
@@ -1128,7 +1137,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetShowArtist => 'Show Artist';
 
   @override
-  String get widgetShowLyric => 'Show Lyrics (4×2)';
+  String get widgetShowLyric => 'Show Lyrics';
 
   @override
   String get widgetShowControls => 'Show Controls';

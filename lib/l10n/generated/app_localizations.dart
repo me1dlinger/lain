@@ -2243,8 +2243,26 @@ abstract class AppLocalizations {
   /// No description provided for @widgetElements.
   ///
   /// In en, this message translates to:
-  /// **'Elements & Layout'**
+  /// **'Visible Elements'**
   String get widgetElements;
+
+  /// No description provided for @widgetLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Position'**
+  String get widgetLayout;
+
+  /// No description provided for @widgetLayoutStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get widgetLayoutStart;
+
+  /// No description provided for @widgetLayoutEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get widgetLayoutEnd;
 
   /// No description provided for @widgetShowCover.
   ///
@@ -2267,7 +2285,7 @@ abstract class AppLocalizations {
   /// No description provided for @widgetShowLyric.
   ///
   /// In en, this message translates to:
-  /// **'Show Lyrics (4×2)'**
+  /// **'Show Lyrics'**
   String get widgetShowLyric;
 
   /// No description provided for @widgetShowControls.

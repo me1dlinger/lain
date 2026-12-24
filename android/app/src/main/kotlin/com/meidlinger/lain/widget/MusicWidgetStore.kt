@@ -27,6 +27,7 @@ data class MusicWidgetAppearance(
     val showArtist: Boolean,
     val showLyric: Boolean,
     val showControls: Boolean,
+    val layout: String,
 )
 
 object MusicWidgetStore {
@@ -37,19 +38,6 @@ object MusicWidgetStore {
     private const val KEY_IS_PLAYING = "is_playing"
     private const val KEY_COVER_PATH = "coverPath"
 
-    private const val KEY_WIDGET_THEME = "widgetTheme"
-    private const val KEY_BG_START = "widgetBgStart"
-    private const val KEY_BG_END = "widgetBgEnd"
-    private const val KEY_TEXT_PRIMARY = "widgetTextPrimary"
-    private const val KEY_TEXT_SECONDARY = "widgetTextSecondary"
-    private const val KEY_BUTTON_FILL = "widgetButtonFill"
-    private const val KEY_BUTTON_GLYPH = "widgetButtonGlyph"
-    private const val KEY_COVER_PLACEHOLDER = "widgetCoverPlaceholder"
-    private const val KEY_SHOW_COVER = "widgetShowCover"
-    private const val KEY_SHOW_TITLE = "widgetShowTitle"
-    private const val KEY_SHOW_ARTIST = "widgetShowArtist"
-    private const val KEY_SHOW_LYRIC = "widgetShowLyric"
-    private const val KEY_SHOW_CONTROLS = "widgetShowControls"
 
     private const val DEFAULT_BG_START = 0xFFFFFFFF.toInt()
     private const val DEFAULT_BG_END = 0xFFF4F3F6.toInt()
@@ -70,22 +58,28 @@ object MusicWidgetStore {
         isPlaying = data.getBoolean(KEY_IS_PLAYING, false),
     )
 
-    fun readAppearance(data: SharedPreferences): MusicWidgetAppearance =
-        MusicWidgetAppearance(
-            theme = data.getString(KEY_WIDGET_THEME, "light") ?: "light",
-            backgroundStart = data.getInt(KEY_BG_START, DEFAULT_BG_START),
-            backgroundEnd = data.getInt(KEY_BG_END, DEFAULT_BG_END),
-            textPrimary = data.getInt(KEY_TEXT_PRIMARY, DEFAULT_TEXT_PRIMARY),
-            textSecondary = data.getInt(KEY_TEXT_SECONDARY, DEFAULT_TEXT_SECONDARY),
-            buttonFill = data.getInt(KEY_BUTTON_FILL, DEFAULT_BUTTON_FILL),
-            buttonGlyph = data.getInt(KEY_BUTTON_GLYPH, DEFAULT_BUTTON_GLYPH),
-            coverPlaceholder = data.getInt(KEY_COVER_PLACEHOLDER, DEFAULT_COVER_PLACEHOLDER),
-            showCover = data.getBoolean(KEY_SHOW_COVER, true),
-            showTitle = data.getBoolean(KEY_SHOW_TITLE, true),
-            showArtist = data.getBoolean(KEY_SHOW_ARTIST, true),
-            showLyric = data.getBoolean(KEY_SHOW_LYRIC, true),
-            showControls = data.getBoolean(KEY_SHOW_CONTROLS, true),
+    fun readAppearance(
+        data: SharedPreferences,
+        wide: Boolean,
+    ): MusicWidgetAppearance {
+        val prefix = if (wide) "widget4x2" else "widget2x2"
+        return MusicWidgetAppearance(
+            theme = data.getString("${prefix}Theme", "light") ?: "light",
+            backgroundStart = data.getInt("${prefix}BgStart", DEFAULT_BG_START),
+            backgroundEnd = data.getInt("${prefix}BgEnd", DEFAULT_BG_END),
+            textPrimary = data.getInt("${prefix}TextPrimary", DEFAULT_TEXT_PRIMARY),
+            textSecondary = data.getInt("${prefix}TextSecondary", DEFAULT_TEXT_SECONDARY),
+            buttonFill = data.getInt("${prefix}ButtonFill", DEFAULT_BUTTON_FILL),
+            buttonGlyph = data.getInt("${prefix}ButtonGlyph", DEFAULT_BUTTON_GLYPH),
+            coverPlaceholder = data.getInt("${prefix}CoverPlaceholder", DEFAULT_COVER_PLACEHOLDER),
+            showCover = data.getBoolean("${prefix}ShowCover", true),
+            showTitle = data.getBoolean("${prefix}ShowTitle", true),
+            showArtist = data.getBoolean("${prefix}ShowArtist", true),
+            showLyric = data.getBoolean("${prefix}ShowLyric", true),
+            showControls = data.getBoolean("${prefix}ShowControls", true),
+            layout = data.getString("${prefix}Layout", "coverStart") ?: "coverStart",
         )
+    }
 
     private fun currentLyricLine(data: SharedPreferences): String? {
         val lyrics = data.getString(KEY_LYRICS, null)

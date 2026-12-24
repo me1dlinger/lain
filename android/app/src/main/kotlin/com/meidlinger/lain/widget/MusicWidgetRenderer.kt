@@ -49,7 +49,7 @@ object MusicWidgetRenderer {
         withLyrics: Boolean,
     ) {
         val state = MusicWidgetStore.read(data)
-        val appearance = MusicWidgetStore.readAppearance(data)
+        val appearance = MusicWidgetStore.readAppearance(data, wide = withLyrics)
         for (id in ids) {
             manager.updateAppWidget(id, build(context, id, state, appearance, withLyrics))
         }
@@ -62,7 +62,13 @@ object MusicWidgetRenderer {
         appearance: MusicWidgetAppearance,
         withLyrics: Boolean,
     ): RemoteViews {
-        val layout = if (withLyrics) R.layout.widget_player_4x2 else R.layout.widget_player_2x2
+        val coverOnEnd = appearance.layout == "coverEnd"
+        val layout = when {
+            withLyrics && coverOnEnd -> R.layout.widget_player_4x2_cover_right
+            withLyrics -> R.layout.widget_player_4x2
+            coverOnEnd -> R.layout.widget_player_2x2_cover_right
+            else -> R.layout.widget_player_2x2
+        }
         val views = RemoteViews(context.packageName, layout)
 
         // The generated rounded gradient supplies the panel colour and keeps
@@ -87,13 +93,11 @@ object MusicWidgetRenderer {
             R.id.widget_artist,
             if (withLyrics) appearance.textPrimary else appearance.textSecondary,
         )
-        if (withLyrics) {
-            views.setTextViewText(
-                R.id.widget_lyric,
-                MusicWidgetStore.ellipsize(state.lyric, MAX_LYRIC),
-            )
-            views.setTextColor(R.id.widget_lyric, appearance.textSecondary)
-        }
+        views.setTextViewText(
+            R.id.widget_lyric,
+            MusicWidgetStore.ellipsize(state.lyric, MAX_LYRIC),
+        )
+        views.setTextColor(R.id.widget_lyric, appearance.textSecondary)
 
         views.setViewVisibility(
             R.id.widget_cover,
@@ -112,12 +116,10 @@ object MusicWidgetRenderer {
             R.id.widget_artist,
             if (appearance.showArtist) View.VISIBLE else View.GONE,
         )
-        if (withLyrics) {
-            views.setViewVisibility(
-                R.id.widget_lyric,
-                if (appearance.showLyric) View.VISIBLE else View.GONE,
-            )
-        }
+        views.setViewVisibility(
+            R.id.widget_lyric,
+            if (appearance.showLyric) View.VISIBLE else View.GONE,
+        )
         views.setViewVisibility(
             R.id.widget_controls,
             if (appearance.showControls) View.VISIBLE else View.GONE,

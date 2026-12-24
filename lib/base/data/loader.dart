@@ -35,6 +35,7 @@ import 'package:lain/base/services/logger.dart';
 import 'package:lain/base/services/library_organizer.dart';
 import 'package:lain/base/services/picture_load_scheduler.dart';
 import 'package:lain/base/services/picture_service.dart';
+import 'package:lain/base/services/home_widget_service.dart';
 import 'package:lain/base/services/stream_client.dart';
 import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/path.dart';
@@ -144,6 +145,9 @@ class Loader {
     }
 
     colorManager.updateColors();
+    if (Platform.isAndroid) {
+      unawaited(HomeWidgetService.updateWidgetSettings());
+    }
 
     // Read the last session's home page here, before runApp. It is a tiny JSON
     // file, so this costs a few milliseconds; with it the home page's first
