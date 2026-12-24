@@ -52,8 +52,8 @@ Color vividCoverTint(Color cover, {double ratio = defaultPastelRatio}) {
   final saturation = hasHue
       ? (hsl.saturation * 0.9).clamp(0.10, 0.32)
       : 0.05;
-  // ratio 0.90 (the default) keeps the previous 0.90 lightness; lowering it
-  // brings the cover's own tone back (less pastel), raising it washes lighter.
+  // ratio 0.80 (the default) gives a slightly richer pastel; lowering it
+  // brings the cover's own tone back, raising it washes lighter.
   final t = ratio.clamp(minPastelRatio, maxPastelRatio);
   final lightness = (0.35 + 0.611 * t).clamp(0.35, 0.96);
   return HSLColor.fromAHSL(1, hue, saturation, lightness).toColor();

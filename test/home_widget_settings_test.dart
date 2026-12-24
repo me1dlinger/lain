@@ -107,6 +107,6 @@ void main() {
         ).backgroundEnd,
       ),
     );
-    expect(defaultPastelRatio, 0.90);
+    expect(defaultPastelRatio, 0.80);
   });
 }

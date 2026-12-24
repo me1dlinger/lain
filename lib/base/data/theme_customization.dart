@@ -13,14 +13,14 @@ const Color defaultLyricsLightText = Color(0xFF212121);
 const Color defaultLyricsDarkBackground = Color(0xFF2D2C2F);
 const Color defaultLyricsDarkText = Color(0xFFE0E0E0);
 
-const double defaultPastelRatio = 0.90;
+const double defaultPastelRatio = 0.80;
 const double minPastelRatio = 0.50;
 const double maxPastelRatio = 1.0;
 
 /// How much of the blurred cover shows through the vivid pastel wash. The old
-/// 0.94-opaque wash flattened the whole page into one colour; 0.35 keeps it
+/// 0.94-opaque wash flattened the whole page into one colour; 0.20 keeps it
 /// bright while letting the artwork's colour variation read again.
-const double defaultCoverBlend = 0.35;
+const double defaultCoverBlend = 0.20;
 const double minCoverBlend = 0.0;
 const double maxCoverBlend = 0.65;
 
@@ -97,7 +97,6 @@ double? _scaleFromSetting(Object? raw) {
   }
   return null;
 }
-
 
 void loadThemeCustomization(Map<String, dynamic> json) {
   mainLightBackgroundNotifier.value =

@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 const int minFontWeightValue = 100;
 const int maxFontWeightValue = 900;
 const int fontWeightStep = 50;
-const int defaultMainFontWeightValue = 400;
-const int defaultLyricsFontWeightValue = 700;
+const int defaultMainFontWeightValue = 650;
+const int defaultLyricsFontWeightValue = 650;
 
 /// All selectable weights, in 50-unit steps: 100, 150, ... 900.
 const List<int> fontWeightValues = [
@@ -32,9 +32,9 @@ int normalizeFontWeightValue(Object? raw, {int fallback = 400}) {
   if (raw is num) {
     final rounded =
         ((raw.toDouble().clamp(minFontWeightValue, maxFontWeightValue) /
-                    fontWeightStep)
-                .round() *
-            fontWeightStep);
+                fontWeightStep)
+            .round() *
+        fontWeightStep);
     return rounded.clamp(minFontWeightValue, maxFontWeightValue);
   }
   return fallback;
