@@ -225,7 +225,7 @@ class Loader {
     }
   }
 
-  static Future<void> load() async {
+  static Future<void> load({bool restorePlayback = false}) async {
     _busy = true;
     stateNotifier.value++;
 
@@ -269,7 +269,7 @@ class Loader {
         return;
       }
 
-      audioHandler.loadStates();
+      await audioHandler.loadStates(restorePlayback: restorePlayback);
 
       // Read before the lists are built, so a local library can show what
       // Navidrome cached for the same artists. Navidrome's own artist list then
@@ -377,7 +377,7 @@ class Loader {
       layersManager.clearDataLayers();
     }
     pictureLoadScheduler.clear();
-    audioHandler.justClear();
+    await audioHandler.detachForSourceSwitch();
 
     globalPictureList = [];
     invalidateRandomSongs();
@@ -387,7 +387,7 @@ class Loader {
     history.clear();
     playlistManager.reset();
 
-    await load();
+    await load(restorePlayback: true);
   }
 
   /// Switches to the local library and scans it. Used when enabling offline
@@ -398,17 +398,17 @@ class Loader {
     }
     await config.activateLocal();
     layersManager.clearDataLayers();
-    audioHandler.clear(notifyUndo: false);
+    await audioHandler.detachForSourceSwitch();
     invalidateRandomSongs();
     library = Library();
     await library.initFolders();
-    await sync();
+    await sync(restorePlayback: true);
   }
 
   /// Syncs the current library. Returns false when it failed; the caller can
   /// report the result. `_busy` is cleared even then, so a failed sync does not
   /// leave the app unable to try again.
-  static Future<bool> sync() async {
+  static Future<bool> sync({bool restorePlayback = false}) async {
     _busy = true;
     stateNotifier.value++;
 
@@ -466,6 +466,9 @@ class Loader {
       // as the pages rebuild.
       unawaited(prefetchArtistInfo());
       unawaited(playlistManager.sync());
+      if (restorePlayback) {
+        await audioHandler.loadStates(restorePlayback: true);
+      }
 
       return true;
     } catch (e) {

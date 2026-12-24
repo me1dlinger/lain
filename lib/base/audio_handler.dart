@@ -246,6 +246,18 @@ class MyAudioHandler extends BaseAudioHandler {
   late File _equalizerState;
   late File _positionState;
 
+  /// Library scope the three state files belong to. It is only changed when
+  /// the incoming library is prepared, so saving during a source switch still
+  /// writes to the source being left.
+  String _stateScope = '';
+
+  /// Playback bits read from play_state.json, used when returning to a source.
+  bool _savedWasPlaying = false;
+  String? _savedCurrentSongId;
+
+  /// While switching sources stop() must not zero the saved resume position.
+  bool _preservePositionOnStop = false;
+
   Timer? _positionTimer;
 
   /// Whether the current output is a classic Bluetooth route (A2DP/SCO). On
@@ -986,17 +998,38 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   void _prepare() {
-    _playQueueState = File(
-      "${appSupportDir.path}/${sourceType.name}/play_queue_state.json",
-    );
+    final scope = getLibraryScope(sourceType);
+    final dir = '${appSupportDir.path}/$scope';
+    final legacyDir = '${appSupportDir.path}/${sourceType.name}';
+    _stateScope = scope;
+    if (dir != legacyDir) {
+      // State used to be shared by every server of a kind. Give the one that
+      // loads first its own copy once, then keep state per server scope.
+      for (final name in [
+        'play_queue_state.json',
+        'play_state.json',
+        'position_state.json',
+      ]) {
+        final target = File('$dir/$name');
+        final legacy = File('$legacyDir/$name');
+        if (!target.existsSync() && legacy.existsSync()) {
+          try {
+            target.parent.createSync(recursive: true);
+            legacy.renameSync(target.path);
+          } catch (e) {
+            logger.output('[audio] state migration $name: $e');
+          }
+        }
+      }
+    }
+
+    _playQueueState = File('$dir/play_queue_state.json');
     if (!(_playQueueState!.existsSync())) {
       _playQueueState!.createSync(recursive: true);
       _savePlayQueueState();
     }
 
-    _playState = File(
-      "${appSupportDir.path}/${sourceType.name}/play_state.json",
-    );
+    _playState = File('$dir/play_state.json');
     if (!(_playState.existsSync())) {
       _playState.createSync(recursive: true);
       savePlayState();
@@ -1006,9 +1039,7 @@ class MyAudioHandler extends BaseAudioHandler {
       saveEqualizerState();
     }
 
-    _positionState = File(
-      "${appSupportDir.path}/${sourceType.name}/position_state.json",
-    );
+    _positionState = File('$dir/position_state.json');
     if (!(_positionState.existsSync())) {
       _positionState.createSync(recursive: true);
       _positionState.writeAsString(Duration.zero.inMilliseconds.toString());
@@ -1029,13 +1060,19 @@ class MyAudioHandler extends BaseAudioHandler {
     return result;
   }
 
-  Future<void> loadStates() async {
+  Future<void> loadStates({bool restorePlayback = false}) async {
     _prepare();
-    _resolvedReady.complete();
+    if (!_resolvedReady.isCompleted) {
+      _resolvedReady.complete();
+    }
     await _loadPlayState();
     await _loadPlayQueueState();
     await _loadEqualizerState();
-    await _tryPlay();
+    if (restorePlayback) {
+      await _restoreCachedPlayback();
+    } else {
+      await _tryPlay();
+    }
   }
 
   Future<void> _loadPlayQueueState() async {
@@ -1043,8 +1080,34 @@ class MyAudioHandler extends BaseAudioHandler {
 
     final json = jsonDecode(content) as Map<String, dynamic>;
 
+    playQueue.clear();
+    _playQueueTmp.clear();
     _playQueueTmp.addAll(_restoreQueue(json['playQueueTmp']));
     playQueue.addAll(_restoreQueue(json['playQueue']));
+    if (_savedCurrentSongId != null) {
+      final index = _indexOfId(playQueue, _savedCurrentSongId);
+      if (index >= 0) {
+        currentIndex = index;
+      }
+    }
+  }
+
+  /// Restores the queue, current song, position and playing state a source
+  /// had when the listener switched away from it.
+  Future<void> _restoreCachedPlayback() async {
+    _started = true;
+    if (playQueue.isEmpty) {
+      currentSongNotifier.value = null;
+      return;
+    }
+    if (currentIndex == -1 || currentIndex >= playQueue.length) {
+      currentIndex = 0;
+    }
+    final positionMs = await _positionState.readAsString();
+    await load(start: Duration(milliseconds: int.tryParse(positionMs) ?? 0));
+    if (_savedWasPlaying) {
+      await play();
+    }
   }
 
   Future<void> _savePlayQueueState() async {
@@ -1108,6 +1171,8 @@ class MyAudioHandler extends BaseAudioHandler {
     currentIndex = json['currentIndex'] as int? ?? -1;
     playModeNotifier.value = json['playMode'] as int? ?? 0;
     _tmpPlayMode = json['tmpPlayMode'] as int? ?? 0;
+    _savedWasPlaying = json['wasPlaying'] as bool? ?? false;
+    _savedCurrentSongId = json['currentSongId'] as String?;
 
     volumeNotifier.value = json['volume'] as double? ?? 0.3;
 
@@ -1117,12 +1182,18 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   void savePlayState() {
+    final currentId =
+        currentIndex >= 0 && currentIndex < playQueue.length
+        ? playQueue[currentIndex].id
+        : currentSongNotifier.value?.id;
     _playState.writeAsStringSync(
       jsonEncode({
         'currentIndex': currentIndex,
         'playMode': playModeNotifier.value,
         'tmpPlayMode': _tmpPlayMode,
         'volume': volumeNotifier.value,
+        'wasPlaying': isPlayingNotifier.value,
+        'currentSongId': currentId,
       }),
     );
   }
@@ -1467,6 +1538,48 @@ class MyAudioHandler extends BaseAudioHandler {
     await play();
     saveAllStates();
     return true;
+  }
+
+  /// Saves the outgoing source's queue and playback state, stops the player
+  /// and clears memory without writing an empty state over what was saved.
+  /// The incoming source loads its own cached state in [loadStates].
+  Future<void> detachForSourceSwitch() async {
+    if (_stateScope.isNotEmpty) {
+      try {
+        _positionState.writeAsString(
+          getPosition().inMilliseconds.toString(),
+        );
+        await _savePlayQueueState();
+        savePlayState();
+      } catch (e) {
+        _completionLog('source switch save failed: $e');
+      }
+    }
+    _preservePositionOnStop = true;
+    try {
+      await stop();
+    } finally {
+      _preservePositionOnStop = false;
+    }
+    _clearedQueue = null;
+    _clearedQueueTmp = null;
+    _clearedIndex = -1;
+    _clearedPosition = Duration.zero;
+    playQueue = [];
+    _playQueueTmp = [];
+    currentIndex = -1;
+    currentSongNotifier.value = null;
+    currentCoverArtColor = Colors.grey;
+    playerBackdropTint.value = null;
+    _queueWindowSignature = null;
+    _serviceQueueIndex = null;
+    queue.add(const <MediaItem>[]);
+    updatePlaybackState(stop: true);
+
+    if (isMobile) {
+      HomeWidgetService.updateNowPlayingWidget();
+      HomeWidgetService.reloadPlaylistsWidget();
+    }
   }
 
   void justClear() {
@@ -4470,6 +4583,7 @@ class MyAudioHandler extends BaseAudioHandler {
       return;
     }
     _startPositionTimer();
+    savePlayState();
   }
 
   /// Last.fm/ListenBrainz scrobble at the standard listening threshold: half
@@ -4544,6 +4658,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _positionTimer?.cancel();
     _positionTimer = null;
     _positionState.writeAsString(getPosition().inMilliseconds.toString());
+    savePlayState();
   }
 
   @override
@@ -4561,7 +4676,9 @@ class MyAudioHandler extends BaseAudioHandler {
     updatePlaybackState(stop: true);
     _positionTimer?.cancel();
     _positionTimer = null;
-    _positionState.writeAsString(Duration.zero.inMilliseconds.toString());
+    if (!_preservePositionOnStop) {
+      _positionState.writeAsString(Duration.zero.inMilliseconds.toString());
+    }
     if (!_journalSuppressed) {
       _recordJournalTrack('stopped');
       unawaited(playbackJournal.end(reason: 'stopped'));
