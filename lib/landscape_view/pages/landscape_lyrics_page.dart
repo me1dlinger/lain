@@ -36,12 +36,12 @@ class LandscapeLyricsPage extends StatefulWidget {
 
 class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
   Timer? immersiveModeTimer;
-  final ValueNotifier<bool> immersiveModeNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> _controlsVisibleNotifier = ValueNotifier(false);
 
   @override
   void dispose() {
     immersiveModeTimer?.cancel();
-    immersiveModeNotifier.dispose();
+    _controlsVisibleNotifier.dispose();
     super.dispose();
   }
 
@@ -49,7 +49,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
   Widget build(BuildContext context) {
     immersiveModeTimer?.cancel();
     immersiveModeTimer = Timer(const Duration(milliseconds: 5000), () {
-      immersiveModeNotifier.value = true;
+      _controlsVisibleNotifier.value = true;
     });
     final mediaQueryData = MediaQuery.of(context);
     final pageWidth = mediaQueryData.size.width;
@@ -58,21 +58,21 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
         mediaQueryData.padding.top -
         mediaQueryData.padding.bottom;
     return ValueListenableBuilder(
-      valueListenable: immersiveModeNotifier,
+      valueListenable: _controlsVisibleNotifier,
       builder: (context, value, child) {
         return MouseRegion(
           cursor: value ? SystemMouseCursors.none : MouseCursor.defer,
           onHover: (event) {
-            immersiveModeNotifier.value = false;
+            _controlsVisibleNotifier.value = false;
             immersiveModeTimer?.cancel();
             immersiveModeTimer = Timer(const Duration(milliseconds: 5000), () {
-              immersiveModeNotifier.value = true;
+              _controlsVisibleNotifier.value = true;
             });
           },
           child: child,
         );
       },
-      child: immersiveWideLayoutNotifier.value
+      child: immersiveModeNotifier.value
           ? content(pageWidth, pageHight)
           : SafeArea(child: content(pageWidth, pageHight)),
     );
@@ -118,8 +118,9 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                     child: AnimatedContainer(
                       duration: Duration(milliseconds: 300),
                       curve: Curves.easeInOutCubic,
-                      color: (tint ?? lyricsVividCoverTint(currentCoverArtColor))
-                          .withAlpha(lyricsVividOverlayAlpha()),
+                      color:
+                          (tint ?? lyricsVividCoverTint(currentCoverArtColor))
+                              .withAlpha(lyricsVividOverlayAlpha()),
                     ),
                   ),
                 ),
@@ -223,8 +224,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                                               ? false
                                               : true,
                                           lines: parsed?.lines ?? const [],
-                                          isKaraoke:
-                                              parsed?.isKaraoke ?? false,
+                                          isKaraoke: parsed?.isKaraoke ?? false,
                                         );
                                       },
                                     ),
@@ -251,7 +251,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                 right: pageHight < 600 ? pageWidth * 0.05 : 60,
                 bottom: 100,
                 child: ValueListenableBuilder(
-                  valueListenable: immersiveModeNotifier,
+                  valueListenable: _controlsVisibleNotifier,
                   builder: (context, value, child) {
                     List<Widget> children = [
                       IconButton(
@@ -320,7 +320,7 @@ class _LandscapeLyricsPageState extends State<LandscapeLyricsPage> {
                   right: 0,
                   top: 0,
                   child: ValueListenableBuilder<bool>(
-                    valueListenable: immersiveModeNotifier,
+                    valueListenable: _controlsVisibleNotifier,
                     builder: (context, value, child) {
                       return Offstage(offstage: value, child: child);
                     },

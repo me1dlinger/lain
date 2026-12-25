@@ -268,59 +268,59 @@ class _SettingsListState extends State<SettingsList> {
     }
 
     Widget buildMenu(List<SettingsCategory> order) {
-        final query = _searchController.text.trim().toLowerCase();
-        final filtered = order
-            .where((category) => _categoryMatches(category, l10n, query))
-            .toList();
-        final categorySlivers = <Widget>[];
-        final grouped = <SettingsGroup, List<SettingsCategory>>{};
-        for (final category in filtered) {
-          // A local library has no downloads, and its covers/lyrics are
-          // not something the cache page is needed for. WebDAV can cache
-          // and download like a streamed source.
-          if (!isStreamSource &&
-              sourceType != .webdav &&
-              category == SettingsCategory.cacheDownloads) {
-            continue;
-          }
-          grouped
-              .putIfAbsent(settingsCategoryGroup(category), () => [])
-              .add(category);
+      final query = _searchController.text.trim().toLowerCase();
+      final filtered = order
+          .where((category) => _categoryMatches(category, l10n, query))
+          .toList();
+      final categorySlivers = <Widget>[];
+      final grouped = <SettingsGroup, List<SettingsCategory>>{};
+      for (final category in filtered) {
+        // A local library has no downloads, and its covers/lyrics are
+        // not something the cache page is needed for. WebDAV can cache
+        // and download like a streamed source.
+        if (!isStreamSource &&
+            sourceType != .webdav &&
+            category == SettingsCategory.cacheDownloads) {
+          continue;
         }
-        // The headings keep a fixed order, so a category's place tells what
-        // it affects.
-        for (final group in SettingsGroup.values) {
-          final categories = grouped[group];
-          if (categories == null || categories.isEmpty) {
-            continue;
-          }
-          categorySlivers.add(sliverBox(_groupHeader(l10n, group)));
-          for (final category in categories) {
-            categorySlivers.add(
-              sliverBox(
-                paddingIfNeed(
-                  isLandscape,
-                  _categoryListTile(context, l10n, category),
-                ),
+        grouped
+            .putIfAbsent(settingsCategoryGroup(category), () => [])
+            .add(category);
+      }
+      // The headings keep a fixed order, so a category's place tells what
+      // it affects.
+      for (final group in SettingsGroup.values) {
+        final categories = grouped[group];
+        if (categories == null || categories.isEmpty) {
+          continue;
+        }
+        categorySlivers.add(sliverBox(_groupHeader(l10n, group)));
+        for (final category in categories) {
+          categorySlivers.add(
+            sliverBox(
+              paddingIfNeed(
+                isLandscape,
+                _categoryListTile(context, l10n, category),
               ),
-            );
-          }
+            ),
+          );
         }
-        return CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            if (isLandscape || viewModeNotifier.value == .bigPicture)
-              sliverBox(_settingsHeader(context, l10n)),
-            sliverBox(_settingsSearchField(context, l10n)),
-            if (query.isNotEmpty && categorySlivers.isEmpty)
-              sliverBox(_noSettingsResults(l10n)),
-            ...categorySlivers,
-            if (!isLandscape)
-              sliverBox(SizedBox(height: contentBottomInset(context))),
-            if (viewModeNotifier.value == .bigPicture)
-              sliverBox(const SizedBox(height: 75)),
-          ],
-        );
+      }
+      return CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          if (isLandscape || viewModeNotifier.value == .bigPicture)
+            sliverBox(_settingsHeader(context, l10n)),
+          sliverBox(_settingsSearchField(context, l10n)),
+          if (query.isNotEmpty && categorySlivers.isEmpty)
+            sliverBox(_noSettingsResults(l10n)),
+          ...categorySlivers,
+          if (!isLandscape)
+            sliverBox(SizedBox(height: contentBottomInset(context))),
+          if (viewModeNotifier.value == .bigPicture)
+            sliverBox(const SizedBox(height: 75)),
+        ],
+      );
     }
 
     return buildMenu(SettingsCategory.values);
@@ -441,11 +441,7 @@ class _SettingsListState extends State<SettingsList> {
             fontListTile(context, l10n),
           appleSectionTitle(l10n.settingsSectionLayout),
           homeLayoutListTile(context, l10n),
-          if (Platform.isAndroid && !isTV) ...[
-            immersiveWideLayoutListTile(l10n),
-            wideSystemBarListTile(l10n, top: true),
-            wideSystemBarListTile(l10n, top: false),
-          ],
+          if (Platform.isAndroid && !isTV) immersiveModeListTile(l10n),
           appleSectionTitle(l10n.settingsSectionDisplay),
           ListTile(
             leading: Icon(
@@ -2282,7 +2278,7 @@ class _SettingsListState extends State<SettingsList> {
     );
   }
 
-  Widget immersiveWideLayoutListTile(AppLocalizations l10n) {
+  Widget immersiveModeListTile(AppLocalizations l10n) {
     return ListTile(
       leading: Transform.scale(
         scale: 0.9,
@@ -2292,62 +2288,12 @@ class _SettingsListState extends State<SettingsList> {
       title: Text(l10n.immersiveWideLayout),
       trailing: SizedBox(
         width: 50,
-        child: Builder(
-          builder: (context) {
-            return MySwitch(
-              valueNotifier: immersiveWideLayoutNotifier,
-              onToggleCallBack: () {
-                if (!isTooNarrow(context)) {
-                  applyWideLayoutSystemUiMode();
-                }
-                setting.save();
-              },
-            );
+        child: MySwitch(
+          valueNotifier: immersiveModeNotifier,
+          onToggleCallBack: () {
+            applyImmersiveMode();
+            setting.save();
           },
-        ),
-      ),
-    );
-  }
-
-  // 宽布局关闭沉浸模式时才显示，分别控制顶/底系统条
-  Widget wideSystemBarListTile(AppLocalizations l10n, {required bool top}) {
-    return ValueListenableBuilder(
-      valueListenable: immersiveWideLayoutNotifier,
-      builder: (context, immersive, child) {
-        if (immersive) {
-          return const SizedBox.shrink();
-        }
-        return child!;
-      },
-      child: ListTile(
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 30),
-          child: Icon(
-            top ? Icons.border_top : Icons.border_bottom,
-            size: iconSize,
-            color: iconColor.value,
-          ),
-        ),
-        title: Text(
-          top ? l10n.wideShowTopSystemBar : l10n.wideShowBottomSystemBar,
-        ),
-        trailing: SizedBox(
-          width: 50,
-          child: Builder(
-            builder: (context) {
-              return MySwitch(
-                valueNotifier: top
-                    ? wideShowTopSystemBarNotifier
-                    : wideShowBottomSystemBarNotifier,
-                onToggleCallBack: () {
-                  if (!isTooNarrow(context)) {
-                    applyWideLayoutSystemUiMode();
-                  }
-                  setting.save();
-                },
-              );
-            },
-          ),
         ),
       ),
     );

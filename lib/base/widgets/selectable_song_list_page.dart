@@ -55,7 +55,7 @@ class SelectableSongListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (immersiveWideLayoutNotifier.value) {
+    if (immersiveModeNotifier.value) {
       return content(context);
     }
     return SafeArea(child: content(context));
@@ -72,7 +72,7 @@ class SelectableSongListPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           scrolledUnderElevation: 0,
-          systemOverlayStyle: immersiveWideLayoutNotifier.value
+          systemOverlayStyle: immersiveModeNotifier.value
               ? mainPageThemeNotifier.value == .dark
                     ? .light
                     : .dark

@@ -203,16 +203,11 @@ class Setting {
       localeNotifier.value = Locale(languageCode);
     }
 
-    immersiveWideLayoutNotifier.value =
-        json['immersiveWideLayout'] as bool? ?? true;
-
-    wideShowTopSystemBarNotifier.value =
-        json['wideShowTopSystemBar'] as bool? ??
-        wideShowTopSystemBarNotifier.value;
-
-    wideShowBottomSystemBarNotifier.value =
-        json['wideShowBottomSystemBar'] as bool? ??
-        wideShowBottomSystemBarNotifier.value;
+    // 旧版仅控制宽布局沉浸；升级后沿用旧开关值，全局生效。
+    immersiveModeNotifier.value =
+        json['immersiveMode'] as bool? ??
+        json['immersiveWideLayout'] as bool? ??
+        false;
 
     autoPlayOnStartupNotifier.value =
         json['autoPlayOnStartup'] as bool? ?? false;
@@ -523,9 +518,7 @@ class Setting {
         'autoScanIntervalMinutes': autoScanIntervalMinutesNotifier.value,
         'language': localeNotifier.value?.languageCode,
 
-        'immersiveWideLayout': immersiveWideLayoutNotifier.value,
-        'wideShowTopSystemBar': wideShowTopSystemBarNotifier.value,
-        'wideShowBottomSystemBar': wideShowBottomSystemBarNotifier.value,
+        'immersiveMode': immersiveModeNotifier.value,
         'autoPlayOnStartup': autoPlayOnStartupNotifier.value,
 
         'fontFamily': fontFamilyNotifier.value,

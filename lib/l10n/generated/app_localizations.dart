@@ -2501,20 +2501,8 @@ abstract class AppLocalizations {
   /// No description provided for @immersiveWideLayout.
   ///
   /// In en, this message translates to:
-  /// **'Immersive for Wide Layout'**
+  /// **'Immersive Mode'**
   String get immersiveWideLayout;
-
-  /// No description provided for @wideShowTopSystemBar.
-  ///
-  /// In en, this message translates to:
-  /// **'Show Top System Bar in Wide Layout'**
-  String get wideShowTopSystemBar;
-
-  /// No description provided for @wideShowBottomSystemBar.
-  ///
-  /// In en, this message translates to:
-  /// **'Show Bottom System Bar in Wide Layout'**
-  String get wideShowBottomSystemBar;
 
   /// No description provided for @menuOnRight.
   ///

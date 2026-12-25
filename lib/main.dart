@@ -176,7 +176,7 @@ Future<void> main() async {
                 onSurface: textColor.value,
               );
         final mainWeight = mainFontWeightNotifier.value;
-        if (!immersiveWideLayoutNotifier.value) {
+        if (!immersiveModeNotifier.value) {
           WidgetsBinding.instance.addPersistentFrameCallback((_) {
             SystemChrome.setSystemUIOverlayStyle(
               const SystemUiOverlayStyle(

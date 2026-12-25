@@ -168,9 +168,9 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
           return MiniView();
         }
         if (viewMode == .bigPicture) {
-          applyWideLayoutSystemUiMode();
+          applyImmersiveMode();
 
-          if (immersiveWideLayoutNotifier.value) {
+          if (immersiveModeNotifier.value) {
             return BigPictureView();
           }
           SystemChrome.setSystemUIOverlayStyle(
@@ -180,15 +180,14 @@ class _ViewEntryState extends State<ViewEntry> with WidgetsBindingObserver {
           );
           return SafeArea(child: BigPictureView());
         }
-        if (isTooNarrow(context)) {
-          applySystemUiMode(mode: .manual);
-          return PortraitView();
-        }
         // immersiveSticky：上滑临时显示的系统栏是透明浮层、不派发 insets
         // 变化也会自动隐藏，全面屏手势可正常完成；immersive 被唤出后会常驻
-        applyWideLayoutSystemUiMode();
+        applyImmersiveMode();
+        if (isTooNarrow(context)) {
+          return PortraitView();
+        }
 
-        if (immersiveWideLayoutNotifier.value) {
+        if (immersiveModeNotifier.value) {
           return LandscapeView();
         }
         SystemChrome.setSystemUIOverlayStyle(

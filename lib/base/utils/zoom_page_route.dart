@@ -31,7 +31,7 @@ class ZoomPageRoute<T> extends PageRoute<T> {
       context,
       animation,
       secondaryAnimation,
-      immersiveWideLayoutNotifier.value ? child : SafeArea(child: child),
+      immersiveModeNotifier.value ? child : SafeArea(child: child),
     );
   }
 
