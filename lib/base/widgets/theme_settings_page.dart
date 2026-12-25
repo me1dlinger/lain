@@ -579,10 +579,6 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
-int _previewShiftWeight(int base, int pageWeight) {
-  return normalizeFontWeightValue(base + (pageWeight - 400), fallback: base);
-}
-
 class _PreviewArea extends StatelessWidget {
   const _PreviewArea({required this.l10n});
 
@@ -647,10 +643,7 @@ class _PreviewArea extends StatelessWidget {
                 overlayAlpha: mainTheme == ThemeType.vivid
                     ? vividCoverOverlayAlpha(mainVividCoverBlendNotifier.value)
                     : null,
-                sampleWeight: _previewShiftWeight(
-                  600,
-                  mainFontWeightNotifier.value,
-                ),
+                sampleWeight: mainFontWeightNotifier.value,
               ),
             ),
             const SizedBox(width: 12),
@@ -794,7 +787,7 @@ class _PreviewTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.themePreviewText,
+                    l10n.themePreviewMainText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: withFontWeightValue(

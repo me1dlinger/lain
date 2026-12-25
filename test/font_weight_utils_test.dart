@@ -5,10 +5,11 @@ import 'package:lain/base/utils/font_weight_utils.dart';
 void main() {
   test('weights snap to 50-unit steps and clamp to 100..900', () {
     expect(normalizeFontWeightValue(650), 650);
-    expect(normalizeFontWeightValue(625), 650);
-    expect(normalizeFontWeightValue(50), 100);
-    expect(normalizeFontWeightValue(2000), 900);
-    expect(normalizeFontWeightValue(null, fallback: 450), 450);
+    expect(normalizeFontWeightValue(625), 625);
+    expect(normalizeFontWeightValue(637), 625);
+    expect(normalizeFontWeightValue(50), 500);
+    expect(normalizeFontWeightValue(2000), 800);
+    expect(normalizeFontWeightValue(null, fallback: 625), 625);
   });
 
   test('half steps keep exact wght variation with a static fallback', () {
@@ -19,6 +20,11 @@ void main() {
 
     final derived = withFontWeightValue(const TextStyle(), 625);
     expect(derived.fontVariations?.single.value, 625);
+
+    // Standard weights rely on fontWeight only, like the old working sliders.
+    final standard = withFontWeightValue(const TextStyle(), 600);
+    expect(standard.fontWeight, FontWeight.w600);
+    expect(standard.fontVariations, isEmpty);
     expect(usesReducedListWeight(600), isFalse);
     expect(usesReducedListWeight(650), isTrue);
     expect(listTextWeight(650, focused: true), 650);

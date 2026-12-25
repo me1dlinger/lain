@@ -3427,5 +3427,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themePreviewText => '朝向过往的电波';
 
   @override
+  String get themePreviewMainText => 'LAIN · 临音';
+
+  @override
   String get themePreviewLyric => '朝向过往的电波';
 }

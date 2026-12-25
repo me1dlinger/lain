@@ -3495,5 +3495,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themePreviewText => 'Radio waves toward the past';
 
   @override
+  String get themePreviewMainText => 'LAIN · 临音';
+
+  @override
   String get themePreviewLyric => 'Radio waves toward the past';
 }

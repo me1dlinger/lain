@@ -6680,6 +6680,12 @@ abstract class AppLocalizations {
   /// **'Radio waves toward the past'**
   String get themePreviewText;
 
+  /// No description provided for @themePreviewMainText.
+  ///
+  /// In en, this message translates to:
+  /// **'LAIN · 临音'**
+  String get themePreviewMainText;
+
   /// No description provided for @themePreviewLyric.
   ///
   /// In en, this message translates to:

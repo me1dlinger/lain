@@ -206,7 +206,7 @@ class _LyricsStyleSheet extends StatelessWidget {
     final index = fontWeightValues.indexOf(
       normalizeFontWeightValue(notifier.value),
     );
-    final sliderIndex = index < 0 ? 12 : index;
+    final sliderIndex = index < 0 ? 6 : index;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
       child: Row(
