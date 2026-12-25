@@ -7,6 +7,8 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F135 | 年度回顾单页主题化重设计 | `e5760b3` | `lib/base/widgets/annual_report_page.dart`（单页滚动、主题色 hero、年度歌曲/歌手/专辑、月份柱图、小时极坐标图、收听印记、新发现、同比）、l10n 与生成文件 | 去掉封面调色板渐变与 PageView，数据仍来自 AnnualReportStats 与 playback journal；回滚需恢复旧多页版、封面调色板依赖及旧 l10n key |
+| F134 | 听歌报告展开/切换榜单不重置滚动与标题注记对齐 | `88031ba` | `lib/base/widgets/stats_page.dart`（加载 Future 固定、ListView PageStorageKey、标题注记右对齐、展开按钮文本弹性）、`test/stats_page_test.dart`（新） | 修复 setState 使 FutureBuilder 回到等待态后列表重建、滚动归零；回滚需恢复每次 build 取 ensureLoaded 与旧注记布局 |
 | F133 | 听歌报告页重设计 | `abd6bf8` | `lib/base/widgets/stats_page.dart`（日常报告结构、12px 横向热力图自动定位本月与日期详情、当日排行、年度统计栅格、热门榜单标签、年度入口与更多记录、封面占位）、`lib/l10n/app_en.arb`、`lib/l10n/app_zh.arb` 与生成文件 | 仅改听歌报告展示层，年度回顾页与统计写入未动；回滚需恢复旧版布局、文案并移除新增 l10n key |
 | F132 | 二级页面粉彩底色与根页面一致 | `ebb84ca` | `lib/base/widgets/vivid_backdrop.dart`（新增 `surfaceColor` 覆盖层）、`lib/base/widgets/local_music_page.dart`（`settingsPageSurface` 传入 `pageBackgroundColor.value`） | 二级页面恢复与主页/设置根页相同的浅色彩，不再偏深。回滚去掉 `surfaceColor` 叠加 |
 | F131 | 修复 4×2 预览封面大小实时联动 | `b4494b3` | `lib/base/widgets/widget_settings_page.dart`（宽布局 `_cover(76)` 改为 `_cover(coverSize)`） | 4×2 预览封面随封面大小滑杆即时变化，与 2×2 一致。回滚恢复固定 76 |
