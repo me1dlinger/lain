@@ -15,6 +15,7 @@ class VividCoverBackdrop extends StatelessWidget {
   final Color tint;
   final int overlayAlpha;
   final double blurSigma;
+  final Color? surfaceColor;
   final Widget child;
 
   const VividCoverBackdrop({
@@ -24,6 +25,7 @@ class VividCoverBackdrop extends StatelessWidget {
     required this.overlayAlpha,
     required this.child,
     this.blurSigma = 30,
+    this.surfaceColor,
   });
 
   @override
@@ -39,7 +41,10 @@ class VividCoverBackdrop extends StatelessWidget {
             child: ColoredBox(color: tint.withAlpha(overlayAlpha)),
           ),
         ),
-        child,
+        if (surfaceColor != null)
+          ColoredBox(color: surfaceColor!, child: child)
+        else
+          child,
       ],
     );
   }

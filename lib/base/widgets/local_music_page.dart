@@ -94,6 +94,7 @@ Widget settingsPageSurface({required Widget child}) {
         picture: backgroundPicture,
         tint: coverTint,
         overlayAlpha: mainVividOverlayAlpha(),
+        surfaceColor: pageBackgroundColor.value,
         child: child,
       );
     },
