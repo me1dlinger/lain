@@ -925,9 +925,9 @@ class _WidgetPreviewCard extends StatelessWidget {
     );
     return Row(
       children: [
-        if (!coverOnEnd) ...[_cover(76), const SizedBox(width: 12)],
+        if (!coverOnEnd) ...[_cover(coverSize), const SizedBox(width: 12)],
         textColumn,
-        if (coverOnEnd) ...[const SizedBox(width: 12), _cover(76)],
+        if (coverOnEnd) ...[const SizedBox(width: 12), _cover(coverSize)],
       ],
     );
   }
