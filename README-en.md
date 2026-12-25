@@ -100,7 +100,7 @@ Supported sources:
 - Daily recommendations generate 20 songs on the first launch of each day from plays, favorites and preferences, with history kept by day
 - Rediscovery picks old songs by play count and time away
 - The listening diary records continuous listening, play ratio, skips, queue snapshots and end reason, restores queues and shows the same day in earlier years
-- Listening reports include yearly statistics, a monthly heatmap and top songs, albums and artists
+- Listening reports center on a yearly heatmap, that day's ranking, yearly totals and top songs, artists and albums; the heatmap opens on the current month for swiping and date selection, and rankings switch tabs and expand
 - The yearly review shows total time, top artist, songs and albums, monthly rhythm, streak, listening persona, loop records and year-over-year comparison
 - A local album timeline appears under Listening Memory
 - Data and backup exports settings, server addresses, playlists, favorites and statistics to one JSON file, saves a rollback before restoring and never writes passwords

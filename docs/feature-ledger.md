@@ -7,6 +7,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F133 | 听歌报告页重设计 | `abd6bf8` | `lib/base/widgets/stats_page.dart`（日常报告结构、12px 横向热力图自动定位本月与日期详情、当日排行、年度统计栅格、热门榜单标签、年度入口与更多记录、封面占位）、`lib/l10n/app_en.arb`、`lib/l10n/app_zh.arb` 与生成文件 | 仅改听歌报告展示层，年度回顾页与统计写入未动；回滚需恢复旧版布局、文案并移除新增 l10n key |
 | F132 | 二级页面粉彩底色与根页面一致 | `ebb84ca` | `lib/base/widgets/vivid_backdrop.dart`（新增 `surfaceColor` 覆盖层）、`lib/base/widgets/local_music_page.dart`（`settingsPageSurface` 传入 `pageBackgroundColor.value`） | 二级页面恢复与主页/设置根页相同的浅色彩，不再偏深。回滚去掉 `surfaceColor` 叠加 |
 | F131 | 修复 4×2 预览封面大小实时联动 | `b4494b3` | `lib/base/widgets/widget_settings_page.dart`（宽布局 `_cover(76)` 改为 `_cover(coverSize)`） | 4×2 预览封面随封面大小滑杆即时变化，与 2×2 一致。回滚恢复固定 76 |
 | F130 | 桌面小组件比例匹配与文字/封面大小配置 | `e77c85e` | `android .../MusicWidgetRenderer.kt`（`AppWidgetOptions` 缩放、封面/文字/控件尺寸、`setFontVariationSettings` 字重、96px 轻模糊）、`MusicWidgetStore.kt`、`PlayerWidget*Provider.kt`（`onAppWidgetOptionsChanged` 即时重排）、`lib/base/data/home_widget_settings.dart`（textScale/fontWeight/coverSize 与两尺寸默认值）、`home_widget_service.dart`、`widget_settings_page.dart`（文字大小、粗细、封面大小滑杆与预览联动）、l10n、测试 | 真实桌面组件按格子宽度缩放，与预览比例一致；两尺寸可独立设置文字大小、字重与封面大小；粉彩模糊更接近预览。回滚需恢复固定 dp 尺寸、旧模糊半径并移除三项配置 |
@@ -163,3 +164,5 @@ git commit -m "revert: <功能名>"
 本次两个功能只提交源码，没有重新出包：手机上已装版本（versionCode 951217，
 旧测试证书签名）与 NAS 测试签名（`CN=Lain Build Test`）不一致，覆盖安装会报签名冲突。
 出包前需要先解决签名（提供旧 keystore / 卸载重装 / 打并行 Beta 包三选一）。
+
+> AI生成

@@ -11,8 +11,8 @@
 ```json
 {
   "versionName": "1.0.0-beta1",
-  "nextBuildNumber": 949315,
-  "lastVersionCode": 951314
+  "nextBuildNumber": 949316,
+  "lastVersionCode": 951315
 }
 ```
 
@@ -236,3 +236,5 @@ flutter test
 - `android/lain-release.jks`（签名证书）
 - `build/`、`.dart_tool/`
 - `test/music/`（本地测试音频）
+
+> AI生成
