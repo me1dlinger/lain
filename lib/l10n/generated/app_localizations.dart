@@ -2240,6 +2240,18 @@ abstract class AppLocalizations {
   /// **'Live Preview'**
   String get widgetPreview;
 
+  /// No description provided for @widgetSizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Text & Cover'**
+  String get widgetSizing;
+
+  /// No description provided for @widgetCoverSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Size'**
+  String get widgetCoverSize;
+
   /// No description provided for @widgetElements.
   ///
   /// In en, this message translates to:

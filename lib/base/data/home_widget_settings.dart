@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/theme_customization.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 
 /// Which theme a home-screen player widget paints itself with.
 enum HomeWidgetTheme { light, dark, vivid }
@@ -10,6 +11,17 @@ enum HomeWidgetTheme { light, dark, vivid }
 /// the widget balanced in either direction.
 enum HomeWidgetLayout { coverStart, coverEnd }
 
+const double defaultWidgetTextScale = 1.0;
+const double minWidgetTextScale = 0.8;
+const double maxWidgetTextScale = 1.3;
+
+const double defaultCompactCoverSize = 46.0;
+const double minCompactCoverSize = 34.0;
+const double maxCompactCoverSize = 64.0;
+const double defaultWideCoverSize = 76.0;
+const double minWideCoverSize = 52.0;
+const double maxWideCoverSize = 104.0;
+
 /// One widget size's complete look and visible elements. 2x2 and 4x2 each keep
 /// their own copy, so tuning the compact widget never changes the wide one.
 class HomeWidgetConfig {
@@ -18,6 +30,9 @@ class HomeWidgetConfig {
   final bool showLyric;
   final double pastelRatio;
   final double coverBlend;
+  final double textScale;
+  final int fontWeight;
+  final double coverSize;
 
   const HomeWidgetConfig({
     this.theme = HomeWidgetTheme.light,
@@ -25,6 +40,9 @@ class HomeWidgetConfig {
     this.showLyric = true,
     this.pastelRatio = defaultPastelRatio,
     this.coverBlend = defaultCoverBlend,
+    this.textScale = defaultWidgetTextScale,
+    this.fontWeight = 600,
+    this.coverSize = defaultCompactCoverSize,
   });
 
   HomeWidgetConfig copyWith({
@@ -33,6 +51,9 @@ class HomeWidgetConfig {
     bool? showLyric,
     double? pastelRatio,
     double? coverBlend,
+    double? textScale,
+    int? fontWeight,
+    double? coverSize,
   }) {
     return HomeWidgetConfig(
       theme: theme ?? this.theme,
@@ -40,6 +61,9 @@ class HomeWidgetConfig {
       showLyric: showLyric ?? this.showLyric,
       pastelRatio: pastelRatio ?? this.pastelRatio,
       coverBlend: coverBlend ?? this.coverBlend,
+      textScale: textScale ?? this.textScale,
+      fontWeight: fontWeight ?? this.fontWeight,
+      coverSize: coverSize ?? this.coverSize,
     );
   }
 
@@ -50,18 +74,29 @@ class HomeWidgetConfig {
       other.layout == layout &&
       other.showLyric == showLyric &&
       other.pastelRatio == pastelRatio &&
-      other.coverBlend == coverBlend;
+      other.coverBlend == coverBlend &&
+      other.textScale == textScale &&
+      other.fontWeight == fontWeight &&
+      other.coverSize == coverSize;
 
   @override
-  int get hashCode =>
-      Object.hash(theme, layout, showLyric, pastelRatio, coverBlend);
+  int get hashCode => Object.hash(
+    theme,
+    layout,
+    showLyric,
+    pastelRatio,
+    coverBlend,
+    textScale,
+    fontWeight,
+    coverSize,
+  );
 }
 
 final homeWidgetCompactConfigNotifier = ValueNotifier<HomeWidgetConfig>(
   const HomeWidgetConfig(),
 );
 final homeWidgetWideConfigNotifier = ValueNotifier<HomeWidgetConfig>(
-  const HomeWidgetConfig(),
+  const HomeWidgetConfig(coverSize: defaultWideCoverSize),
 );
 
 /// The concrete palette pushed to the Android widget and painted in the live
@@ -170,6 +205,26 @@ double _coverBlendFromSetting(Object? value, {double? fallback}) {
   return fallback ?? defaultCoverBlend;
 }
 
+double _textScaleFromSetting(Object? value, {double? fallback}) {
+  if (value is num) {
+    return value.toDouble().clamp(minWidgetTextScale, maxWidgetTextScale);
+  }
+  return fallback ?? defaultWidgetTextScale;
+}
+
+double _coverSizeFromSetting(
+  Object? value, {
+  required bool wide,
+  required double fallback,
+}) {
+  final min = wide ? minWideCoverSize : minCompactCoverSize;
+  final max = wide ? maxWideCoverSize : maxCompactCoverSize;
+  if (value is num) {
+    return value.toDouble().clamp(min, max);
+  }
+  return fallback.clamp(min, max);
+}
+
 bool _boolFromSetting(Object? value, {required bool fallback}) {
   return value is bool ? value : fallback;
 }
@@ -178,6 +233,7 @@ HomeWidgetConfig _configFromJson(
   Map<String, dynamic> json,
   String prefix, {
   required HomeWidgetConfig legacy,
+  required bool wide,
 }) {
   return HomeWidgetConfig(
     theme: json.containsKey('homeWidget${prefix}Theme')
@@ -198,6 +254,19 @@ HomeWidgetConfig _configFromJson(
       json['homeWidget${prefix}CoverBlend'],
       fallback: legacy.coverBlend,
     ),
+    textScale: _textScaleFromSetting(
+      json['homeWidget${prefix}TextScale'],
+      fallback: legacy.textScale,
+    ),
+    fontWeight: normalizeFontWeightValue(
+      json['homeWidget${prefix}FontWeight'],
+      fallback: legacy.fontWeight,
+    ),
+    coverSize: _coverSizeFromSetting(
+      json['homeWidget${prefix}CoverSize'],
+      wide: wide,
+      fallback: wide ? defaultWideCoverSize : defaultCompactCoverSize,
+    ),
   );
 }
 
@@ -215,11 +284,13 @@ void loadHomeWidgetSettings(Map<String, dynamic> json) {
     json,
     'Compact',
     legacy: legacy,
+    wide: false,
   );
   homeWidgetWideConfigNotifier.value = _configFromJson(
     json,
     'Wide',
     legacy: legacy,
+    wide: true,
   );
 }
 
@@ -229,6 +300,9 @@ Map<String, Object> _configSettings(String prefix, HomeWidgetConfig config) => {
   'homeWidget${prefix}ShowLyric': config.showLyric,
   'homeWidget${prefix}PastelRatio': config.pastelRatio,
   'homeWidget${prefix}CoverBlend': config.coverBlend,
+  'homeWidget${prefix}TextScale': config.textScale,
+  'homeWidget${prefix}FontWeight': config.fontWeight,
+  'homeWidget${prefix}CoverSize': config.coverSize,
 };
 
 Map<String, Object> homeWidgetSettings() => {

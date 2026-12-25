@@ -11,6 +11,7 @@ import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/services/home_widget_service.dart';
 import 'package:lain/base/services/picture_service.dart';
+import 'package:lain/base/utils/font_weight_utils.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
@@ -105,6 +106,9 @@ class _WidgetSettingsBodyState extends State<_WidgetSettingsBody> {
               coverOnEnd: config.layout == HomeWidgetLayout.coverEnd,
               isPlaying: isPlayingNotifier.value,
               vivid: theme == HomeWidgetTheme.vivid,
+              textScale: config.textScale,
+              fontWeight: config.fontWeight,
+              coverSize: config.coverSize,
             ),
             appleSectionTitle(l10n.widgetTheme),
             Padding(
@@ -161,6 +165,70 @@ class _WidgetSettingsBodyState extends State<_WidgetSettingsBody> {
                 ],
               ),
             ],
+            appleSectionTitle(l10n.widgetSizing),
+            AppleFormSection(
+              children: [
+                _WidgetSlider(
+                  label: l10n.textSize,
+                  value: config.textScale,
+                  min: minWidgetTextScale,
+                  max: maxWidgetTextScale,
+                  divisions: 10,
+                  valueLabel: '${(config.textScale * 100).round()}%',
+                  onChanged: (value) {
+                    _update(config.copyWith(textScale: value), apply: false);
+                  },
+                  onChangeEnd: (_) => _apply(),
+                ),
+                _WidgetSlider(
+                  label: l10n.fontWeight,
+                  value: _fontWeightIndex(config.fontWeight).toDouble(),
+                  min: 0,
+                  max: (fontWeightValues.length - 1).toDouble(),
+                  divisions: fontWeightValues.length - 1,
+                  valueLabel: '${config.fontWeight}',
+                  onChanged: (value) {
+                    _update(
+                      config.copyWith(
+                        fontWeight: fontWeightValues[value.round()],
+                      ),
+                      apply: false,
+                    );
+                  },
+                  onChangeEnd: (_) => _apply(),
+                ),
+                _WidgetSlider(
+                  label: l10n.widgetCoverSize,
+                  value: config.coverSize.clamp(
+                    _previewSize == _WidgetPreviewSize.wide
+                        ? minWideCoverSize
+                        : minCompactCoverSize,
+                    _previewSize == _WidgetPreviewSize.wide
+                        ? maxWideCoverSize
+                        : maxCompactCoverSize,
+                  ),
+                  min: _previewSize == _WidgetPreviewSize.wide
+                      ? minWideCoverSize
+                      : minCompactCoverSize,
+                  max: _previewSize == _WidgetPreviewSize.wide
+                      ? maxWideCoverSize
+                      : maxCompactCoverSize,
+                  divisions:
+                      ((_previewSize == _WidgetPreviewSize.wide
+                                  ? maxWideCoverSize
+                                  : maxCompactCoverSize) -
+                              (_previewSize == _WidgetPreviewSize.wide
+                                  ? minWideCoverSize
+                                  : minCompactCoverSize))
+                          .round(),
+                  valueLabel: '${config.coverSize.round()}',
+                  onChanged: (value) {
+                    _update(config.copyWith(coverSize: value), apply: false);
+                  },
+                  onChangeEnd: (_) => _apply(),
+                ),
+              ],
+            ),
             appleSectionTitle(l10n.widgetLayout),
             AppleFormSection(
               children: [
@@ -208,6 +276,11 @@ class _WidgetSettingsBodyState extends State<_WidgetSettingsBody> {
   }
 }
 
+int _fontWeightIndex(int weight) {
+  final index = fontWeightValues.indexOf(normalizeFontWeightValue(weight));
+  return index < 0 ? 4 : index;
+}
+
 String _themeLabel(AppLocalizations l10n, HomeWidgetTheme theme) {
   return switch (theme) {
     HomeWidgetTheme.light => l10n.lightMode,
@@ -229,6 +302,9 @@ class _PreviewPanel extends StatelessWidget {
     required this.coverOnEnd,
     required this.isPlaying,
     required this.vivid,
+    required this.textScale,
+    required this.fontWeight,
+    required this.coverSize,
   });
 
   final _WidgetPreviewSize previewSize;
@@ -242,6 +318,9 @@ class _PreviewPanel extends StatelessWidget {
   final bool coverOnEnd;
   final bool isPlaying;
   final bool vivid;
+  final double textScale;
+  final int fontWeight;
+  final double coverSize;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +368,9 @@ class _PreviewPanel extends StatelessWidget {
                           coverOnEnd: coverOnEnd,
                           isPlaying: isPlaying,
                           vivid: vivid,
+                          textScale: textScale,
+                          fontWeight: fontWeight,
+                          coverSize: coverSize,
                         ),
                       ),
                     ),
@@ -491,6 +573,7 @@ class _WidgetSlider extends StatelessWidget {
     required this.valueLabel,
     required this.onChanged,
     this.onChangeEnd,
+    this.divisions,
   });
 
   final String label;
@@ -500,6 +583,7 @@ class _WidgetSlider extends StatelessWidget {
   final String valueLabel;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeEnd;
+  final int? divisions;
 
   @override
   Widget build(BuildContext context) {
@@ -519,7 +603,7 @@ class _WidgetSlider extends StatelessWidget {
             child: Slider(
               min: min,
               max: max,
-              divisions: ((max - min) * 40).round(),
+              divisions: divisions ?? ((max - min) * 40).round(),
               value: value.clamp(min, max),
               onChanged: onChanged,
               onChangeEnd: onChangeEnd,
@@ -622,6 +706,9 @@ class _WidgetPreviewCard extends StatelessWidget {
     required this.coverOnEnd,
     required this.isPlaying,
     required this.vivid,
+    required this.textScale,
+    required this.fontWeight,
+    required this.coverSize,
   });
 
   final bool compact;
@@ -634,6 +721,9 @@ class _WidgetPreviewCard extends StatelessWidget {
   final bool coverOnEnd;
   final bool isPlaying;
   final bool vivid;
+  final double textScale;
+  final int fontWeight;
+  final double coverSize;
 
   @override
   Widget build(BuildContext context) {
@@ -711,11 +801,13 @@ class _WidgetPreviewCard extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
-              height: 1.12,
+            style: withFontWeightValue(
+              TextStyle(
+                fontSize: 12 * textScale,
+                color: colors.textPrimary,
+                height: 1.12,
+              ),
+              fontWeight,
             ),
           ),
           Padding(
@@ -724,10 +816,13 @@ class _WidgetPreviewCard extends StatelessWidget {
               artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 9.5,
-                color: colors.textSecondary,
-                height: 1.1,
+              style: withFontWeightValue(
+                TextStyle(
+                  fontSize: 10 * textScale,
+                  color: colors.textSecondary,
+                  height: 1.1,
+                ),
+                fontWeight,
               ),
             ),
           ),
@@ -738,10 +833,13 @@ class _WidgetPreviewCard extends StatelessWidget {
                 lyric,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9,
-                  color: colors.textSecondary,
-                  height: 1.1,
+                style: withFontWeightValue(
+                  TextStyle(
+                    fontSize: 10 * textScale,
+                    color: colors.textSecondary,
+                    height: 1.1,
+                  ),
+                  fontWeight,
                 ),
               ),
             ),
@@ -749,9 +847,9 @@ class _WidgetPreviewCard extends StatelessWidget {
       ),
     );
     final infoChildren = <Widget>[
-      if (!coverOnEnd) ...[_cover(46), const SizedBox(width: 8)],
+      if (!coverOnEnd) ...[_cover(coverSize), const SizedBox(width: 8)],
       textColumn,
-      if (coverOnEnd) ...[const SizedBox(width: 8), _cover(46)],
+      if (coverOnEnd) ...[const SizedBox(width: 8), _cover(coverSize)],
     ];
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -776,11 +874,13 @@ class _WidgetPreviewCard extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
-              height: 1.15,
+            style: withFontWeightValue(
+              TextStyle(
+                fontSize: 14 * textScale,
+                color: colors.textPrimary,
+                height: 1.15,
+              ),
+              fontWeight,
             ),
           ),
           Padding(
@@ -789,10 +889,13 @@ class _WidgetPreviewCard extends StatelessWidget {
               artist,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: colors.textPrimary,
-                height: 1.15,
+              style: withFontWeightValue(
+                TextStyle(
+                  fontSize: 12 * textScale,
+                  color: colors.textPrimary,
+                  height: 1.15,
+                ),
+                fontWeight,
               ),
             ),
           ),
@@ -803,10 +906,13 @@ class _WidgetPreviewCard extends StatelessWidget {
                 lyric,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                  height: 1.15,
+                style: withFontWeightValue(
+                  TextStyle(
+                    fontSize: 12 * textScale,
+                    color: colors.textSecondary,
+                    height: 1.15,
+                  ),
+                  fontWeight,
                 ),
               ),
             ),

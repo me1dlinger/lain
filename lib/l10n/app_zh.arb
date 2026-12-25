@@ -370,6 +370,8 @@
   "widgetsDescription": "在主屏幕展示正在播放与你的歌单",
   "widgetTheme": "组件主题",
   "widgetPreview": "实时预览",
+  "widgetSizing": "文字与封面",
+  "widgetCoverSize": "封面大小",
   "widgetElements": "歌词显示",
   "widgetLayout": "封面位置",
   "widgetLayoutStart": "左侧",

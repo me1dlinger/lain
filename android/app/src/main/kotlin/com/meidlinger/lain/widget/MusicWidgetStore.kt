@@ -26,6 +26,9 @@ data class MusicWidgetAppearance(
     val coverBlendPercent: Int,
     val showLyric: Boolean,
     val layout: String,
+    val textScalePercent: Int,
+    val fontWeight: Int,
+    val coverSizeDp: Int,
 )
 
 object MusicWidgetStore {
@@ -61,6 +64,7 @@ object MusicWidgetStore {
         wide: Boolean,
     ): MusicWidgetAppearance {
         val prefix = if (wide) "widget4x2" else "widget2x2"
+        val defaultCoverSize = if (wide) 76 else 46
         return MusicWidgetAppearance(
             theme = data.getString("${prefix}Theme", "light") ?: "light",
             backgroundStart = data.getInt("${prefix}BgStart", DEFAULT_BG_START),
@@ -74,6 +78,9 @@ object MusicWidgetStore {
             coverBlendPercent = data.getInt("${prefix}CoverBlendPercent", 35),
             showLyric = data.getBoolean("${prefix}ShowLyric", true),
             layout = data.getString("${prefix}Layout", "coverStart") ?: "coverStart",
+            textScalePercent = data.getInt("${prefix}TextScalePercent", 100),
+            fontWeight = data.getInt("${prefix}FontWeight", 600),
+            coverSizeDp = data.getInt("${prefix}CoverSize", defaultCoverSize),
         )
     }
 

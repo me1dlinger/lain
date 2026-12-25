@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
@@ -14,7 +15,9 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.util.LruCache
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.meidlinger.lain.MainActivity
@@ -28,6 +31,11 @@ import java.io.File
  * in pastel mode, the playing cover); icons and text follow the same palette.
  */
 object MusicWidgetRenderer {
+    private data class WidgetMetrics(
+        val widthDp: Float,
+        val heightDp: Float,
+        val scale: Float,
+    )
     // Hard caps on top of the layouts' `maxLines="1" + ellipsize="end"`, so a very
     // long value cannot fill the whole widget before the width limit kicks in.
     private const val MAX_TITLE = 28
@@ -71,6 +79,50 @@ object MusicWidgetRenderer {
             else -> R.layout.widget_player_2x2
         }
         val views = RemoteViews(context.packageName, layout)
+        val metrics = widgetMetrics(context, widgetId, wide = withLyrics)
+        val baseScale = metrics.scale
+        val verticalPaddingDp = if (withLyrics) 20f else 16f
+        val innerHeightDp = (metrics.heightDp - verticalPaddingDp).coerceAtLeast(40f)
+
+        // The app preview is drawn on a 280x126 or 140x140 design surface. A
+        // launcher cell is usually larger, so fixed dp values made the home
+        // widget look sparse with a tiny cover. Scale the editable geometry
+        // with the real widget width so both surfaces keep the same ratios.
+        val coverDp = (appearance.coverSizeDp * baseScale).coerceIn(
+            if (withLyrics) 32f else 24f,
+            innerHeightDp,
+        )
+        setViewSize(views, R.id.widget_cover, coverDp, coverDp)
+
+        val textScale = (appearance.textScalePercent / 100f) * baseScale
+        val titleSize = (if (withLyrics) 14f else 12f) * textScale
+        val bodySize = (if (withLyrics) 12f else 10f) * textScale
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, titleSize)
+        views.setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_SP, bodySize)
+        views.setTextViewTextSize(R.id.widget_lyric, TypedValue.COMPLEX_UNIT_SP, bodySize)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val axis = "'wght' ${appearance.fontWeight}"
+            views.setString(R.id.widget_title, "setFontVariationSettings", axis)
+            views.setString(R.id.widget_artist, "setFontVariationSettings", axis)
+            views.setString(R.id.widget_lyric, "setFontVariationSettings", axis)
+        }
+
+        val smallButton = (if (withLyrics) 32f else 28f) * baseScale
+        val toggleButton = (if (withLyrics) 38f else 36f) * baseScale
+        setViewSize(views, R.id.widget_prev, smallButton, smallButton)
+        setViewSize(views, R.id.widget_toggle, toggleButton, toggleButton)
+        setViewSize(views, R.id.widget_next, smallButton, smallButton)
+        // Keep the scaled content inside the launcher cell on very wide or
+        // short placements.
+        if (innerHeightDp < (if (withLyrics) 96f else 92f) * baseScale) {
+            val fit = (innerHeightDp / (if (withLyrics) 96f else 92f))
+            // Only the cover is clamped; text can ellipsize without clipping.
+            val safeCover = (appearance.coverSizeDp * fit).coerceIn(
+                if (withLyrics) 32f else 24f,
+                innerHeightDp,
+            )
+            setViewSize(views, R.id.widget_cover, safeCover, safeCover)
+        }
 
         // The generated rounded gradient supplies the panel colour and keeps
         // transparent corners, so it can follow the widget theme and cover.
@@ -155,6 +207,39 @@ object MusicWidgetRenderer {
         )
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context, widgetId))
         return views
+    }
+
+    private fun widgetMetrics(
+        context: Context,
+        widgetId: Int,
+        wide: Boolean,
+    ): WidgetMetrics {
+        val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
+        val landscape = context.resources.configuration.orientation ==
+            Configuration.ORIENTATION_LANDSCAPE
+        val widthDp = if (landscape) {
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+        } else {
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        }.toFloat()
+        val heightDp = if (landscape) {
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        } else {
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        }.toFloat()
+        val referenceWidth = if (wide) 280f else 140f
+        val referenceHeight = if (wide) 126f else 140f
+        val realWidth = if (widthDp > 0f) widthDp else referenceWidth
+        val realHeight = if (heightDp > 0f) heightDp else referenceHeight
+        val scale = (realWidth / referenceWidth).coerceIn(0.75f, 1.6f)
+        return WidgetMetrics(realWidth, realHeight, scale)
+    }
+
+    private fun setViewSize(views: RemoteViews, id: Int, widthDp: Float, heightDp: Float) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewLayoutWidth(id, widthDp, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(id, heightDp, TypedValue.COMPLEX_UNIT_DIP)
+        }
     }
 
     private fun action(
@@ -262,10 +347,10 @@ object MusicWidgetRenderer {
         BitmapFactory.decodeFile(file.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, 64)
+            inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, 128)
         }
         val source = BitmapFactory.decodeFile(file.path, options) ?: return null
-        val size = 48
+        val size = 96
         val small = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(small)
         val side = minOf(source.width, source.height)
@@ -285,10 +370,10 @@ object MusicWidgetRenderer {
         val pixels = IntArray(size * size)
         small.getPixels(pixels, 0, size, 0, 0, size, size)
         val temp = IntArray(size * size)
-        boxBlur(pixels, temp, size, radius = 5, horizontal = true)
-        boxBlur(temp, pixels, size, radius = 5, horizontal = true)
-        boxBlur(pixels, temp, size, radius = 4, horizontal = false)
-        boxBlur(temp, pixels, size, radius = 4, horizontal = false)
+        boxBlur(pixels, temp, size, radius = 4, horizontal = true)
+        boxBlur(temp, pixels, size, radius = 4, horizontal = true)
+        boxBlur(pixels, temp, size, radius = 3, horizontal = false)
+        boxBlur(temp, pixels, size, radius = 3, horizontal = false)
         small.setPixels(pixels, 0, size, 0, 0, size, size)
         return small
     }

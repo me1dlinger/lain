@@ -71,6 +71,18 @@ class HomeWidgetService {
       '${prefix}CoverBlendPercent',
       (config.coverBlend * 100).round(),
     );
+    await HomeWidget.saveWidgetData(
+      '${prefix}TextScalePercent',
+      (config.textScale * 100).round(),
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}FontWeight',
+      config.fontWeight,
+    );
+    await HomeWidget.saveWidgetData(
+      '${prefix}CoverSize',
+      config.coverSize.round(),
+    );
   }
 
   /// Pushes the widget theme, element switches and the resolved palette the

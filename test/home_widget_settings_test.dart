@@ -6,7 +6,9 @@ import 'package:lain/base/data/theme_customization.dart';
 void main() {
   setUp(() {
     homeWidgetCompactConfigNotifier.value = const HomeWidgetConfig();
-    homeWidgetWideConfigNotifier.value = const HomeWidgetConfig();
+    homeWidgetWideConfigNotifier.value = const HomeWidgetConfig(
+      coverSize: defaultWideCoverSize,
+    );
   });
 
   test(
@@ -18,11 +20,17 @@ void main() {
         'homeWidgetCompactShowLyric': false,
         'homeWidgetCompactPastelRatio': 0.7,
         'homeWidgetCompactCoverBlend': 0.5,
+        'homeWidgetCompactTextScale': 1.1,
+        'homeWidgetCompactFontWeight': 700,
+        'homeWidgetCompactCoverSize': 60,
         'homeWidgetWideTheme': 'vivid',
         'homeWidgetWideLayout': 'coverStart',
         'homeWidgetWideShowLyric': false,
         'homeWidgetWidePastelRatio': 0.8,
         'homeWidgetWideCoverBlend': 0.2,
+        'homeWidgetWideTextScale': 0.9,
+        'homeWidgetWideFontWeight': 650,
+        'homeWidgetWideCoverSize': 96,
       });
 
       expect(homeWidgetCompactConfigNotifier.value.theme, HomeWidgetTheme.dark);
@@ -33,10 +41,16 @@ void main() {
       expect(homeWidgetCompactConfigNotifier.value.showLyric, isFalse);
       expect(homeWidgetCompactConfigNotifier.value.pastelRatio, 0.7);
       expect(homeWidgetCompactConfigNotifier.value.coverBlend, 0.5);
+      expect(homeWidgetCompactConfigNotifier.value.textScale, 1.1);
+      expect(homeWidgetCompactConfigNotifier.value.fontWeight, 700);
+      expect(homeWidgetCompactConfigNotifier.value.coverSize, 60);
       expect(homeWidgetWideConfigNotifier.value.theme, HomeWidgetTheme.vivid);
       expect(homeWidgetWideConfigNotifier.value.showLyric, isFalse);
       expect(homeWidgetWideConfigNotifier.value.pastelRatio, 0.8);
       expect(homeWidgetWideConfigNotifier.value.coverBlend, 0.2);
+      expect(homeWidgetWideConfigNotifier.value.textScale, 0.9);
+      expect(homeWidgetWideConfigNotifier.value.fontWeight, 650);
+      expect(homeWidgetWideConfigNotifier.value.coverSize, 96);
 
       final saved = homeWidgetSettings();
       expect(saved['homeWidgetCompactTheme'], 'dark');
@@ -46,8 +60,22 @@ void main() {
       expect(saved['homeWidgetWideTheme'], 'vivid');
       expect(saved['homeWidgetWideShowLyric'], false);
       expect(saved['homeWidgetWideCoverBlend'], 0.2);
+      expect(saved['homeWidgetCompactTextScale'], 1.1);
+      expect(saved['homeWidgetWideFontWeight'], 650);
+      expect(saved['homeWidgetWideCoverSize'], 96);
     },
   );
+
+  test('widget defaults use separate cover sizes for each size', () {
+    loadHomeWidgetSettings(const {});
+    expect(
+      homeWidgetCompactConfigNotifier.value.coverSize,
+      defaultCompactCoverSize,
+    );
+    expect(homeWidgetWideConfigNotifier.value.coverSize, defaultWideCoverSize);
+    expect(homeWidgetCompactConfigNotifier.value.textScale, 1.0);
+    expect(homeWidgetCompactConfigNotifier.value.fontWeight, 600);
+  });
 
   test('the old shared widget configuration migrates into both sizes', () {
     loadHomeWidgetSettings({
