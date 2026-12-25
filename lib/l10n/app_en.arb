@@ -389,6 +389,34 @@
   "albumsTotal": "Albums",
   "heatLess": "Less",
   "heatMore": "More",
+  "moreRecords": "More Records",
+  "dailyPlayRanking": "Most Played That Day",
+  "topCharts": "Top Charts",
+  "rankTabSongs": "Songs",
+  "rankTabArtists": "Artists",
+  "rankTabAlbums": "Albums",
+  "heatSwipeHint": "Swipe · tap a date",
+  "heatDayFavorite": "Favorite that day",
+  "minutesUnit": "min",
+  "dailyRankingMore": "Show full ranking · {count} songs",
+  "@dailyRankingMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyRankingLess": "Show less",
+  "chartExpand": "Show full chart · {count} entries",
+  "@chartExpand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chartCollapse": "Show less",
+  "sessionDiaryHint": "Listening runs, queue snapshots and how they ended",
   "allSources": "All Sources",
   "addedTimeDescending": "Added Time Descending",
   "cannotBeUndone": "Cannot be Undone",

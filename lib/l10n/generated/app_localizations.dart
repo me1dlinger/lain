@@ -1976,6 +1976,90 @@ abstract class AppLocalizations {
   /// **'More'**
   String get heatMore;
 
+  /// No description provided for @moreRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'More Records'**
+  String get moreRecords;
+
+  /// No description provided for @dailyPlayRanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Most Played That Day'**
+  String get dailyPlayRanking;
+
+  /// No description provided for @topCharts.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Charts'**
+  String get topCharts;
+
+  /// No description provided for @rankTabSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get rankTabSongs;
+
+  /// No description provided for @rankTabArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get rankTabArtists;
+
+  /// No description provided for @rankTabAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get rankTabAlbums;
+
+  /// No description provided for @heatSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe · tap a date'**
+  String get heatSwipeHint;
+
+  /// No description provided for @heatDayFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite that day'**
+  String get heatDayFavorite;
+
+  /// No description provided for @minutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minutesUnit;
+
+  /// No description provided for @dailyRankingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full ranking · {count} songs'**
+  String dailyRankingMore(int count);
+
+  /// No description provided for @dailyRankingLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get dailyRankingLess;
+
+  /// No description provided for @chartExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show full chart · {count} entries'**
+  String chartExpand(int count);
+
+  /// No description provided for @chartCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get chartCollapse;
+
+  /// No description provided for @sessionDiaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening runs, queue snapshots and how they ended'**
+  String get sessionDiaryHint;
+
   /// No description provided for @allSources.
   ///
   /// In en, this message translates to:

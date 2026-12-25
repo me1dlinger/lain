@@ -970,6 +970,52 @@ class AppLocalizationsZh extends AppLocalizations {
   String get heatMore => '多';
 
   @override
+  String get moreRecords => '更多记录';
+
+  @override
+  String get dailyPlayRanking => '当日播放排行';
+
+  @override
+  String get topCharts => '热门榜单';
+
+  @override
+  String get rankTabSongs => '歌曲';
+
+  @override
+  String get rankTabArtists => '艺人';
+
+  @override
+  String get rankTabAlbums => '专辑';
+
+  @override
+  String get heatSwipeHint => '左右滑动 · 点按日期';
+
+  @override
+  String get heatDayFavorite => '当日最爱';
+
+  @override
+  String get minutesUnit => '分钟';
+
+  @override
+  String dailyRankingMore(int count) {
+    return '查看完整排行 · $count 首';
+  }
+
+  @override
+  String get dailyRankingLess => '收起排行';
+
+  @override
+  String chartExpand(int count) {
+    return '展开完整榜单 · $count 项';
+  }
+
+  @override
+  String get chartCollapse => '收起榜单';
+
+  @override
+  String get sessionDiaryHint => '连续收听、队列快照与结束原因';
+
+  @override
   String get allSources => '全部音源';
 
   @override

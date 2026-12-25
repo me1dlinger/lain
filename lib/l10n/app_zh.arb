@@ -326,6 +326,34 @@
   "albumsTotal": "专辑数",
   "heatLess": "少",
   "heatMore": "多",
+  "moreRecords": "更多记录",
+  "dailyPlayRanking": "当日播放排行",
+  "topCharts": "热门榜单",
+  "rankTabSongs": "歌曲",
+  "rankTabArtists": "艺人",
+  "rankTabAlbums": "专辑",
+  "heatSwipeHint": "左右滑动 · 点按日期",
+  "heatDayFavorite": "当日最爱",
+  "minutesUnit": "分钟",
+  "dailyRankingMore": "查看完整排行 · {count} 首",
+  "@dailyRankingMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyRankingLess": "收起排行",
+  "chartExpand": "展开完整榜单 · {count} 项",
+  "@chartExpand": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chartCollapse": "收起榜单",
+  "sessionDiaryHint": "连续收听、队列快照与结束原因",
   "allSources": "全部音源",
   "addedTimeDescending": "添加时间降序",
   "cannotBeUndone": "不可撤销",

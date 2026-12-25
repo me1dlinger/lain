@@ -978,6 +978,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heatMore => 'More';
 
   @override
+  String get moreRecords => 'More Records';
+
+  @override
+  String get dailyPlayRanking => 'Most Played That Day';
+
+  @override
+  String get topCharts => 'Top Charts';
+
+  @override
+  String get rankTabSongs => 'Songs';
+
+  @override
+  String get rankTabArtists => 'Artists';
+
+  @override
+  String get rankTabAlbums => 'Albums';
+
+  @override
+  String get heatSwipeHint => 'Swipe · tap a date';
+
+  @override
+  String get heatDayFavorite => 'Favorite that day';
+
+  @override
+  String get minutesUnit => 'min';
+
+  @override
+  String dailyRankingMore(int count) {
+    return 'Show full ranking · $count songs';
+  }
+
+  @override
+  String get dailyRankingLess => 'Show less';
+
+  @override
+  String chartExpand(int count) {
+    return 'Show full chart · $count entries';
+  }
+
+  @override
+  String get chartCollapse => 'Show less';
+
+  @override
+  String get sessionDiaryHint =>
+      'Listening runs, queue snapshots and how they ended';
+
+  @override
   String get allSources => 'All Sources';
 
   @override
