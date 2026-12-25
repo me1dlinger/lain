@@ -59,6 +59,12 @@
   <img src="./screenshots/mobile18.jpg" width="270" />
 </div>
 
+<div>
+  <img src="./screenshots/mobile19.jpg" width="270" />
+  <img src="./screenshots/mobile20.jpg" width="270" />
+  <img src="./screenshots/mobile21.jpg" width="270" />
+</div>
+
 ## 功能
 
 ### 曲库与音源
