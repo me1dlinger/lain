@@ -60,9 +60,15 @@ class _StatsPageState extends State<StatsPage> {
   NumberFormat? _countFormat;
   String? _countLocale;
 
+  /// Kept for the lifetime of the page. Building a new `ensureLoaded()` future
+  /// on every setState briefly flips the FutureBuilder back to waiting, which
+  /// tears down the list and sends the scroll position back to the top.
+  late final Future<void> _statsLoaded;
+
   @override
   void initState() {
     super.initState();
+    _statsLoaded = stats.ensureLoaded();
     // A local library may still be resolving its added times; the album
     // timeline section listens to the library, so the fill-in refreshes it.
     if (isLocalLibrary) {
@@ -124,8 +130,9 @@ class _StatsPageState extends State<StatsPage> {
             backgroundColor: Colors.transparent,
             body: SafeArea(
               child: FutureBuilder(
-                // The store loads lazily on first use.
-                future: stats.ensureLoaded(),
+                // Keep one stable future across rebuilds so toggling a list
+                // section does not rebuild the page from its loading state.
+                future: _statsLoaded,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) {
                     return const Center(child: CircularProgressIndicator());
@@ -244,6 +251,7 @@ class _StatsPageState extends State<StatsPage> {
     final activeDays = data.days.values.where((day) => day.plays > 0).length;
 
     return ListView(
+      key: const PageStorageKey('stats-list'),
       padding: EdgeInsets.only(bottom: contentBottomInset(context, base: 34)),
       children: [
         _yearRow(l10n, years, year),
@@ -299,31 +307,40 @@ class _StatsPageState extends State<StatsPage> {
           ),
           const SizedBox(width: 7),
           Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 19,
-                height: 1.15,
-                letterSpacing: -.25,
-                fontWeight: FontWeight.w700,
-                color: _textColor,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 19,
+                      height: 1.15,
+                      letterSpacing: -.25,
+                      fontWeight: FontWeight.w700,
+                      color: _textColor,
+                    ),
+                  ),
+                ),
+                if (note != null) ...[
+                  const SizedBox(width: 10),
+                  Text(
+                    note,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.2,
+                      color: _ink(.58),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (note != null) ...[
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                note,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: TextStyle(fontSize: 11, height: 1.2, color: _ink(.58)),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -1516,13 +1533,17 @@ class _StatsPageState extends State<StatsPage> {
             borderRadius: BorderRadius.circular(10),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 11.5, color: _ink(.78)),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: _ink(.78)),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Icon(
