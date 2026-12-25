@@ -1206,6 +1206,39 @@
   },
   "annualComparison": "Versus last year",
   "annualLastYear": "Last year",
+  "annualHeroTitle": "Your year in sound",
+  "annualEquivalentDays": "That's {days} days of nonstop listening",
+  "@annualEquivalentDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "annualMarks": "Listening marks",
+  "annualYearlyDiscovery": "This year's discoveries",
+  "annualPeakHours": "Peak window",
+  "annualPeakWindowShare": "Peak window share",
+  "annualNightShare": "Night listening share",
+  "annualPerSong": "Plays per song",
+  "annualHourlyHint": "Tap for an hour",
+  "annualNewSongShare": "New song share",
+  "annualPairDays": "Together on {days} days",
+  "@annualPairDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "annualComparisonWithYear": "Compared with {year}",
+  "@annualComparisonWithYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "annualHourMinute": "{hours} h {minutes} min",
   "@annualHourMinute": {
     "placeholders": {

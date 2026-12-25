@@ -2599,6 +2599,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get annualLastYear => '去年';
 
   @override
+  String get annualHeroTitle => '你的年度声景';
+
+  @override
+  String annualEquivalentDays(String days) {
+    return '相当于连续播放 $days 天';
+  }
+
+  @override
+  String get annualMarks => '收听印记';
+
+  @override
+  String get annualYearlyDiscovery => '今年的发现';
+
+  @override
+  String get annualPeakHours => '高峰时段';
+
+  @override
+  String get annualPeakWindowShare => '高峰时段占比';
+
+  @override
+  String get annualNightShare => '夜间收听占比';
+
+  @override
+  String get annualPerSong => '平均每首歌';
+
+  @override
+  String get annualHourlyHint => '点按查看小时';
+
+  @override
+  String get annualNewSongShare => '新歌占比';
+
+  @override
+  String annualPairDays(int days) {
+    return '同一天出现 $days 天';
+  }
+
+  @override
+  String annualComparisonWithYear(String year) {
+    return '和 $year 相比';
+  }
+
+  @override
   String annualHourMinute(int hours, int minutes) {
     return '$hours 小时 $minutes 分';
   }

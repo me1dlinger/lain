@@ -2648,6 +2648,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get annualLastYear => 'Last year';
 
   @override
+  String get annualHeroTitle => 'Your year in sound';
+
+  @override
+  String annualEquivalentDays(String days) {
+    return 'That\'s $days days of nonstop listening';
+  }
+
+  @override
+  String get annualMarks => 'Listening marks';
+
+  @override
+  String get annualYearlyDiscovery => 'This year\'s discoveries';
+
+  @override
+  String get annualPeakHours => 'Peak window';
+
+  @override
+  String get annualPeakWindowShare => 'Peak window share';
+
+  @override
+  String get annualNightShare => 'Night listening share';
+
+  @override
+  String get annualPerSong => 'Plays per song';
+
+  @override
+  String get annualHourlyHint => 'Tap for an hour';
+
+  @override
+  String get annualNewSongShare => 'New song share';
+
+  @override
+  String annualPairDays(int days) {
+    return 'Together on $days days';
+  }
+
+  @override
+  String annualComparisonWithYear(String year) {
+    return 'Compared with $year';
+  }
+
+  @override
   String annualHourMinute(int hours, int minutes) {
     return '$hours h $minutes min';
   }

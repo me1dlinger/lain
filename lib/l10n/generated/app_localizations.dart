@@ -5066,6 +5066,78 @@ abstract class AppLocalizations {
   /// **'Last year'**
   String get annualLastYear;
 
+  /// No description provided for @annualHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your year in sound'**
+  String get annualHeroTitle;
+
+  /// No description provided for @annualEquivalentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s {days} days of nonstop listening'**
+  String annualEquivalentDays(String days);
+
+  /// No description provided for @annualMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening marks'**
+  String get annualMarks;
+
+  /// No description provided for @annualYearlyDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'This year\'s discoveries'**
+  String get annualYearlyDiscovery;
+
+  /// No description provided for @annualPeakHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak window'**
+  String get annualPeakHours;
+
+  /// No description provided for @annualPeakWindowShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak window share'**
+  String get annualPeakWindowShare;
+
+  /// No description provided for @annualNightShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Night listening share'**
+  String get annualNightShare;
+
+  /// No description provided for @annualPerSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays per song'**
+  String get annualPerSong;
+
+  /// No description provided for @annualHourlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for an hour'**
+  String get annualHourlyHint;
+
+  /// No description provided for @annualNewSongShare.
+  ///
+  /// In en, this message translates to:
+  /// **'New song share'**
+  String get annualNewSongShare;
+
+  /// No description provided for @annualPairDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Together on {days} days'**
+  String annualPairDays(int days);
+
+  /// No description provided for @annualComparisonWithYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with {year}'**
+  String annualComparisonWithYear(String year);
+
   /// No description provided for @annualHourMinute.
   ///
   /// In en, this message translates to:

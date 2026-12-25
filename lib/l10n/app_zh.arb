@@ -1102,6 +1102,39 @@
   "annualPairValue": "{first} 与 {second}",
   "annualComparison": "与去年相比",
   "annualLastYear": "去年",
+  "annualHeroTitle": "你的年度声景",
+  "annualEquivalentDays": "相当于连续播放 {days} 天",
+  "@annualEquivalentDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "annualMarks": "收听印记",
+  "annualYearlyDiscovery": "今年的发现",
+  "annualPeakHours": "高峰时段",
+  "annualPeakWindowShare": "高峰时段占比",
+  "annualNightShare": "夜间收听占比",
+  "annualPerSong": "平均每首歌",
+  "annualHourlyHint": "点按查看小时",
+  "annualNewSongShare": "新歌占比",
+  "annualPairDays": "同一天出现 {days} 天",
+  "@annualPairDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "annualComparisonWithYear": "和 {year} 相比",
+  "@annualComparisonWithYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "annualHourMinute": "{hours} 小时 {minutes} 分",
   "annualMinuteSecond": "{minutes} 分 {seconds} 秒",
   "annualSecondOnly": "{seconds} 秒",
