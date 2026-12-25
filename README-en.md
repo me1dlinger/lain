@@ -32,7 +32,7 @@ Supported sources:
 - Local scanning can skip short audio files and files with incomplete tags.
 - Local tools cover audio quality statistics, library health check, metadata completion, file organization and batch renaming; check pages only report problems and never modify files.
 - Sync preview lists additions, removals, metadata changes and affected caches and playlists before a manual sync runs.
-- Online sources and the local library can both remove songs from the library with Remove from library (in the song menu or multi-select, with confirmation): removed songs stay out of the library and every normal list, and a sync keeps recognizing them as hidden instead of bringing them back. Restore them one by one or in a batch from Settings → Music sources and services → Hidden songs.
+- Online sources and the local library can both remove songs from the library. Removed songs stay out of the library and normal lists, and a sync keeps them hidden. Hidden songs can be restored one by one or in a batch from the Music sources and services settings.
 - Global search covers songs, albums, artists and playlists, with category filters, match highlighting, pinyin and English initials, recent searches and suggestions.
 - Lyric full-text search indexes local tags and lyric files, Emby lyrics and cached stream lyrics, and can play from a matched lyric line.
 - When playback from an online source fails, the same song is matched in the local library by title, artist, duration and size and played as a fallback; ambiguous matches are skipped.
@@ -49,6 +49,7 @@ Supported sources:
 - The player menu supports A–B loop, with two points set on the timeline; playback returns from B to A.
 - Audio focus offers exclusive, ducking and mixed modes.
 - Pre-cache next track writes the next song to cache before the current one ends, so stream playback switches without buffering.
+- Each music source keeps its own playback queue, current song, progress and play state when you switch away, and restores them when you switch back.
 - The audio output page shows output type, system sample rate, buffer and latency, as well as the current song's format, bitrate and source sample rate.
 - Full-screen driving mode provides a cover-blur background that follows the theme, in portrait and landscape.
 
@@ -58,13 +59,14 @@ Supported sources:
 - TTML lyric services can be configured and searched to apply word-level lyrics, and the built-in timeline editor saves the result.
 - Songs without word-level lyrics can generate a word-by-word effect through automatic segmentation, with a toggle and independent cache.
 - Lyric timestamps accept karaoke range suffixes, angle brackets and several decimal notations.
-- The lyric page supports smooth scrolling, word-by-word sweep and unified font size control.
+- The lyric page supports smooth scrolling, word-by-word sweep and adjustments for font size, weight and alignment.
 - The lyric share card composes the current lyrics, cover and song information into a 9:16 image, with configurable header text, background effect, lyric size and cover size.
 
 ### Interface and motion
 
-- Light, dark and pastel themes; the main page and lyrics page each have their own background/text colors, pastel ratio, cover blend and text size/weight; in pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
-- On the pastel lyrics theme, the player background can switch to a bright colorful fluid gradient drawn from three to four dominant cover colors, with drifting light ribbons; the option is hidden and inactive on light/dark themes.
+- Light, dark and pastel themes. The main page and lyrics page each have their own background color, text color, pastel ratio, cover blend, text size and font weight, with weights from 500 to 800 in 25-unit steps. In pastel mode sheets, drawers and backgrounds follow the current page or song cover colors and blurred variation.
+- On the pastel lyrics theme, the player background can switch to a fluid gradient drawn from the cover colors with drifting light ribbons. Light and dark themes hide the option and never enable the flowing background.
+- Immersive mode hides the top status bar and bottom system bar everywhere, and restores both when turned off, across portrait, landscape and big-picture modes.
 - Cover motion includes playback breathing, lyric page parallax, cross-fade on track change and a shared transition from list to detail.
 - The player cover can switch to a vinyl style, with the record spinning during playback and stopping on pause.
 - Song and collection lists show skeleton placeholders while loading, and long lists reveal a draggable scrollbar while scrolling.
@@ -72,7 +74,8 @@ Supported sources:
 - Album and artist lists provide an info row showing added time, play count, years and size according to the sort order.
 - The all-songs list provides an A–Z edge index, grouped by pinyin initial, with tap or drag to jump.
 - Song and player three-dot menus are unified as bottom card panels, and the song info card supports copying.
-- The settings home supports search and grouping, and settings pages and the home layout support drag sorting by long press.
+- The settings home supports search and grouping, and the home layout can be reordered by long press and drag.
+- The in-app log viewer keeps the tail of the previous session, so the last run can still be reviewed after a restart.
 - Play queue rows use an explicit drag handle, lifting and enlarging on grab, springing back and giving haptic feedback on drop.
 
 ### Car and media session
@@ -97,7 +100,7 @@ Supported sources:
 - Stream sources can batch-download original server files, naming files by artist and title and appending a number on duplicates.
 - The download manager page contains the task queue and completion records, with per-task and global resume, pause and delete.
 - LAN direct connects to the server inside the local network without transcoding or reading the cache.
-- Offline mode can use the local library or the songs already cached from the current server, and the database is never trimmed.
+- Offline mode can use the local library or the songs already cached from the current server without trimming the database, and disables online cover, lyric, scrape and romaji services.
 
 ### Home, statistics and data
 
@@ -110,8 +113,9 @@ Supported sources:
 - The listening diary records continuous listening, play ratio and skips, queue snapshots, source and end reason, can restore the queue and shows the same day in previous years.
 - Listening reports include yearly statistics, a monthly heatmap and top songs, albums and artists, counting a play at two thirds.
 - The yearly review shows total time, top artist, top songs and albums, monthly rhythm, streak, listening persona, loop records and year-over-year comparison across multiple pages.
+- The listening report includes a local album timeline under Listening Memory, showing albums arranged by date.
 - Data and backup exports settings, server addresses, playlists and favorites, and listening statistics into a single JSON file, saves a rollback file before restoring, and never writes server passwords.
-- Home screen widgets provide 2x2 and 4x2 layouts, showing cover and playback progress; on Android each size independently configures its theme (light/dark/pastel), pastel ratio, cover blend, cover side, lyric visibility and live preview in Settings.
+- Home screen widgets come in 2×2 and 4×2 sizes, showing the cover, song information, current lyric and playback controls. On Android each size independently configures a light, dark or pastel theme, plus pastel ratio, cover blend, cover side and lyric visibility, with a live preview in Settings.
 
 ## About this project
 
