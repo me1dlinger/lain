@@ -7,6 +7,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F130 | 桌面小组件比例匹配与文字/封面大小配置 | `e77c85e` | `android .../MusicWidgetRenderer.kt`（`AppWidgetOptions` 缩放、封面/文字/控件尺寸、`setFontVariationSettings` 字重、96px 轻模糊）、`MusicWidgetStore.kt`、`PlayerWidget*Provider.kt`（`onAppWidgetOptionsChanged` 即时重排）、`lib/base/data/home_widget_settings.dart`（textScale/fontWeight/coverSize 与两尺寸默认值）、`home_widget_service.dart`、`widget_settings_page.dart`（文字大小、粗细、封面大小滑杆与预览联动）、l10n、测试 | 真实桌面组件按格子宽度缩放，与预览比例一致；两尺寸可独立设置文字大小、字重与封面大小；粉彩模糊更接近预览。回滚需恢复固定 dp 尺寸、旧模糊半径并移除三项配置 |
 | F129 | 全局沉浸模式开关 | `e38afaf` | `lib/base/app.dart`（`immersiveModeNotifier`、移除宽布局顶/底分项 notifier）、`lib/base/services/system_ui_service.dart`（`applyImmersiveMode`）、`lib/base/data/setting.dart`（`immersiveMode` 与旧键迁移）、`lib/base/widgets/settings_list.dart`（单一「沉浸模式」开关，移除两项子开关）、`view_entry.dart`、`main.dart`、`zoom_page_route.dart`、`selectable_song_list_page.dart`、`landscape_lyrics_page.dart`、l10n | 开关全局生效，不再依赖宽布局；开隐藏顶/底系统栏，关同时显示。回滚恢复旧宽布局沉浸与顶/底分项开关 |
 | F128 | 日志查看器跨会话保留上一次会话尾部 | `f6ab430` | `lib/base/services/logger.dart`（启动时读上一份日志尾部、`markCleanExit`、同一秒文件名去重、保留 30 份）、`lib/view_entry.dart`（`detached` 时写退出标记）、`test/logger_session_test.dart` | 只在应用内日志与日志文件内容层，不影响播放/广播；回滚恢复每会话独立空日志即可 |
 | F128 | 主预览文案与 25 档字重切换修复 | `d93a1a9` | `lib/base/utils/font_weight_utils.dart`（范围 500–800、步长 25、默认主 600；标准档只用 FontWeight，中间档加 wght）、`lib/base/widgets/theme_settings_page.dart`（主预览直接跟随所选字重、文案 LAIN · 临音）、`lyrics_style_sheet.dart` 默认索引、l10n、测试 | 主页面默认 600；字重 13 档可选；标准档位与中间档切换生效，不再被 600/650 两个阈值卡住；主预览显示 LAIN · 临音。回滚需恢复 100–900/50 与旧预览文案 |

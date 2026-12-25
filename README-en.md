@@ -109,7 +109,9 @@ Supported sources:
 
 - Android 2×2 and 4×2 sizes showing cover, song info, current lyric and playback controls
 - Each size independently configures theme, pastel ratio, cover blend, cover side and lyric visibility
+- Text size, font weight and cover size are adjustable
 - Pastel background uses the blurred current cover with adjustable blend
+- Size and content scale with the launcher cell to match the preview
 - Live preview updates placed widgets immediately
 
 ## About this project
