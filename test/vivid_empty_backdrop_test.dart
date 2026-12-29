@@ -16,7 +16,7 @@ void main() {
     );
   });
 
-  testWidgets('a vivid backdrop without a cover is plain white, not a note', (
+  testWidgets('a vivid backdrop without a cover blurs a grey field', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -30,15 +30,18 @@ void main() {
       ),
     );
     expect(find.text('page'), findsOneWidget);
-    // CoverArtWidget's fallback is an ImageIcon note.
+    // No fallback note, and the grey stand-in takes the place of the artwork
+    // under the blur layer.
     expect(find.byType(ImageIcon), findsNothing);
-    final boxes = tester
+    expect(find.byType(VividGreyBackdrop), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    final white = tester
         .widgetList<ColoredBox>(find.byType(ColoredBox))
         .where((box) => box.color == Colors.white);
-    expect(boxes, isNotEmpty);
+    expect(white, isEmpty);
   });
 
-  testWidgets('a vivid root layer without a cover paints a white page', (
+  testWidgets('a vivid root layer without a cover blurs its grey backdrop', (
     tester,
   ) async {
     mainPageThemeNotifier.value = ThemeType.vivid;
@@ -52,11 +55,16 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: page));
     expect(find.text('home'), findsOneWidget);
     expect(find.byType(ImageIcon), findsNothing);
+    expect(find.byType(VividGreyBackdrop), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsOneWidget);
     final material = tester.widget<Material>(
       find
           .ancestor(of: find.text('home'), matching: find.byType(Material))
           .first,
     );
-    expect(material.color, Colors.white);
+    // The page surface is the normal translucent vivid wash over the blurred
+    // grey field, not an opaque white replacement.
+    expect(material.color, pageBackgroundColor.value);
+    expect(material.color, isNot(Colors.white));
   });
 }

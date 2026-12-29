@@ -12,6 +12,7 @@ import 'package:lain/base/utils/dynamic_detail_route.dart';
 import 'package:lain/base/utils/media_query.dart';
 import 'package:lain/base/widgets/backdrop_tint.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
+import 'package:lain/base/widgets/vivid_backdrop.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/setting.dart';
 import 'package:lain/base/my_audio_metadata.dart';
@@ -104,10 +105,11 @@ class LayersManager {
                 builder: (context, value, child) {
                   // A page with no cover (home before anything has played)
                   // would otherwise paint CoverArtWidget's fallback note
-                  // stretched over a white sheet. Nothing to blur either, so
-                  // the plain page surface below is the whole background.
+                  // stretched over the whole page; a grey cloud field stands
+                  // in for the artwork so the blur layer below still turns it
+                  // into a gaussian-blurred grey wash.
                   if (layerInfo.backgroundPicture == null) {
-                    return SizedBox.shrink();
+                    return const VividGreyBackdrop();
                   }
                   return CoverArtWidget(
                     picture: layerInfo.backgroundPicture,
@@ -131,11 +133,13 @@ class LayersManager {
                   child: ValueListenableBuilder(
                     valueListenable: layerInfo.changeNotifier,
                     builder: (context, value, child) {
-                      if (layerInfo.backgroundPicture == null) {
-                        return SizedBox.shrink();
-                      }
+                      // With no cover this colour is the neutral grey pastel,
+                      // so the grey field behind gets the same pastel wash as
+                      // every other vivid page.
                       return Container(
-                        color: layerInfo.backgroundCoverArtColor.withAlpha(mainVividOverlayAlpha()),
+                        color: layerInfo.backgroundCoverArtColor.withAlpha(
+                          mainVividOverlayAlpha(),
+                        ),
                       );
                     },
                   ),
@@ -143,26 +147,15 @@ class LayersManager {
               );
             },
           ),
-          ListenableBuilder(
-            listenable: Listenable.merge([
-              pageBackgroundColor.valueNotifier,
-              mainPageThemeNotifier,
-              layerInfo.changeNotifier,
-            ]),
-            builder: (context, _) {
-              // Vivid page backgrounds are translucent washes meant to sit on
-              // top of the cover; with no cover they would show whatever is
-              // underneath. Be plain white instead of a tinted haze.
-              final vividWithoutArt =
-                  mainPageThemeNotifier.value == .vivid &&
-                  layerInfo.backgroundPicture == null;
-              return Material(
-                color: vividWithoutArt
-                    ? Colors.white
-                    : pageBackgroundColor.value,
-                child: layer,
-              );
+          ValueListenableBuilder(
+            valueListenable: pageBackgroundColor.valueNotifier,
+            builder: (context, value, child) {
+              // Vivid page backgrounds are translucent washes over the blurred
+              // backdrop; with the grey stand-in behind they read as a soft
+              // blurred grey rather than a flat white sheet.
+              return Material(color: value, child: child);
             },
+            child: layer,
           ),
         ],
       ),

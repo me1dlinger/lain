@@ -31,14 +31,16 @@ class VividCoverBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // No cover to blur: CoverArtWidget would render its fallback note across
-    // the whole page. A vivid background without a cover is simply white.
-    if (picture == null) {
-      return ColoredBox(color: Colors.white, child: child);
-    }
+    // the whole page, and a flat white sheet loses the vivid look. A neutral
+    // grey cloud field takes the artwork's place so the blur layer still turns
+    // it into a gaussian-blurred grey wash.
     return Stack(
       fit: StackFit.expand,
       children: [
-        CoverArtWidget(picture: picture, color: tint),
+        if (picture == null)
+          const VividGreyBackdrop()
+        else
+          CoverArtWidget(picture: picture, color: tint),
         // ClipRect keeps the blur from sampling outside the page edge.
         ClipRect(
           child: BackdropFilter(
@@ -51,6 +53,48 @@ class VividCoverBackdrop extends StatelessWidget {
         else
           child,
       ],
+    );
+  }
+}
+
+/// The stand-in artwork for a vivid page with no cover: overlapping soft grey
+/// blobs. It sits under a [BackdropFilter] blur, which melts it into the same
+/// gaussian-blurred grey a blurred photo would give, so pages stay in the
+/// vivid look instead of turning a flat white sheet.
+class VividGreyBackdrop extends StatelessWidget {
+  const VividGreyBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE8E8EC), Color(0xFFC6C6CE), Color(0xFFDEDEE3)],
+          stops: [0, 0.55, 1],
+        ),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(-0.6, -0.55),
+            radius: 1.05,
+            colors: [Color(0xE6FFFFFF), Color(0x00FFFFFF)],
+            stops: [0, 1],
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0.75, 0.7),
+              radius: 0.95,
+              colors: [Color(0xB3A9A9B4), Color(0x00A9A9B4)],
+              stops: [0, 1],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
