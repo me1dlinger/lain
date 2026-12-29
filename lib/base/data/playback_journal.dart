@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:lain/base/app.dart';
 import 'package:lain/base/data/config.dart';
 import 'package:lain/base/my_audio_metadata.dart';
 import 'package:lain/base/utils/metadata_utils.dart';
+import 'package:lain/base/utils/path.dart';
 
 class JournalTrack {
   final String id;
@@ -57,6 +59,14 @@ class JournalEvent {
   final String title;
   final String artist;
   final String album;
+
+  /// Cover cache id at playback time. For a local library this is the audio
+  /// path, for a stream the server's cover id. [sourceType] names the picture
+  /// directory it lives in, so a memory from another source can still show
+  /// its cover after the active library has switched away.
+  final String? coverId;
+  final String? sourceType;
+  final String? sourceKey;
   final DateTime startedAt;
   final DateTime endedAt;
   final int playedMs;
@@ -68,12 +78,22 @@ class JournalEvent {
     required this.title,
     required this.artist,
     required this.album,
+    this.coverId,
+    this.sourceType,
+    this.sourceKey,
     required this.startedAt,
     required this.endedAt,
     required this.playedMs,
     required this.durationMs,
     required this.endedBy,
   });
+
+  /// Plays shorter than this are previews or skipped taps, not listening
+  /// memories. The raw event stays in the journal for recommendations and
+  /// statistics; only the diary skips it.
+  static const minMemoryMs = 10000;
+
+  bool get countsAsMemory => playedMs >= minMemoryMs;
 
   double get completionRatio {
     if (durationMs <= 0) {
@@ -87,6 +107,9 @@ class JournalEvent {
     title: '${json['t'] ?? ''}',
     artist: '${json['a'] ?? ''}',
     album: '${json['b'] ?? ''}',
+    coverId: _optionalString(json['c']),
+    sourceType: _optionalString(json['s']),
+    sourceKey: _optionalString(json['k']),
     startedAt: DateTime.tryParse('${json['start'] ?? ''}') ?? DateTime.now(),
     endedAt: DateTime.tryParse('${json['end'] ?? ''}') ?? DateTime.now(),
     playedMs: json['p'] is int ? json['p'] as int : 0,
@@ -99,6 +122,9 @@ class JournalEvent {
     't': title,
     'a': artist,
     'b': album,
+    if (coverId != null) 'c': coverId,
+    if (sourceType != null && sourceType!.isNotEmpty) 's': sourceType,
+    if (sourceKey != null && sourceKey!.isNotEmpty) 'k': sourceKey,
     'start': startedAt.toIso8601String(),
     'end': endedAt.toIso8601String(),
     'p': playedMs,
@@ -106,6 +132,20 @@ class JournalEvent {
     'by': endedBy,
   };
 }
+
+/// Which picture cache entry a memory's cover lives in: the cover id under its
+/// source's picture directory. The statistics page resolves old plays the same
+/// way, which is why its mixed-source list keeps every cover.
+class JournalCoverRef {
+  final String coverId;
+  final SourceType source;
+
+  const JournalCoverRef({required this.coverId, required this.source});
+}
+
+/// The cached cover file for [ref]: `<source>/pictures/<md5(coverId)>`.
+String journalCoverCachePath(JournalCoverRef ref) =>
+    '${getPicturesPath(ref.source)}/${md5.convert(utf8.encode(ref.coverId))}';
 
 class JournalSession {
   final String id;
@@ -138,10 +178,34 @@ class JournalSession {
     this.positionMs = 0,
   }) : lastActivityAt = startedAt;
 
-  int get trackCount => events.length;
+  /// Events that count as listening memories. Plays under
+  /// [JournalEvent.minMemoryMs] stay in [events] so recommendations and
+  /// statistics keep their existing input, but the diary neither lists them
+  /// nor counts their time.
+  List<JournalEvent> get memoryEvents => [
+    for (final event in events)
+      if (event.countsAsMemory) event,
+  ];
+
+  bool get hasMemory => events.any((e) => e.countsAsMemory);
+
+  /// Memory events in the order the diary shows them: playback order or newest
+  /// first. The stored list always stays in playback order.
+  List<JournalEvent> orderedMemoryEvents({required bool newestFirst}) {
+    final list = memoryEvents;
+    return newestFirst ? list.reversed.toList(growable: false) : list;
+  }
+
+  int get trackCount => memoryEvents.length;
   int get completedCount =>
-      events.where((e) => e.completionRatio >= 0.9).length;
-  int get skippedCount => events.where((e) => e.completionRatio < 0.5).length;
+      memoryEvents.where((e) => e.completionRatio >= 0.9).length;
+  int get skippedCount =>
+      memoryEvents.where((e) => e.completionRatio < 0.5).length;
+
+  /// Time spent on the tracks the diary keeps; [listenedMs] remains the raw
+  /// total, including short previews, for other consumers.
+  int get memoryListenedMs =>
+      memoryEvents.fold(0, (sum, event) => sum + event.playedMs);
 
   factory JournalSession.fromJson(Map json) {
     final session = JournalSession(
@@ -190,6 +254,66 @@ class JournalSession {
     'listened': listenedMs,
     'events': [for (final event in events) event.toJson()],
   };
+
+  /// The cover cache entry for [event]. New events carry their own cover id
+  /// and source; older ones fall back to the queue snapshot, which knew the
+  /// cover before events did. Null when neither knows a cover id.
+  JournalCoverRef? coverRefFor(JournalEvent event) {
+    final ownCover = event.coverId?.trim() ?? '';
+    if (ownCover.isNotEmpty) {
+      final own = _coverRef(ownCover, event.sourceType);
+      if (own != null) {
+        return own;
+      }
+    }
+    final track = _queueTrackFor(event);
+    if (track == null) {
+      return null;
+    }
+    return coverRefForTrack(track, sourceType: event.sourceType);
+  }
+
+  /// The cover cache entry of a queued track; [sourceType] overrides the
+  /// session's own source when the queue was captured after a source change.
+  JournalCoverRef? coverRefForTrack(JournalTrack track, {String? sourceType}) {
+    final coverId = track.coverId?.trim() ?? '';
+    if (coverId.isEmpty) {
+      return null;
+    }
+    return _coverRef(coverId, sourceType);
+  }
+
+  JournalCoverRef? _coverRef(String coverId, String? sourceType) {
+    final own = sourceType?.trim() ?? '';
+    final name = own.isNotEmpty ? own : this.sourceType.trim();
+    final source = SourceType.values.asNameMap()[name];
+    if (source == null) {
+      return null;
+    }
+    return JournalCoverRef(coverId: coverId, source: source);
+  }
+
+  JournalTrack? _queueTrackFor(JournalEvent event) {
+    for (final track in queue) {
+      if (track.id == event.songId) {
+        return track;
+      }
+    }
+    // A queue captured after the event (or before ids were stable) may only
+    // agree on title and artist; that is enough to find the same cover.
+    final title = event.title.trim();
+    if (title.isEmpty) {
+      return null;
+    }
+    final artist = event.artist.trim();
+    for (final track in queue) {
+      if (track.title.trim() == title &&
+          (artist.isEmpty || track.artist.trim() == artist)) {
+        return track;
+      }
+    }
+    return null;
+  }
 }
 
 /// A session is a continuous listening run, not one track. It is separate from
@@ -230,6 +354,16 @@ class PlaybackJournal {
           if (item is Map) {
             final session = JournalSession.fromJson(item);
             if (session.id.isNotEmpty) {
+              if (session.endedAt == null) {
+                // The run was still open when the app last stopped. Its last
+                // activity is the closest honest end; without this, old runs
+                // would keep showing an endless "in progress" in the diary.
+                session.endedAt =
+                    session.lastActivityAt.isBefore(session.startedAt)
+                    ? session.startedAt
+                    : session.lastActivityAt;
+                session.endReason ??= 'recovered';
+              }
               sessions.add(session);
             }
           }
@@ -332,6 +466,9 @@ class PlaybackJournal {
         title: getTitle(song),
         artist: getArtist(song),
         album: getAlbum(song),
+        coverId: song.picture.id.isEmpty ? null : song.picture.id,
+        sourceType: sourceType.name,
+        sourceKey: _key,
         startedAt: started,
         endedAt: DateTime.now(),
         playedMs: played.inMilliseconds,
@@ -441,3 +578,8 @@ class PlaybackJournal {
 }
 
 final playbackJournal = PlaybackJournal();
+
+String? _optionalString(Object? value) {
+  final text = value?.toString() ?? '';
+  return text.isEmpty ? null : text;
+}

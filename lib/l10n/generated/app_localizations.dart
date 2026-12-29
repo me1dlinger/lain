@@ -6368,6 +6368,54 @@ abstract class AppLocalizations {
   /// **'skipped'**
   String get sessionSkipped;
 
+  /// No description provided for @sessionOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get sessionOngoing;
+
+  /// No description provided for @sessionNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get sessionNewestFirst;
+
+  /// No description provided for @sessionOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sessionOldestFirst;
+
+  /// No description provided for @sessionMinPlayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays under 10 seconds are not kept in music memories'**
+  String get sessionMinPlayHint;
+
+  /// No description provided for @sessionOneYearAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'1 year ago today'**
+  String get sessionOneYearAgo;
+
+  /// No description provided for @sessionYearsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} years ago today'**
+  String sessionYearsAgo(int count);
+
+  /// No description provided for @sessionOneRun.
+  ///
+  /// In en, this message translates to:
+  /// **'1 session'**
+  String get sessionOneRun;
+
+  /// No description provided for @sessionRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sessions'**
+  String sessionRuns(int count);
+
   /// No description provided for @scrobbleDead.
   ///
   /// In en, this message translates to:

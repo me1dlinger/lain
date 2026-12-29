@@ -3267,6 +3267,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionSkipped => '跳过';
 
   @override
+  String get sessionOngoing => '进行中';
+
+  @override
+  String get sessionNewestFirst => '最新在前';
+
+  @override
+  String get sessionOldestFirst => '最早在前';
+
+  @override
+  String get sessionMinPlayHint => '不足 10 秒的播放不计入音乐记忆';
+
+  @override
+  String get sessionOneYearAgo => '1 年前的今天';
+
+  @override
+  String sessionYearsAgo(int count) {
+    return '$count 年前的今天';
+  }
+
+  @override
+  String get sessionOneRun => '1 段';
+
+  @override
+  String sessionRuns(int count) {
+    return '$count 段';
+  }
+
+  @override
   String get scrobbleDead => '失败记录';
 
   @override

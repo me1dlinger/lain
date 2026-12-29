@@ -3328,6 +3328,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionSkipped => 'skipped';
 
   @override
+  String get sessionOngoing => 'In progress';
+
+  @override
+  String get sessionNewestFirst => 'Newest first';
+
+  @override
+  String get sessionOldestFirst => 'Oldest first';
+
+  @override
+  String get sessionMinPlayHint =>
+      'Plays under 10 seconds are not kept in music memories';
+
+  @override
+  String get sessionOneYearAgo => '1 year ago today';
+
+  @override
+  String sessionYearsAgo(int count) {
+    return '$count years ago today';
+  }
+
+  @override
+  String get sessionOneRun => '1 session';
+
+  @override
+  String sessionRuns(int count) {
+    return '$count sessions';
+  }
+
+  @override
   String get scrobbleDead => 'Failed reports';
 
   @override

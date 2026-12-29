@@ -1340,6 +1340,14 @@
   "sessionNoSessions": "还没有播放记录",
   "sessionCompleted": "听完",
   "sessionSkipped": "跳过",
+  "sessionOngoing": "进行中",
+  "sessionNewestFirst": "最新在前",
+  "sessionOldestFirst": "最早在前",
+  "sessionMinPlayHint": "不足 10 秒的播放不计入音乐记忆",
+  "sessionOneYearAgo": "1 年前的今天",
+  "sessionYearsAgo": "{count} 年前的今天",
+  "sessionOneRun": "1 段",
+  "sessionRuns": "{count} 段",
   "scrobbleDead": "失败记录",
   "scrobbleRetry": "重试",
   "scrobbleClearDead": "清除失败记录",
@@ -1370,6 +1378,20 @@
   },
   "sessionTracks": "{count} 首",
   "@sessionTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sessionYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sessionRuns": {
     "placeholders": {
       "count": {
         "type": "int"

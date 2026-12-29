@@ -1485,6 +1485,14 @@
   "sessionNoSessions": "No listening sessions yet",
   "sessionCompleted": "finished",
   "sessionSkipped": "skipped",
+  "sessionOngoing": "In progress",
+  "sessionNewestFirst": "Newest first",
+  "sessionOldestFirst": "Oldest first",
+  "sessionMinPlayHint": "Plays under 10 seconds are not kept in music memories",
+  "sessionOneYearAgo": "1 year ago today",
+  "sessionYearsAgo": "{count} years ago today",
+  "sessionOneRun": "1 session",
+  "sessionRuns": "{count} sessions",
   "scrobbleDead": "Failed reports",
   "scrobbleRetry": "Retry",
   "scrobbleClearDead": "Clear failed",
@@ -1515,6 +1523,20 @@
   },
   "sessionTracks": "{count} tracks",
   "@sessionTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sessionYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@sessionRuns": {
     "placeholders": {
       "count": {
         "type": "int"
