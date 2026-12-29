@@ -86,7 +86,13 @@ class _AlbumTimelinePageState extends State<AlbumTimelinePage> {
   Widget build(BuildContext context) {
     assert(isLocalLibrary);
     final l10n = AppLocalizations.of(context);
-    return opaqueSettingsPage(
+    // The timeline is a dense report page: its fixed 12–15px rows plus the
+    // list tiles read a size larger than the rest of the report at the same
+    // global text scale, and the global slider barely changed how big it
+    // looked. Follow the global scale one step (15%) smaller.
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = MediaQuery.of(context);
+    final page = opaqueSettingsPage(
       context: context,
       title: l10n.albumTimeline,
       body: ListenableBuilder(
@@ -167,6 +173,10 @@ class _AlbumTimelinePageState extends State<AlbumTimelinePage> {
           );
         },
       ),
+    );
+    return MediaQuery(
+      data: base.copyWith(textScaler: TextScaler.linear(scaler.scale(1) * 0.85)),
+      child: page,
     );
   }
 

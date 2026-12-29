@@ -30,6 +30,11 @@ class VividCoverBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No cover to blur: CoverArtWidget would render its fallback note across
+    // the whole page. A vivid background without a cover is simply white.
+    if (picture == null) {
+      return ColoredBox(color: Colors.white, child: child);
+    }
     return Stack(
       fit: StackFit.expand,
       children: [

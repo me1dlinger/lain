@@ -102,6 +102,13 @@ class LayersManager {
               return ValueListenableBuilder(
                 valueListenable: layerInfo.changeNotifier,
                 builder: (context, value, child) {
+                  // A page with no cover (home before anything has played)
+                  // would otherwise paint CoverArtWidget's fallback note
+                  // stretched over a white sheet. Nothing to blur either, so
+                  // the plain page surface below is the whole background.
+                  if (layerInfo.backgroundPicture == null) {
+                    return SizedBox.shrink();
+                  }
                   return CoverArtWidget(
                     picture: layerInfo.backgroundPicture,
                     color: layerInfo.backgroundCoverArtColor,
@@ -124,6 +131,9 @@ class LayersManager {
                   child: ValueListenableBuilder(
                     valueListenable: layerInfo.changeNotifier,
                     builder: (context, value, child) {
+                      if (layerInfo.backgroundPicture == null) {
+                        return SizedBox.shrink();
+                      }
                       return Container(
                         color: layerInfo.backgroundCoverArtColor.withAlpha(mainVividOverlayAlpha()),
                       );
@@ -133,10 +143,25 @@ class LayersManager {
               );
             },
           ),
-          ValueListenableBuilder(
-            valueListenable: pageBackgroundColor.valueNotifier,
-            builder: (context, value, child) {
-              return Material(color: value, child: layer);
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              pageBackgroundColor.valueNotifier,
+              mainPageThemeNotifier,
+              layerInfo.changeNotifier,
+            ]),
+            builder: (context, _) {
+              // Vivid page backgrounds are translucent washes meant to sit on
+              // top of the cover; with no cover they would show whatever is
+              // underneath. Be plain white instead of a tinted haze.
+              final vividWithoutArt =
+                  mainPageThemeNotifier.value == .vivid &&
+                  layerInfo.backgroundPicture == null;
+              return Material(
+                color: vividWithoutArt
+                    ? Colors.white
+                    : pageBackgroundColor.value,
+                child: layer,
+              );
             },
           ),
         ],
