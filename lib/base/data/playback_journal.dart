@@ -149,7 +149,11 @@ String journalCoverCachePath(JournalCoverRef ref) =>
 
 class JournalSession {
   final String id;
-  final DateTime startedAt;
+
+  /// When the run really starts. A cold-start restore opens the session while
+  /// the saved queue sits paused, so the start moves to the moment the listener
+  /// first presses play (see [PlaybackJournal.notePlaying]).
+  DateTime startedAt;
   DateTime lastActivityAt;
   DateTime? endedAt;
   String? endReason;
@@ -165,6 +169,11 @@ class JournalSession {
   int positionMs;
   final List<JournalEvent> events = [];
   int listenedMs = 0;
+
+  /// Whether playback actually started in this run. Preloading the saved queue
+  /// on a cold start is not a listening memory until the listener hits play.
+  /// Not serialized: a run only reaches the disk once it has really played.
+  bool playbackStarted = false;
 
   JournalSession({
     required this.id,
@@ -328,6 +337,11 @@ class PlaybackJournal {
   final List<JournalSession> sessions = [];
   JournalSession? _current;
   DateTime? _currentSongStartedAt;
+
+  /// Set when the listener hits play before [noteSong] has opened a session
+  /// (the restored queue is paused, then they press play), so the session can
+  /// still start at the real playback moment.
+  DateTime? _pendingPlaybackStart;
   Timer? _flushTimer;
 
   String get _key => '${sourceType.name}:${config.activeServerId ?? ''}';
@@ -405,6 +419,13 @@ class PlaybackJournal {
     _currentSongStartedAt = now;
     _current!.lastActivityAt = now;
     _current!.positionMs = 0;
+    final pendingStart = _pendingPlaybackStart;
+    _pendingPlaybackStart = null;
+    if (pendingStart != null && !_current!.playbackStarted) {
+      _current!.playbackStarted = true;
+      _current!.startedAt = pendingStart;
+      _currentSongStartedAt = pendingStart;
+    }
   }
 
   Future<void> captureQueue(
@@ -428,12 +449,27 @@ class PlaybackJournal {
 
   Future<void> notePlaying(bool playing) async {
     final current = _current;
-    if (current == null) {
+    if (!playing) {
+      if (current != null) {
+        _scheduleFlush();
+      }
       return;
     }
-    if (playing) {
-      current.lastActivityAt = DateTime.now();
+    final now = DateTime.now();
+    if (current == null) {
+      // The saved queue was restored on a cold start and nothing opened a
+      // session yet; remember the real start for [noteSong] to pick up.
+      _pendingPlaybackStart ??= now;
+      return;
     }
+    if (!current.playbackStarted) {
+      // A real press of play: only now does the run start counting. The run
+      // opened on load was just the saved queue waiting to be resumed.
+      current.playbackStarted = true;
+      current.startedAt = now;
+      _currentSongStartedAt = now;
+    }
+    current.lastActivityAt = now;
     _scheduleFlush();
   }
 
@@ -459,6 +495,7 @@ class PlaybackJournal {
     if (current == null) {
       return;
     }
+    current.playbackStarted = true;
     final started = _currentSongStartedAt ?? DateTime.now().subtract(played);
     current.events.add(
       JournalEvent(
@@ -491,6 +528,7 @@ class PlaybackJournal {
     current.endReason = reason;
     _current = null;
     _currentSongStartedAt = null;
+    _pendingPlaybackStart = null;
     await _save();
   }
 
@@ -523,12 +561,10 @@ class PlaybackJournal {
       return;
     }
     // A session without events was only opened and abandoned; it is not a
-    // listening memory.
+    // listening memory. The live one stays in memory, but see below for what
+    // actually reaches the disk.
     sessions.removeWhere(
-      (session) =>
-          session.events.isEmpty &&
-          session.endedAt != null &&
-          session != _current,
+      (session) => session.events.isEmpty && session != _current,
     );
     if (sessions.length > maxSessions) {
       sessions.sort((a, b) => a.startedAt.compareTo(b.startedAt));
@@ -539,7 +575,15 @@ class PlaybackJournal {
       await tmp.writeAsString(
         jsonEncode({
           'version': 1,
-          'sessions': [for (final session in sessions) session.toJson()],
+          'sessions': [
+            for (final session in sessions)
+              // A restored, still-paused run has nothing to remember yet; it
+              // only reaches the disk once playback actually starts.
+              if (session != _current ||
+                  session.playbackStarted ||
+                  session.events.isNotEmpty)
+                session.toJson(),
+          ],
         }),
         flush: true,
       );
@@ -553,6 +597,14 @@ class PlaybackJournal {
       // Journal loss must not interrupt playback.
     }
   }
+
+  /// Whether a session belongs in the music-memory diary: it holds at least
+  /// one long-enough play, or it is the live run and playback has actually
+  /// started. A queue merely restored on a cold start and left paused is not a
+  /// run yet, so it stays out of the diary.
+  bool isVisibleMemory(JournalSession session) =>
+      session.hasMemory ||
+      (identical(session, _current) && session.playbackStarted);
 
   List<JournalSession> onThisDay(DateTime day) {
     final month = day.month;

@@ -57,10 +57,10 @@ class _SessionDiaryPageState extends State<SessionDiaryPage> {
 
   /// A run is a memory when at least one track was played long enough; a run
   /// that is live right now stays listed even before its first track ends so
-  /// the user can see it is in progress.
+  /// the user can see it is in progress. A queue merely restored on a cold
+  /// start while paused is not a run yet and stays hidden.
   bool _isVisible(JournalSession session) =>
-      session.hasMemory ||
-      (session == playbackJournal.current && session.queue.isNotEmpty);
+      playbackJournal.isVisibleMemory(session);
 
   List<JournalSession> get _visibleSessions => [
     for (final session in _sessions)
