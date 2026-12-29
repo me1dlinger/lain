@@ -14,6 +14,7 @@ import 'package:lain/base/services/picture_service.dart';
 import 'package:lain/base/utils/path.dart';
 import 'package:lain/base/widgets/album_timeline_page.dart';
 import 'package:lain/base/widgets/annual_report_page.dart';
+import 'package:lain/base/widgets/auto_reveal_scrollbar.dart';
 import 'package:lain/base/widgets/cover_art_widget.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/player_inset.dart';
@@ -619,10 +620,15 @@ class _StatsPageState extends State<StatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Scrollbar(
+          // The grid is positioned on the current month in a post-frame jump
+          // (and can be re-anchored by a year switch). Only a real drag should
+          // reveal the thumb, so opening the report stays clean; dragging the
+          // thumb itself still counts as a drag.
+          AutoRevealScrollbar(
             controller: _heatController,
             thickness: 4,
-            radius: const Radius.circular(99),
+            axis: Axis.horizontal,
+            requireDragDetails: true,
             child: SingleChildScrollView(
               controller: _heatController,
               scrollDirection: Axis.horizontal,
@@ -770,11 +776,11 @@ class _StatsPageState extends State<StatsPage> {
       return Expanded(
         flex: flex,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
+              alignment: Alignment.centerLeft,
               child: Text(
                 value,
                 style: TextStyle(
@@ -790,7 +796,7 @@ class _StatsPageState extends State<StatsPage> {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.left,
               style: TextStyle(fontSize: 9.5, color: _ink(.55)),
             ),
           ],
@@ -902,8 +908,6 @@ class _StatsPageState extends State<StatsPage> {
     final day = data.days[dayKey];
     final ranks = _dayRanks(data, dayKey, 8);
     final totalPlays = day?.plays ?? 0;
-    final totalMillis = day?.millis ?? 0;
-    final averageMillis = totalPlays > 0 ? totalMillis ~/ totalPlays : 0;
     final visible = _todayExpanded ? ranks : ranks.take(4).toList();
 
     return _card(
@@ -932,25 +936,6 @@ class _StatsPageState extends State<StatsPage> {
                   style: TextStyle(fontSize: 11, color: _ink(.58)),
                 ),
               ),
-              if (totalPlays > 0) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      '${_durationLabel(l10n, totalMillis)} · '
-                      '${l10n.annualAverageListen} '
-                      '${_durationLabel(l10n, averageMillis)}',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.45,
-                        color: _ink(.58),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
           Container(

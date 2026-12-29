@@ -16,6 +16,9 @@ import 'package:material_ui/material_ui.dart';
 /// The widget is only active on platforms without a scrollbar of their own
 /// (Android, iOS and Fuchsia). Desktop platforms already draw a persistent one
 /// through their [ScrollBehavior], so there the child is returned unchanged.
+/// The exception is a horizontal scrollable: desktop scroll behaviors only
+/// decorate the vertical axis, so a horizontal [axis] reveals on demand on
+/// every platform instead of leaving the list without any thumb at all.
 class AutoRevealScrollbar extends StatefulWidget {
   const AutoRevealScrollbar({
     super.key,
@@ -23,6 +26,8 @@ class AutoRevealScrollbar extends StatefulWidget {
     required this.child,
     this.enabled = true,
     this.thickness = 6,
+    this.axis = Axis.vertical,
+    this.requireDragDetails = false,
   });
 
   /// The controller of the scrollable inside [child]; dragging the thumb moves
@@ -41,6 +46,21 @@ class AutoRevealScrollbar extends StatefulWidget {
 
   /// Thickness of the thumb, in logical pixels.
   final double thickness;
+
+  /// The scroll axis the thumb belongs to. Notifications from a scrollable on
+  /// the other axis are ignored, so a vertical list never reveals a thumb for
+  /// a horizontal strip inside it.
+  final Axis axis;
+
+  /// Whether only scrolls driven by a user drag may reveal the thumb.
+  ///
+  /// Programmatic jumps and animations carry no [DragUpdateDetails]; enabling
+  /// this keeps an initial `jumpTo` (for example restoring the current month
+  /// on open) from flashing the thumb before the user has touched anything.
+  /// Dragging the thumb itself is a drag as well, so it still reveals and
+  /// stays interactive. Defaults to false to keep the existing reveal rule for
+  /// every other caller.
+  final bool requireDragDetails;
 
   @override
   State<AutoRevealScrollbar> createState() => _AutoRevealScrollbarState();
@@ -128,9 +148,16 @@ class _AutoRevealScrollbarState extends State<AutoRevealScrollbar>
     if (!widget.enabled) {
       return false;
     }
-    // Only the list itself scrolls the thumb; a horizontal strip inside it
-    // scrolls sideways and says nothing about wanting the far end.
-    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+    // Only the list itself scrolls the thumb; a strip inside it on the other
+    // axis says nothing about wanting the far end.
+    if (notification.depth != 0 || notification.metrics.axis != widget.axis) {
+      return false;
+    }
+    // A programmatic jump has no drag details. Callers that position their
+    // scrollable in code on open opt out of revealing for it.
+    if (widget.requireDragDetails &&
+        notification is ScrollUpdateNotification &&
+        notification.dragDetails == null) {
       return false;
     }
 
@@ -142,8 +169,11 @@ class _AutoRevealScrollbarState extends State<AutoRevealScrollbar>
     }
 
     if (notification is ScrollEndNotification) {
-      final velocity =
-          notification.dragDetails?.velocity.pixelsPerSecond.dy.abs() ?? 0;
+      final dragVelocity = notification.dragDetails?.velocity.pixelsPerSecond;
+      final velocity = dragVelocity == null
+          ? 0.0
+          : (widget.axis == Axis.vertical ? dragVelocity.dy : dragVelocity.dx)
+                .abs();
       if (velocity > _revealVelocity) {
         _reveal();
       }
@@ -229,7 +259,10 @@ class _AutoRevealScrollbarState extends State<AutoRevealScrollbar>
 
   @override
   Widget build(BuildContext context) {
-    if (_platformHasOwnScrollbar) {
+    // Desktop ScrollBehaviors only add a persistent scrollbar to the vertical
+    // axis. A horizontal call site has no platform thumb to defer to, so the
+    // on-demand one is drawn everywhere.
+    if (widget.axis == Axis.vertical && _platformHasOwnScrollbar) {
       return widget.child;
     }
     final textColor = colorManager.getSpecificTextColor();
