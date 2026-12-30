@@ -40,16 +40,6 @@ class UsbDacController(private val context: Context) {
         }
     }
 
-    private val deviceCallback = object : AudioManager.AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
-            if (addedDevices.any { isUsbAudio(it) }) emit("attached")
-        }
-
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
-            if (removedDevices.any { isUsbAudio(it) }) emit("detached")
-        }
-    }
-
     fun register(messenger: io.flutter.plugin.common.BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -81,7 +71,6 @@ class UsbDacController(private val context: Context) {
         } else {
             context.registerReceiver(receiver, filter)
         }
-        audioManager.registerAudioDeviceCallback(deviceCallback, null)
         registered = true
     }
 
@@ -92,7 +81,6 @@ class UsbDacController(private val context: Context) {
             context.unregisterReceiver(receiver)
         } catch (_: Exception) {
         }
-        audioManager.unregisterAudioDeviceCallback(deviceCallback)
         eventSink = null
     }
 
