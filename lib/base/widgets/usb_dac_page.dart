@@ -27,6 +27,7 @@ class UsbDacPage extends StatefulWidget {
 class _UsbDacPageState extends State<UsbDacPage> {
   Map<String, dynamic> _outParams = {};
   Map<String, double> _volume = {'value': 1, 'db': 0};
+  double? _level;
   Timer? _timer;
 
   UsbOutputSettings get _out => usbOutputSettings;
@@ -36,7 +37,10 @@ class _UsbDacPageState extends State<UsbDacPage> {
     super.initState();
     _out.ensureLoaded();
     _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => _refresh(),
+    );
   }
 
   @override
@@ -48,10 +52,12 @@ class _UsbDacPageState extends State<UsbDacPage> {
   Future<void> _refresh() async {
     final params = await audioHandler.readAudioOutParams();
     final vol = await usbDacService.readVolume();
+    final level = await audioHandler.readBufferLevel();
     if (mounted) {
       setState(() {
         _outParams = params;
         _volume = vol;
+        _level = level;
       });
     }
   }
@@ -89,17 +95,6 @@ class _UsbDacPageState extends State<UsbDacPage> {
               _compatCard(l10n),
               _signalPath(l10n, dac),
               _dspTile(l10n),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-                child: Text(
-                  l10n.usbDacNote,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: _text.withAlpha(125),
-                  ),
-                ),
-              ),
             ],
           );
         },
@@ -184,6 +179,28 @@ class _UsbDacPageState extends State<UsbDacPage> {
             const SizedBox(height: 12),
             Row(
               children: [
+                Expanded(
+                  child: Text(
+                    l10n.usbDacExclusive,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: _text.withAlpha(200),
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: _out.enabled,
+                  onChanged: (v) {
+                    _out.enabled = v;
+                    _changed();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
                 _kv(
                   l10n.usbDacVendor,
                   dac.manufacturer.isEmpty ? '—' : dac.manufacturer,
@@ -219,7 +236,15 @@ class _UsbDacPageState extends State<UsbDacPage> {
   }
 
   Widget _transferCard(AppLocalizations l10n, UsbDacInfo dac) {
-    final connected = dac.connected;
+    final enabled = dac.connected && _out.enabled;
+    final level = _level;
+    final stable = enabled && level != null;
+    final ratio = level == null || _out.backgroundBufferMs <= 0
+        ? 0.0
+        : (level / _out.backgroundBufferMs).clamp(0.0, 1.0);
+    final statusText = enabled
+        ? (level == null ? '—' : l10n.usbDacStable)
+        : (dac.connected ? l10n.usbDacOff : l10n.usbDacNone);
     return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,14 +260,14 @@ class _UsbDacPageState extends State<UsbDacPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (connected ? Colors.green : _text).withAlpha(30),
+                  color: (stable ? Colors.green : _text).withAlpha(30),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  connected ? l10n.usbDacStable : l10n.usbDacNone,
+                  statusText,
                   style: TextStyle(
                     fontSize: 11,
-                    color: connected ? Colors.green : _text.withAlpha(150),
+                    color: stable ? Colors.green : _text.withAlpha(150),
                   ),
                 ),
               ),
@@ -250,7 +275,7 @@ class _UsbDacPageState extends State<UsbDacPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            '${_out.bufferMs} ms',
+            level == null ? '—' : '${level.round()} ms',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -259,20 +284,34 @@ class _UsbDacPageState extends State<UsbDacPage> {
             ),
           ),
           Text(
-            l10n.usbDacBufferTarget,
+            l10n.usbDacBufferLevel,
             style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
           ),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
-              value: connected ? 1 : 0,
+              value: ratio,
               minHeight: 5,
               backgroundColor: _text.withAlpha(20),
               valueColor: AlwaysStoppedAnimation<Color>(
-                connected ? Colors.green : _text.withAlpha(60),
+                stable ? Colors.green : _text.withAlpha(60),
               ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                '${l10n.usbDacBufferTarget} ${_out.bufferMs} ms',
+                style: TextStyle(fontSize: 10, color: _text.withAlpha(125)),
+              ),
+              const Spacer(),
+              Text(
+                '${l10n.usbDacBackgroundBuffer} ${_out.backgroundBufferMs} ms',
+                style: TextStyle(fontSize: 10, color: _text.withAlpha(125)),
+              ),
+            ],
           ),
         ],
       ),
@@ -280,7 +319,7 @@ class _UsbDacPageState extends State<UsbDacPage> {
   }
 
   Widget _outputFormatCard(AppLocalizations l10n, UsbDacInfo dac) {
-    final connected = dac.connected;
+    final connected = dac.connected && _out.enabled;
     final rates = <int>[0, ...dac.sampleRates];
     return _card(
       child: Column(
@@ -320,7 +359,7 @@ class _UsbDacPageState extends State<UsbDacPage> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                l10n.usbDacOnlyWhenConnected,
+                dac.connected ? l10n.usbDacOff : l10n.usbDacOnlyWhenConnected,
                 style: TextStyle(fontSize: 11, color: _text.withAlpha(120)),
               ),
             ),
@@ -512,6 +551,34 @@ class _UsbDacPageState extends State<UsbDacPage> {
               _changed();
             },
           ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.usbDacBackgroundBuffer,
+                  style: TextStyle(fontSize: 13, color: _text.withAlpha(170)),
+                ),
+              ),
+              Text(
+                '${_out.backgroundBufferMs} ms',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: _text.withAlpha(170),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            min: 500,
+            max: 5000,
+            divisions: 45,
+            value: _out.backgroundBufferMs.toDouble().clamp(500, 5000),
+            onChanged: (v) {
+              _out.backgroundBufferMs = (v / 100).round() * 100;
+              _changed();
+            },
+          ),
         ],
       ),
     );
@@ -567,7 +634,7 @@ class _UsbDacPageState extends State<UsbDacPage> {
               _rate((_outParams['samplerate'] as num).toInt()),
             if (_outParams['channels'] != null) '${_outParams['channels']} ch',
           ].join(' · ');
-    final endpoint = dac.connected
+    final endpoint = dac.connected && _out.enabled
         ? [
             'PCM',
             if (dac.maxRate > 0) _rate(dac.maxRate),

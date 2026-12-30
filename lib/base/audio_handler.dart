@@ -4901,7 +4901,7 @@ class MyAudioHandler extends BaseAudioHandler {
     await usbOutputSettings.ensureLoaded();
     final platform = _player.platform;
     if (platform is! NativePlayer) return;
-    final usb = usbDacService.info.connected;
+    final usb = usbDacService.info.connected && usbOutputSettings.enabled;
     final filters = <String>[
       if (dspSettings.enabled) ...dspSettings.filterList(),
       ...usbOutputSettings.outputFilters(usbConnected: usb),
@@ -4912,6 +4912,10 @@ class MyAudioHandler extends BaseAudioHandler {
       'audio-buffer',
       (usbOutputSettings.bufferMs / 1000).toStringAsFixed(3),
     );
+    final backgroundSec = (usbOutputSettings.backgroundBufferMs / 1000)
+        .toStringAsFixed(3);
+    await platform.setProperty('demuxer-readahead-secs', backgroundSec);
+    await platform.setProperty('cache-secs', backgroundSec);
     await platform.setProperty(
       'audio-channels',
       usb && usbOutputSettings.channelFallback ? 'stereo' : 'auto',
@@ -4921,6 +4925,22 @@ class MyAudioHandler extends BaseAudioHandler {
     }
     saveEqualizerState();
     usbOutputSettings.save();
+  }
+
+  /// Live buffer ahead reported by mpv (seconds of demuxer cache ahead of the
+  /// playhead), in milliseconds. Returns null when nothing is buffered or the
+  /// property is unavailable, so the UI can show a real, fluctuating value.
+  Future<double?> readBufferLevel() async {
+    final platform = _player.platform;
+    if (platform is! NativePlayer) return null;
+    try {
+      final raw = await platform.getProperty('demuxer-cache-duration');
+      final seconds = double.tryParse('$raw');
+      if (seconds == null || seconds.isNaN || seconds < 0) return null;
+      return seconds * 1000;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Live output parameters mpv reports (format / rate / channels), used by

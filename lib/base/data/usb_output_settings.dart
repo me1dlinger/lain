@@ -9,6 +9,10 @@ import 'package:lain/base/app.dart';
 /// the DSP chain only while a USB DAC is connected, so the normal (non-DAC)
 /// playback path is never resampled or re-formatted by them.
 class UsbOutputSettings extends ChangeNotifier {
+  /// Master switch. When off the DAC is still detected, but no USB output
+  /// overrides (rate / depth / resample / format) are applied.
+  bool enabled = true;
+
   /// 0 = follow the source (adaptive); otherwise a fixed output sample rate.
   int rate = 0;
 
@@ -21,8 +25,11 @@ class UsbOutputSettings extends ChangeNotifier {
   /// TPDF dither when re-quantising to a lower bit depth.
   bool dither = true;
 
-  /// Foreground audio buffer in milliseconds.
+  /// Foreground audio buffer in milliseconds (mpv audio-buffer).
   int bufferMs = 200;
+
+  /// Background read-ahead / cache buffer in milliseconds.
+  int backgroundBufferMs = 1500;
 
   /// Fall back to a safe bit depth / channel count the device supports.
   bool bitDepthFallback = true;
@@ -58,11 +65,13 @@ class UsbOutputSettings extends ChangeNotifier {
   }
 
   void _load(Map json) {
+    enabled = json['en'] as bool? ?? true;
     rate = (json['r'] as num?)?.toInt() ?? 0;
     depth = (json['d'] as num?)?.toInt() ?? 0;
     headroomDb = (json['h'] as num?)?.toDouble() ?? 0;
     dither = json['dt'] as bool? ?? true;
     bufferMs = (json['b'] as num?)?.toInt() ?? 200;
+    backgroundBufferMs = (json['bb'] as num?)?.toInt() ?? 1500;
     bitDepthFallback = json['bf'] as bool? ?? true;
     channelFallback = json['cf'] as bool? ?? true;
     volumeMode = '${json['vm'] ?? 'system'}';
@@ -75,11 +84,13 @@ class UsbOutputSettings extends ChangeNotifier {
     try {
       file.writeAsStringSync(
         jsonEncode({
+          'en': enabled,
           'r': rate,
           'd': depth,
           'h': headroomDb,
           'dt': dither,
           'b': bufferMs,
+          'bb': backgroundBufferMs,
           'bf': bitDepthFallback,
           'cf': channelFallback,
           'vm': volumeMode,

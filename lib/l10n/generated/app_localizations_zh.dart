@@ -577,7 +577,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get equalizer => '均衡器';
 
   @override
-  String get dspStudio => '音频 DSP 工作室';
+  String get dspStudio => '均衡器调整';
 
   @override
   String get dspActive => 'DSP 已启用';
@@ -712,10 +712,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usbPathSystem => '系统';
 
   @override
-  String get usbDacNote =>
-      '识别为自动且只读；音频路由仍由 Android 管理，扬声器 / 蓝牙 / 有线播放不受影响。DSP 可选且可完全 bypass。';
-
-  @override
   String get dspAutoEq => 'AutoEQ';
 
   @override
@@ -798,6 +794,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get usbDacOnlyWhenConnected => '连接 USB DAC 后可调整输出格式';
+
+  @override
+  String get usbDacExclusive => 'USB DAC 独占';
+
+  @override
+  String get usbDacOff => '已关闭';
+
+  @override
+  String get usbDacBufferLevel => '当前缓冲水位';
+
+  @override
+  String get usbDacBackgroundBuffer => '后台缓冲区';
+
+  @override
+  String get dspFaderHint => '长按推子后拖动';
 
   @override
   String get more => '更多';

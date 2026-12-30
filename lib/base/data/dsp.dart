@@ -551,58 +551,31 @@ class DspSettings extends ChangeNotifier {
     return sb.toString();
   }
 
+  static Map<String, Object?> _preset(double preamp, List<double> gains) => {
+    'p': preamp,
+    'b': [
+      for (final g in gains) {'g': g},
+    ],
+  };
+
+  /// Ready-to-tap EQ library. Applying one writes every band and preamp in a
+  /// single tap, without any text import.
   static Map<String, Map<String, Object?>> get builtInPresets => {
-    'Flat': {
-      'p': 0.0,
-      'b': [
-        for (final _ in defaultFreqs) {'g': 0.0},
-      ],
-    },
-    'Bass': {
-      'p': -2.0,
-      'b': [
-        {'g': 6.0},
-        {'g': 5.0},
-        {'g': 3.0},
-        {'g': 1.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-      ],
-    },
-    'Vocal': {
-      'p': -2.0,
-      'b': [
-        {'g': -2.0},
-        {'g': -1.0},
-        {'g': 0.0},
-        {'g': 2.0},
-        {'g': 4.0},
-        {'g': 4.0},
-        {'g': 3.0},
-        {'g': 2.0},
-        {'g': 0.0},
-        {'g': -1.0},
-      ],
-    },
-    'Treble': {
-      'p': -2.0,
-      'b': [
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 0.0},
-        {'g': 1.0},
-        {'g': 3.0},
-        {'g': 5.0},
-        {'g': 6.0},
-        {'g': 6.0},
-      ],
-    },
+    'Flat': _preset(0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    'Bass Boost': _preset(-4, [6, 5, 3.5, 1.5, 0, 0, 0, 0, 0, 0]),
+    'Softer Vocals': _preset(-3, [-2, -1, 0, 1.5, 3, 3, 2, 1, 0, -1]),
+    'Treble Boost': _preset(-5, [0, 0, 0, 0, 0, 1, 2.5, 4.5, 5.5, 5.5]),
+    'Rock': _preset(-4, [4, 3, 1.5, 0, -1, -1, 0.5, 2, 3, 3.5]),
+    'Pop': _preset(-2, [2, 2, 1, 0.5, 1, 1.5, 1.5, 1.5, 2, 2]),
+    'Jazz': _preset(-3, [2.5, 2, 1, 0, -1, -1, 0, 1.5, 2.5, 3]),
+    'Classical': _preset(-2, [2, 1.5, 0.5, 0, 0, 0, 0.5, 1, 1.5, 2]),
+    'Hip-Hop': _preset(-5, [5.5, 4.5, 3, 1, 0, 0, 0.5, 1, 1.5, 2]),
+    'Electronic': _preset(-4, [4, 3, 1, 0, -1, 0.5, 1.5, 2.5, 3, 3.5]),
+    'Acoustic': _preset(-2, [2, 1.5, 1, 1, 0.5, 0.5, 1, 1.5, 2, 2]),
+    'Loudness': _preset(-5, [5, 4, 2, 0, -1, 0, 1.5, 3, 4, 4]),
+    'Warm': _preset(-3, [3, 2.5, 2, 1, 0.5, 0, -0.5, -1, -1.5, -2]),
+    'V-Shape': _preset(-5, [5, 4, 2, 0, -1, 0, 1.5, 3, 4.5, 5]),
+    'Studio': _preset(-1.5, [1.5, 1, 0.5, 0, 0, 0, 0, 0.5, 1, 1.5]),
   };
 }
 

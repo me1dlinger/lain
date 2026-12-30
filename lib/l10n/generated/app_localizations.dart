@@ -1205,7 +1205,7 @@ abstract class AppLocalizations {
   /// No description provided for @dspStudio.
   ///
   /// In en, this message translates to:
-  /// **'Audio DSP Studio'**
+  /// **'Equalizer'**
   String get dspStudio;
 
   /// No description provided for @dspActive.
@@ -1472,12 +1472,6 @@ abstract class AppLocalizations {
   /// **'System'**
   String get usbPathSystem;
 
-  /// No description provided for @usbDacNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.'**
-  String get usbDacNote;
-
   /// No description provided for @dspAutoEq.
   ///
   /// In en, this message translates to:
@@ -1645,6 +1639,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect a USB DAC to adjust output format'**
   String get usbDacOnlyWhenConnected;
+
+  /// No description provided for @usbDacExclusive.
+  ///
+  /// In en, this message translates to:
+  /// **'USB DAC exclusive'**
+  String get usbDacExclusive;
+
+  /// No description provided for @usbDacOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get usbDacOff;
+
+  /// No description provided for @usbDacBufferLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Live buffer ahead'**
+  String get usbDacBufferLevel;
+
+  /// No description provided for @usbDacBackgroundBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Background buffer'**
+  String get usbDacBackgroundBuffer;
+
+  /// No description provided for @dspFaderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press a fader to drag'**
+  String get dspFaderHint;
 
   /// No description provided for @more.
   ///

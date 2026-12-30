@@ -581,7 +581,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get equalizer => 'Equalizer';
 
   @override
-  String get dspStudio => 'Audio DSP Studio';
+  String get dspStudio => 'Equalizer';
 
   @override
   String get dspActive => 'DSP active';
@@ -716,10 +716,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usbPathSystem => 'System';
 
   @override
-  String get usbDacNote =>
-      'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.';
-
-  @override
   String get dspAutoEq => 'AutoEQ';
 
   @override
@@ -804,6 +800,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get usbDacOnlyWhenConnected =>
       'Connect a USB DAC to adjust output format';
+
+  @override
+  String get usbDacExclusive => 'USB DAC exclusive';
+
+  @override
+  String get usbDacOff => 'Off';
+
+  @override
+  String get usbDacBufferLevel => 'Live buffer ahead';
+
+  @override
+  String get usbDacBackgroundBuffer => 'Background buffer';
+
+  @override
+  String get dspFaderHint => 'Long-press a fader to drag';
 
   @override
   String get more => 'More';

@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/dsp.dart';
 import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/services/interaction.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
@@ -170,12 +170,6 @@ class _DspStudioPageState extends State<DspStudioPage> {
         runSpacing: 8,
         children: [
           _chip(Icons.save_rounded, l10n.dspSavePreset, _savePreset),
-          _chip(
-            Icons.import_export_rounded,
-            l10n.dspExportImport,
-            _exportImport,
-          ),
-          _chip(Icons.auto_fix_high_rounded, l10n.dspAutoEq, _autoEq),
           _chip(Icons.restart_alt_rounded, l10n.dspResetFlat, () {
             _dsp.resetFlat();
             _changed();
@@ -329,9 +323,23 @@ class _DspStudioPageState extends State<DspStudioPage> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              l10n.dspFaders,
-              style: TextStyle(fontSize: 12, color: _text.withAlpha(150)),
+            child: Row(
+              children: [
+                Text(
+                  l10n.dspFaders,
+                  style: TextStyle(fontSize: 12, color: _text.withAlpha(150)),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    l10n.dspFaderHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 10, color: _text.withAlpha(120)),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -350,64 +358,50 @@ class _DspStudioPageState extends State<DspStudioPage> {
   Widget _fader(int i) {
     final band = _dsp.bands[i];
     final selected = _selectedBand == i;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedBand = i),
-      onDoubleTap: () {
-        band.gain = 0;
-        _changed();
-      },
-      child: Container(
-        width: 56,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        decoration: BoxDecoration(
-          color: selected ? _text.withAlpha(16) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              band.gain.toStringAsFixed(1),
-              style: TextStyle(
-                fontSize: 10,
-                color: _text.withAlpha(170),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    return Container(
+      width: 56,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: selected ? _text.withAlpha(16) : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            band.gain.toStringAsFixed(1),
+            style: TextStyle(
+              fontSize: 10,
+              color: _text.withAlpha(170),
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            Expanded(
-              child: RotatedBox(
-                quarterTurns: -1,
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 7,
-                    ),
-                    overlayShape: SliderComponentShape.noOverlay,
-                    activeTrackColor: _accent,
-                    inactiveTrackColor: _text.withAlpha(30),
-                    thumbColor: _accent,
-                  ),
-                  child: Slider(
-                    min: -12,
-                    max: 12,
-                    value: band.gain.clamp(-12, 12),
-                    onChanged: (v) {
-                      band.gain = v;
-                      _selectedBand = i;
-                      _changed();
-                    },
-                  ),
-                ),
-              ),
+          ),
+          Expanded(
+            child: _VerticalFader(
+              value: band.gain,
+              selected: selected,
+              enabled: band.enabled,
+              trackColor: _text.withAlpha(30),
+              activeColor: _accent,
+              onSelect: () => setState(() => _selectedBand = i),
+              onReset: () {
+                band.gain = 0;
+                _selectedBand = i;
+                _changed();
+              },
+              onChanged: (v) {
+                band.gain = v;
+                _selectedBand = i;
+                _changed();
+              },
             ),
-            Text(
-              _formatFreq(band.freq),
-              style: TextStyle(fontSize: 10, color: _text.withAlpha(170)),
-            ),
-            Icon(_typeIcon(band.type), size: 12, color: _text.withAlpha(120)),
-            const SizedBox(height: 4),
-          ],
-        ),
+          ),
+          Text(
+            _formatFreq(band.freq),
+            style: TextStyle(fontSize: 10, color: _text.withAlpha(170)),
+          ),
+          Icon(_typeIcon(band.type), size: 12, color: _text.withAlpha(120)),
+          const SizedBox(height: 4),
+        ],
       ),
     );
   }
@@ -576,12 +570,31 @@ class _DspStudioPageState extends State<DspStudioPage> {
     );
   }
 
+  List<double> _presetGains(Map<String, Object?> preset) {
+    final raw = preset['b'];
+    if (raw is! List) return List<double>.filled(_dsp.bands.length, 0);
+    return [
+      for (var i = 0; i < _dsp.bands.length; i++)
+        i < raw.length && raw[i] is Map
+            ? ((raw[i] as Map)['g'] as num?)?.toDouble() ?? 0
+            : 0.0,
+    ];
+  }
+
+  bool _presetActive(List<double> gains) {
+    for (var i = 0; i < _dsp.bands.length; i++) {
+      if ((_dsp.bands[i].gain - gains[i]).abs() > 0.12) return false;
+    }
+    return true;
+  }
+
   Widget _presets(AppLocalizations l10n) {
     final presets = <String, Map<String, Object?>>{
       ...DspSettings.builtInPresets,
       ..._dsp.customPresets,
     };
     return _card(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -589,40 +602,101 @@ class _DspStudioPageState extends State<DspStudioPage> {
             l10n.dspPresets,
             style: TextStyle(fontSize: 12, color: _text.withAlpha(150)),
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final entry in presets.entries)
-                GestureDetector(
-                  onTap: () {
-                    _dsp.applyPreset(entry.value);
-                    _changed();
-                  },
-                  onLongPress: () => _deletePreset(entry.key),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _text.withAlpha(14),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: _text.withAlpha(22)),
-                    ),
-                    child: Text(
-                      entry.key,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: _text.withAlpha(190),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = (constraints.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final entry in presets.entries)
+                    SizedBox(
+                      width: width,
+                      child: _presetCard(
+                        entry.key,
+                        _presetGains(entry.value),
+                        _presetActive(_presetGains(entry.value)),
+                        _dsp.customPresets.containsKey(entry.key),
+                        () {
+                          tryVibrateLight();
+                          _dsp.applyPreset(entry.value);
+                          _changed();
+                        },
                       ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _presetCard(
+    String name,
+    List<double> gains,
+    bool active,
+    bool custom,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      onTap: onTap,
+      onLongPress: custom ? () => _deletePreset(name) : null,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 9),
+        decoration: BoxDecoration(
+          color: active ? _accent.withAlpha(34) : _text.withAlpha(12),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(
+            color: active ? _accent.withAlpha(90) : _text.withAlpha(20),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      color: active ? _text : _text.withAlpha(190),
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
+                if (active) Icon(Icons.check_rounded, size: 15, color: _accent),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 22,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final g in gains)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                        child: Container(
+                          height: 4 + ((g.clamp(-12, 12) + 12) / 24) * 18,
+                          decoration: BoxDecoration(
+                            color: active ? _accent : _text.withAlpha(110),
+                            borderRadius: BorderRadius.circular(1.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -730,90 +804,6 @@ class _DspStudioPageState extends State<DspStudioPage> {
     if (name != null && name.isNotEmpty) {
       _dsp.customPresets[name] = _dsp.snapshotPreset();
       _dsp.save();
-      _changed();
-    }
-  }
-
-  Future<void> _exportImport() async {
-    final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController(text: _dsp.exportJson());
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.dspExportImport),
-        content: SizedBox(
-          width: 400,
-          child: TextField(
-            controller: controller,
-            maxLines: 10,
-            style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: controller.text));
-              Navigator.pop(context);
-            },
-            child: Text(l10n.dspCopy),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'import'),
-            child: Text(l10n.dspImport),
-          ),
-        ],
-      ),
-    );
-    if (result == 'import') {
-      final ok = _dsp.importJson(controller.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ok ? l10n.dspImported : l10n.dspImportFailed)),
-        );
-      }
-      _changed();
-    }
-  }
-
-  Future<void> _autoEq() async {
-    final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.dspAutoEq),
-        content: SizedBox(
-          width: 400,
-          child: TextField(
-            controller: controller,
-            maxLines: 10,
-            autofocus: true,
-            decoration: InputDecoration(hintText: l10n.dspAutoEqHint),
-            style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: _dsp.exportAutoEq()));
-              Navigator.pop(context);
-            },
-            child: Text(l10n.dspAutoEqExport),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, 'import'),
-            child: Text(l10n.dspAutoEqImport),
-          ),
-        ],
-      ),
-    );
-    if (result == 'import') {
-      final ok = _dsp.importAutoEq(controller.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ok ? l10n.dspImported : l10n.dspImportFailed)),
-        );
-      }
       _changed();
     }
   }
@@ -955,4 +945,115 @@ class _ResponsePainter extends CustomPainter {
       old.selected != selected ||
       old.curve != curve ||
       old.grid != grid;
+}
+
+/// A vertical fader that only starts changing after a long press, so swiping
+/// the page (or the fader row) never accidentally edits the EQ. Tap selects the
+/// band, double-tap centres it.
+class _VerticalFader extends StatelessWidget {
+  final double value;
+  final bool selected;
+  final bool enabled;
+  final Color trackColor;
+  final Color activeColor;
+  final VoidCallback onSelect;
+  final VoidCallback onReset;
+  final ValueChanged<double> onChanged;
+
+  const _VerticalFader({
+    required this.value,
+    required this.selected,
+    required this.enabled,
+    required this.trackColor,
+    required this.activeColor,
+    required this.onSelect,
+    required this.onReset,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.maxHeight;
+        void update(Offset local) {
+          if (height <= 0) return;
+          final usable = height - 12;
+          final t = (1 - (local.dy - 6) / usable).clamp(0.0, 1.0);
+          onChanged(-12 + t * 24);
+        }
+
+        return Semantics(
+          button: true,
+          label: '${value.toStringAsFixed(1)} dB',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onSelect,
+            onDoubleTap: onReset,
+            onLongPressStart: (d) {
+              tryVibrateLight();
+              onSelect();
+            },
+            onLongPressMoveUpdate: (d) => update(d.localPosition),
+            child: CustomPaint(
+              size: Size(constraints.maxWidth, height),
+              painter: _FaderPainter(
+                value: value,
+                selected: selected,
+                enabled: enabled,
+                trackColor: trackColor,
+                activeColor: activeColor,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FaderPainter extends CustomPainter {
+  final double value;
+  final bool selected;
+  final bool enabled;
+  final Color trackColor;
+  final Color activeColor;
+
+  const _FaderPainter({
+    required this.value,
+    required this.selected,
+    required this.enabled,
+    required this.trackColor,
+    required this.activeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final usable = size.height - 12;
+    final y = 6 + ((12 - value.clamp(-12.0, 12.0)) / 24) * usable;
+    final track = Paint()
+      ..color = trackColor
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    final fill = Paint()
+      ..color = activeColor.withAlpha(enabled ? 255 : 90)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(cx, 6), Offset(cx, size.height - 6), track);
+    canvas.drawLine(Offset(cx, y), Offset(cx, size.height - 6), fill);
+    canvas.drawCircle(
+      Offset(cx, y),
+      selected ? 8 : 6.5,
+      Paint()..color = activeColor.withAlpha(enabled ? 255 : 90),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FaderPainter old) =>
+      old.value != value ||
+      old.selected != selected ||
+      old.enabled != enabled ||
+      old.trackColor != trackColor ||
+      old.activeColor != activeColor;
 }
