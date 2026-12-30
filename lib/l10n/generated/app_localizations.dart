@@ -1670,6 +1670,78 @@ abstract class AppLocalizations {
   /// **'Long-press a fader to drag'**
   String get dspFaderHint;
 
+  /// No description provided for @autoEqTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEQ Headphone Profiles'**
+  String get autoEqTitle;
+
+  /// No description provided for @autoEqSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search headphones'**
+  String get autoEqSearchHint;
+
+  /// No description provided for @autoEqCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} headphone profiles'**
+  String autoEqCount(int count);
+
+  /// No description provided for @autoEqAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get autoEqAll;
+
+  /// No description provided for @autoEqOverEar.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-ear'**
+  String get autoEqOverEar;
+
+  /// No description provided for @autoEqInEar.
+  ///
+  /// In en, this message translates to:
+  /// **'In-ear'**
+  String get autoEqInEar;
+
+  /// No description provided for @autoEqEarbud.
+  ///
+  /// In en, this message translates to:
+  /// **'Earbuds'**
+  String get autoEqEarbud;
+
+  /// No description provided for @autoEqSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get autoEqSource;
+
+  /// No description provided for @autoEqBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get autoEqBrand;
+
+  /// No description provided for @autoEqAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from AutoEq (jaakkopasanen/AutoEq, MIT)'**
+  String get autoEqAttribution;
+
+  /// No description provided for @autoEqLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEQ headphone profiles'**
+  String get autoEqLibrary;
+
+  /// No description provided for @autoEqLibraryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'8850 profiles, tap to apply'**
+  String get autoEqLibraryHint;
+
   /// No description provided for @more.
   ///
   /// In en, this message translates to:

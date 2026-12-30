@@ -83,14 +83,14 @@ class Biquad {
         b2 = a * ((a + 1) - (a - 1) * cosW0 - t);
         a0 = (a + 1) + (a - 1) * cosW0 + t;
         a1 = -2 * ((a - 1) + (a + 1) * cosW0);
-        a2 = (a + 1) - (a - 1) * cosW0 - t;
+        a2 = (a + 1) + (a - 1) * cosW0 - t;
       case DspFilterType.highShelf:
         final t = 2 * math.sqrt(a) * alpha;
         b0 = a * ((a + 1) + (a - 1) * cosW0 + t);
         b1 = -2 * a * ((a - 1) + (a + 1) * cosW0);
-        b2 = a * ((a + 1) - (a - 1) * cosW0 - t);
+        b2 = a * ((a + 1) + (a - 1) * cosW0 - t);
         a0 = (a + 1) - (a - 1) * cosW0 + t;
-        a1 = 2 * ((a - 1) + (a + 1) * cosW0);
+        a1 = 2 * ((a - 1) - (a + 1) * cosW0);
         a2 = (a + 1) - (a - 1) * cosW0 - t;
       case DspFilterType.lowPass:
         b0 = (1 - cosW0) / 2;
@@ -203,6 +203,9 @@ class DspSettings extends ChangeNotifier {
   final DspDynamics dynamics = DspDynamics();
   final Map<String, Map<String, Object?>> customPresets = {};
 
+  /// Name of the applied AutoEQ headphone profile, if any.
+  String? autoEqName;
+
   File? _file;
   bool _loaded = false;
 
@@ -278,6 +281,7 @@ class DspSettings extends ChangeNotifier {
     }
     final dyn = json['d'];
     if (dyn is Map) dynamics.load(dyn);
+    autoEqName = json['an'] as String?;
     final presets = json['cp'];
     if (presets is Map) {
       presets.forEach((key, value) {
@@ -303,6 +307,7 @@ class DspSettings extends ChangeNotifier {
     'b': [for (final b in bands) b.toJson()],
     'd': dynamics.toJson(),
     'cp': customPresets,
+    'an': autoEqName,
   };
 
   /// Largest positive band gain; the auto-clip preamp cancels it so the summed
@@ -326,9 +331,11 @@ class DspSettings extends ChangeNotifier {
           ) ||
           dynamics.enabled);
 
-  /// Combined EQ response in dB at [freq], used to draw the live curve.
+  /// Combined band response in dB at [freq], used to draw the live curve.
+  /// The preamp is shown separately, so the curve reflects the EQ shape the
+  /// user is editing rather than being shifted down by auto-clip headroom.
   double responseDb(double freq, {double sampleRate = 48000}) {
-    var db = effectivePreamp;
+    var db = 0.0;
     for (final b in bands) {
       if (!b.enabled || (!isPassType(b.type) && b.gain.abs() < 0.005)) continue;
       db += Biquad.compute(
@@ -403,16 +410,32 @@ class DspSettings extends ChangeNotifier {
   /// filter chain without exposing the protected [notifyListeners].
   void notify() => notifyListeners();
 
-  void resetFlat() {
-    for (final b in bands) {
-      b.gain = 0;
+  DspBand _flatBand(int i) => DspBand(
+    freq: defaultFreqs[i],
+    q: (i == 0 || i == defaultFreqs.length - 1) ? 0.707 : 1.41,
+    type: i == 0
+        ? DspFilterType.lowShelf
+        : (i == defaultFreqs.length - 1
+              ? DspFilterType.highShelf
+              : DspFilterType.peaking),
+  );
+
+  void _resetBands() {
+    for (var i = 0; i < bands.length; i++) {
+      bands[i] = _flatBand(i);
     }
+  }
+
+  void resetFlat() {
+    _resetBands();
     preampDb = 0;
+    autoEqName = null;
     notifyListeners();
     save();
   }
 
   void applyPreset(Map<String, Object?> preset) {
+    _resetBands();
     final rawBands = preset['b'];
     if (rawBands is List) {
       for (var i = 0; i < bands.length && i < rawBands.length; i++) {
@@ -421,6 +444,35 @@ class DspSettings extends ChangeNotifier {
       }
     }
     preampDb = (preset['p'] as num?)?.toDouble() ?? 0;
+    autoEqName = null;
+    notifyListeners();
+    save();
+  }
+
+  /// Apply a bundled AutoEQ headphone profile: arbitrary per-band frequency,
+  /// gain, Q and filter type; unused slots are disabled.
+  void applyAutoEqProfile(String name, double preamp, List<dynamic> rawBands) {
+    for (var i = 0; i < bands.length; i++) {
+      bands[i] = _flatBand(i)..enabled = false;
+    }
+    for (var i = 0; i < rawBands.length && i < bands.length; i++) {
+      final item = rawBands[i];
+      if (item is! List || item.length < 4) continue;
+      final b = bands[i];
+      b.type =
+          DspFilterType.values[(item[0] as num).toInt().clamp(
+            0,
+            DspFilterType.values.length - 1,
+          )];
+      b.freq = (item[1] as num).toDouble();
+      b.gain = (item[2] as num).toDouble();
+      b.q = (item[3] as num).toDouble();
+      b.enabled = true;
+    }
+    preampDb = preamp;
+    autoClip = false;
+    enabled = true;
+    autoEqName = name;
     notifyListeners();
     save();
   }
@@ -465,6 +517,9 @@ class DspSettings extends ChangeNotifier {
       caseSensitive: false,
     );
     final preampMatch = preampRe.firstMatch(plain);
+    for (var i = 0; i < bands.length; i++) {
+      bands[i] = _flatBand(i)..enabled = false;
+    }
     var count = 0;
     for (final m in filterRe.allMatches(plain)) {
       final slot = (int.tryParse(m.group(1)!) ?? (count + 1)) - 1;
@@ -485,6 +540,7 @@ class DspSettings extends ChangeNotifier {
       autoClip = false;
     }
     enabled = true;
+    autoEqName = null;
     notifyListeners();
     save();
     return true;

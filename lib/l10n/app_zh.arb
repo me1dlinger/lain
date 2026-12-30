@@ -261,6 +261,25 @@
   "usbDacBufferLevel": "当前缓冲水位",
   "usbDacBackgroundBuffer": "后台缓冲区",
   "dspFaderHint": "长按推子后拖动",
+  "autoEqTitle": "AutoEQ 耳机配置",
+  "autoEqSearchHint": "搜索耳机",
+  "autoEqCount": "{count} 个耳机配置",
+  "@autoEqCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoEqAll": "全部",
+  "autoEqOverEar": "头戴式",
+  "autoEqInEar": "入耳式",
+  "autoEqEarbud": "耳塞式",
+  "autoEqSource": "来源",
+  "autoEqBrand": "品牌",
+  "autoEqAttribution": "数据来自 AutoEq（jaakkopasanen/AutoEq，MIT）",
+  "autoEqLibrary": "AutoEQ 耳机配置库",
+  "autoEqLibraryHint": "8850 个耳机配置，点击即可应用",
   "more": "更多",
   "randomize": "随机",
   "normal": "正常",

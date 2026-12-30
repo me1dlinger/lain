@@ -817,6 +817,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dspFaderHint => 'Long-press a fader to drag';
 
   @override
+  String get autoEqTitle => 'AutoEQ Headphone Profiles';
+
+  @override
+  String get autoEqSearchHint => 'Search headphones';
+
+  @override
+  String autoEqCount(int count) {
+    return '$count headphone profiles';
+  }
+
+  @override
+  String get autoEqAll => 'All';
+
+  @override
+  String get autoEqOverEar => 'Over-ear';
+
+  @override
+  String get autoEqInEar => 'In-ear';
+
+  @override
+  String get autoEqEarbud => 'Earbuds';
+
+  @override
+  String get autoEqSource => 'Source';
+
+  @override
+  String get autoEqBrand => 'Brand';
+
+  @override
+  String get autoEqAttribution =>
+      'Data from AutoEq (jaakkopasanen/AutoEq, MIT)';
+
+  @override
+  String get autoEqLibrary => 'AutoEQ headphone profiles';
+
+  @override
+  String get autoEqLibraryHint => '8850 profiles, tap to apply';
+
+  @override
   String get more => 'More';
 
   @override

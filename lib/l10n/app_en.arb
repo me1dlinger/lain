@@ -317,6 +317,25 @@
   "usbDacBufferLevel": "Live buffer ahead",
   "usbDacBackgroundBuffer": "Background buffer",
   "dspFaderHint": "Long-press a fader to drag",
+  "autoEqTitle": "AutoEQ Headphone Profiles",
+  "autoEqSearchHint": "Search headphones",
+  "autoEqCount": "{count} headphone profiles",
+  "@autoEqCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autoEqAll": "All",
+  "autoEqOverEar": "Over-ear",
+  "autoEqInEar": "In-ear",
+  "autoEqEarbud": "Earbuds",
+  "autoEqSource": "Source",
+  "autoEqBrand": "Brand",
+  "autoEqAttribution": "Data from AutoEq (jaakkopasanen/AutoEq, MIT)",
+  "autoEqLibrary": "AutoEQ headphone profiles",
+  "autoEqLibraryHint": "8850 profiles, tap to apply",
   "more": "More",
   "randomize": "Randomize",
   "normal": "Normal",

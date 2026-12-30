@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lain/base/data/dsp.dart';
 import 'package:lain/base/services/color_manager.dart';
 import 'package:lain/base/services/interaction.dart';
+import 'package:lain/base/widgets/autoeq_page.dart';
 import 'package:lain/base/widgets/local_music_page.dart';
 import 'package:lain/base/widgets/player_inset.dart';
 import 'package:lain/l10n/generated/app_localizations.dart';
@@ -90,7 +91,13 @@ class _DspStudioPageState extends State<DspStudioPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _dsp.hasActiveFilter ? l10n.dspActive : l10n.dspBypassed,
+                  _dsp.autoEqName != null
+                      ? 'AutoEQ · ${_dsp.autoEqName}'
+                      : (_dsp.hasActiveFilter
+                            ? l10n.dspActive
+                            : l10n.dspBypassed),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
                 ),
               ],
@@ -155,11 +162,63 @@ class _DspStudioPageState extends State<DspStudioPage> {
   List<Widget> _eqBody(AppLocalizations l10n) {
     return [
       _actions(l10n),
+      _autoEqEntry(l10n),
       _graphCard(l10n),
       _faders(l10n),
       _bandDetail(l10n),
       _presets(l10n),
     ];
+  }
+
+  Widget _autoEqEntry(AppLocalizations l10n) {
+    return GestureDetector(
+      onTap: () async {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AutoEqLibraryPage()),
+        );
+        if (mounted) setState(() {});
+      },
+      child: _card(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _accent.withAlpha(34),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.headphones_rounded, color: _accent, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.autoEqLibrary,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _text,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _dsp.autoEqName ?? l10n.autoEqLibraryHint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: _text.withAlpha(140)),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _actions(AppLocalizations l10n) {

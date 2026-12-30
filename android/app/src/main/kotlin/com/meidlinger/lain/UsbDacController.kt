@@ -30,7 +30,12 @@ class UsbDacController(private val context: Context) {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
             when (intent.action) {
-                UsbManager.ACTION_USB_DEVICE_ATTACHED -> emit("attached")
+                UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    emit("attached")
+                    // Ask for access as soon as the DAC is plugged in, so the
+                    // system prompt appears without opening the DAC page.
+                    requestPermission()
+                }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> emit("detached")
                 permissionAction -> {
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
@@ -83,6 +88,11 @@ class UsbDacController(private val context: Context) {
             context.registerReceiver(receiver, filter)
         }
         registered = true
+        // If a DAC was already attached when the app opened, prompt once here.
+        val existing = usbAudioDevice()
+        if (existing != null && !usbManager.hasPermission(existing)) {
+            requestPermission()
+        }
     }
 
     fun unregister() {

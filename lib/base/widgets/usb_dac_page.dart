@@ -275,7 +275,7 @@ class _UsbDacPageState extends State<UsbDacPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            level == null ? '—' : '${level.round()} ms',
+            '${_out.bufferMs} ms',
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -284,10 +284,34 @@ class _UsbDacPageState extends State<UsbDacPage> {
             ),
           ),
           Text(
-            l10n.usbDacBufferLevel,
+            l10n.usbDacFgBuffer,
             style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
           ),
+          const SizedBox(height: 10),
+          Container(height: 1, color: _text.withAlpha(20)),
           const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.usbDacBufferLevel} · ${l10n.usbDacBackgroundBuffer}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: _text.withAlpha(145)),
+                ),
+              ),
+              Text(
+                level == null ? '—' : '${level.round()} ms',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: _text.withAlpha(190),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
@@ -300,18 +324,9 @@ class _UsbDacPageState extends State<UsbDacPage> {
             ),
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Text(
-                '${l10n.usbDacBufferTarget} ${_out.bufferMs} ms',
-                style: TextStyle(fontSize: 10, color: _text.withAlpha(125)),
-              ),
-              const Spacer(),
-              Text(
-                '${l10n.usbDacBackgroundBuffer} ${_out.backgroundBufferMs} ms',
-                style: TextStyle(fontSize: 10, color: _text.withAlpha(125)),
-              ),
-            ],
+          Text(
+            '${l10n.usbDacBufferTarget} ${_out.backgroundBufferMs} ms',
+            style: TextStyle(fontSize: 10, color: _text.withAlpha(125)),
           ),
         ],
       ),

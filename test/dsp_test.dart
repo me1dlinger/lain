@@ -49,19 +49,29 @@ void main() {
     expect(dsp.buildFilterGraph(), isNot(contains('alimiter=')));
   });
 
-  test('biquad is identity at zero gain and peaks near the centre frequency', () {
-    final identity = Biquad.compute(DspFilterType.peaking, 1000, 0, 1.41, 48000);
-    expect(identity.magnitudeDb(1000, 48000), closeTo(0, 0.01));
-    final peak = Biquad.compute(DspFilterType.peaking, 1000, 6, 1.41, 48000);
-    expect(peak.magnitudeDb(1000, 48000), closeTo(6, 0.2));
-    expect(peak.magnitudeDb(100, 48000).abs(), lessThan(1));
-  });
+  test(
+    'biquad is identity at zero gain and peaks near the centre frequency',
+    () {
+      final identity = Biquad.compute(
+        DspFilterType.peaking,
+        1000,
+        0,
+        1.41,
+        48000,
+      );
+      expect(identity.magnitudeDb(1000, 48000), closeTo(0, 0.01));
+      final peak = Biquad.compute(DspFilterType.peaking, 1000, 6, 1.41, 48000);
+      expect(peak.magnitudeDb(1000, 48000), closeTo(6, 0.2));
+      expect(peak.magnitudeDb(100, 48000).abs(), lessThan(1));
+    },
+  );
 
   test('legacy equalizer gains migrate into the DSP bands', () async {
     final dir = Directory.systemTemp.createTempSync('lain_dsp_test');
     appSupportDir = dir;
-    File('${dir.path}/equalizer_state.json')
-        .writeAsStringSync(jsonEncode([3.0, 0, 0, 0, 0, 0, 0, 0, 0, -2.0]));
+    File(
+      '${dir.path}/equalizer_state.json',
+    ).writeAsStringSync(jsonEncode([3.0, 0, 0, 0, 0, 0, 0, 0, 0, -2.0]));
     final dsp = DspSettings();
     await dsp.ensureLoaded();
     expect(dsp.bands[0].gain, 3);
@@ -131,5 +141,20 @@ Filter 5: OFF PK Fc 500 Hz Gain 9 dB Q 1.0
     final noDac = out.outputFilters(usbConnected: false);
     expect(noDac.join(','), isNot(contains('aresample=96000')));
     expect(noDac.join(','), contains('volume=')); // headroom still applies
+  });
+
+  test('shelf magnitude response is correct', () {
+    final low = Biquad.compute(DspFilterType.lowShelf, 31, 6, 0.707, 48000);
+    expect(low.magnitudeDb(20, 48000), closeTo(5.1, 0.5));
+    expect(low.magnitudeDb(10000, 48000).abs(), lessThan(1));
+    final high = Biquad.compute(
+      DspFilterType.highShelf,
+      16000,
+      6,
+      0.707,
+      48000,
+    );
+    expect(high.magnitudeDb(20000, 48000), closeTo(6, 1));
+    expect(high.magnitudeDb(100, 48000).abs(), lessThan(1));
   });
 }

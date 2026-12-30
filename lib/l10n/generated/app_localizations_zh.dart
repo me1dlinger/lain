@@ -811,6 +811,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dspFaderHint => '长按推子后拖动';
 
   @override
+  String get autoEqTitle => 'AutoEQ 耳机配置';
+
+  @override
+  String get autoEqSearchHint => '搜索耳机';
+
+  @override
+  String autoEqCount(int count) {
+    return '$count 个耳机配置';
+  }
+
+  @override
+  String get autoEqAll => '全部';
+
+  @override
+  String get autoEqOverEar => '头戴式';
+
+  @override
+  String get autoEqInEar => '入耳式';
+
+  @override
+  String get autoEqEarbud => '耳塞式';
+
+  @override
+  String get autoEqSource => '来源';
+
+  @override
+  String get autoEqBrand => '品牌';
+
+  @override
+  String get autoEqAttribution => '数据来自 AutoEq（jaakkopasanen/AutoEq，MIT）';
+
+  @override
+  String get autoEqLibrary => 'AutoEQ 耳机配置库';
+
+  @override
+  String get autoEqLibraryHint => '8850 个耳机配置，点击即可应用';
+
+  @override
   String get more => '更多';
 
   @override
