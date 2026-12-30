@@ -30,9 +30,16 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
     var motionListener: ((MotionEvent) -> Boolean)? = null
 
     private var audioFocusController: AudioFocusController? = null
+    private var usbDacController: UsbDacController? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // USB DAC auto-detection / capability reporting. Observation only; the
+        // OS keeps owning audio routing so non-DAC playback is untouched.
+        usbDacController = UsbDacController(this).also {
+            it.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
 
         // Reports the system HTTP proxy (Wi-Fi/global proxy); Dart reads it via
         // the com.meidlinger.lain.system_proxy channel to route Dio and libmpv. VPN-mode
@@ -328,6 +335,8 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
     override fun onDestroy() {
         audioFocusController?.abandon()
         audioFocusController = null
+        usbDacController?.unregister()
+        usbDacController = null
         super.onDestroy()
     }
 }

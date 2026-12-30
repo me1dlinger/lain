@@ -38,7 +38,8 @@ import 'package:lain/base/utils/metadata_utils.dart';
 import 'package:lain/base/utils/media_query.dart';
 import 'package:lain/base/widgets/apple_form.dart';
 import 'package:lain/base/widgets/server_manager.dart';
-import 'package:lain/base/widgets/equalizer.dart';
+import 'package:lain/base/widgets/dsp_studio_page.dart';
+import 'package:lain/base/widgets/usb_dac_page.dart';
 import 'package:lain/base/widgets/personal_scrobble_page.dart';
 import 'package:lain/base/widgets/playback_options.dart';
 import 'package:lain/base/widgets/share_card_settings_page.dart';
@@ -470,6 +471,7 @@ class _SettingsListState extends State<SettingsList> {
           appleSectionTitle(l10n.settingsSectionLyrics),
           lyricsAutoKaraokeListTile(l10n),
           appleSectionTitle(l10n.settingsSectionOutput),
+          usbDacListTile(context, l10n),
           ListTile(
             leading: Icon(
               Icons.speaker_rounded,
@@ -2030,46 +2032,40 @@ class _SettingsListState extends State<SettingsList> {
   Widget equalizerListTile(BuildContext context, AppLocalizations l10n) {
     return ListTile(
       leading: ImageIcon(equalizerImage, size: iconSize),
-      title: Text(l10n.equalizer),
+      title: Text(l10n.dspStudio),
       onTap: () {
         if (!isPremiumNotifier.value) {
           showPremiumDialog(context);
           return;
         }
-        showAnimationDialog(
-          context: context,
-          child: OrientationBuilder(
-            builder: (context, orientation) {
-              final size = MediaQuery.of(context).size;
-              final shortSide = size.shortestSide;
-
-              bool isPhone = shortSide < 600;
-              if (isMobile && orientation == .portrait) {
-                return SizedBox(
-                  height: 500,
-                  width: isPhone ? 300 : 400,
-                  child: EqualizerWidget(),
-                );
-              } else {
-                return SizedBox(
-                  height: isPhone ? 350 : 400,
-                  width: 540,
-                  child: EqualizerWidget(),
-                );
-              }
-            },
-          ),
+        pushSettingsPage<void>(
+          context,
+          settingsPageRoute<void>(() => const DspStudioPage()),
         );
       },
       trailing: ValueListenableBuilder(
         valueListenable: isPremiumNotifier,
         builder: (context, value, child) {
           if (value) {
-            return SizedBox.shrink();
+            return const Icon(Icons.chevron_right_rounded);
           }
-          return Icon(Icons.lock);
+          return const Icon(Icons.lock);
         },
       ),
+    );
+  }
+
+  Widget usbDacListTile(BuildContext context, AppLocalizations l10n) {
+    return ListTile(
+      leading: Icon(Icons.usb_rounded, size: iconSize, color: iconColor.value),
+      title: Text(l10n.usbDac),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () {
+        pushSettingsPage<void>(
+          context,
+          settingsPageRoute<void>(() => const UsbDacPage()),
+        );
+      },
     );
   }
 

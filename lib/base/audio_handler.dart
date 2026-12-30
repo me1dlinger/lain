@@ -53,7 +53,7 @@ import 'package:lain/base/data/playback_effect_settings.dart';
 import 'package:lain/base/utils/dynamic_lyrics_page_route.dart';
 import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/path.dart';
-import 'package:lain/base/widgets/equalizer.dart';
+import 'package:lain/base/data/dsp.dart';
 import 'package:lain/base/widgets/lyric_list_view.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/stats.dart';
@@ -440,6 +440,7 @@ class MyAudioHandler extends BaseAudioHandler {
     trackTransitionModeNotifier.addListener(_onTransitionSettingsChanged);
     trackTransitionSecondsNotifier.addListener(_onTransitionSettingsChanged);
     abLoop.enabled.addListener(_onAbLoopChanged);
+    dspSettings.addListener(_onDspChanged);
 
     if (Platform.isIOS) {
       (_player.platform as NativePlayer).setProperty('audio-exclusive', 'yes');
@@ -1182,8 +1183,7 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   void savePlayState() {
-    final currentId =
-        currentIndex >= 0 && currentIndex < playQueue.length
+    final currentId = currentIndex >= 0 && currentIndex < playQueue.length
         ? playQueue[currentIndex].id
         : currentSongNotifier.value?.id;
     _playState.writeAsStringSync(
@@ -1202,13 +1202,12 @@ class MyAudioHandler extends BaseAudioHandler {
     if (!isPremiumNotifier.value) {
       return;
     }
-    final content = await _equalizerState.readAsString();
-    gains = (jsonDecode(content) as List<dynamic>).cast();
+    await dspSettings.ensureLoaded();
     await applyEqualizer();
   }
 
   void saveEqualizerState() {
-    _equalizerState.writeAsStringSync(jsonEncode(gains));
+    dspSettings.save();
   }
 
   void saveAllStates() async {
@@ -1546,9 +1545,7 @@ class MyAudioHandler extends BaseAudioHandler {
   Future<void> detachForSourceSwitch() async {
     if (_stateScope.isNotEmpty) {
       try {
-        _positionState.writeAsString(
-          getPosition().inMilliseconds.toString(),
-        );
+        _positionState.writeAsString(getPosition().inMilliseconds.toString());
         await _savePlayQueueState();
         savePlayState();
       } catch (e) {
@@ -4882,71 +4879,21 @@ class MyAudioHandler extends BaseAudioHandler {
     unawaited(_player.setRate(playbackSpeedNotifier.value));
   }
 
+  Timer? _dspDebounce;
+
+  /// DSP edits arrive from sliders at high frequency; coalesce them so the
+  /// mpv filter chain is rebuilt at most a few times a second.
+  void _onDspChanged() {
+    _dspDebounce?.cancel();
+    _dspDebounce = Timer(const Duration(milliseconds: 150), applyEqualizer);
+  }
+
+  /// Applies the DSP studio (parametric EQ + preamp + dynamics) as an mpv
+  /// lavfi filter chain. When DSP is off the chain is empty, leaving the
+  /// normal / non-DAC playback path bit-for-bit untouched.
   Future<void> applyEqualizer() async {
-    bool isAllZero = gains.every((g) => g.abs() < 0.01);
-    String af = '';
-
-    if (!isAllZero) {
-      double g1 = gains[0]; // 31Hz
-      double g2 = gains[1]; // 62Hz
-      double g3 = gains[2]; // 125Hz
-      double g4 = gains[3]; // 250Hz
-      double g5 = gains[4]; // 500Hz
-      double g6 = gains[5]; // 1kHz
-      double g7 = gains[6]; // 2kHz
-      double g8 = gains[7]; // 4kHz
-      double g9 = gains[8]; // 8kHz
-      double g10 = gains[9]; // 16kHz
-
-      double b1 = g1; // 65Hz
-      double b2 = 0.0;
-      double b3 = g2; // 131Hz
-      double b4 = g3; // 185Hz
-      double b5 = 0.0; // 263Hz
-      double b6 = g4; // 371Hz
-      double b7 = g5; // 525Hz
-      double b8 = 0.0; // 742Hz
-      double b9 = g6; // 1050Hz
-      double b10 = g7; // 1480Hz
-      double b11 = 0.0; // 2090Hz
-      double b12 = g8; // 2960Hz
-      double b13 = 0.0;
-      double b14 = g9; // 5920Hz
-      double b15 = 0.0; // 8370Hz
-      double b16 = g10; // 11800Hz
-      double b17 = g10; // 16700Hz
-      double b18 = g10; // 20000Hz
-
-      List<double> bValues = [
-        b1,
-        b2,
-        b3,
-        b4,
-        b5,
-        b6,
-        b7,
-        b8,
-        b9,
-        b10,
-        b11,
-        b12,
-        b13,
-        b14,
-        b15,
-        b16,
-        b17,
-        b18,
-      ];
-
-      final List<String> activeParams = [];
-      for (int i = 0; i < bValues.length; i++) {
-        double multiplier = math.pow(10, bValues[i] / 20).toDouble();
-
-        activeParams.add('${i + 1}b=${multiplier.toStringAsFixed(3)}');
-      }
-      af = 'superequalizer=${activeParams.join(":")}';
-    }
-
+    await dspSettings.ensureLoaded();
+    final af = dspSettings.buildFilterGraph();
     await (_player.platform as NativePlayer).setProperty('af', af);
     saveEqualizerState();
   }

@@ -1,0 +1,831 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/data/dsp.dart';
+import 'package:lain/base/services/color_manager.dart';
+import 'package:lain/base/widgets/local_music_page.dart';
+import 'package:lain/base/widgets/player_inset.dart';
+import 'package:lain/l10n/generated/app_localizations.dart';
+
+/// The DSP studio: a 10-band parametric EQ with a live response curve, preamp
+/// with auto-clip, presets, and a dynamics section. Layout follows the
+/// reference player's studio but is painted entirely from the active theme.
+class DspStudioPage extends StatefulWidget {
+  const DspStudioPage({super.key});
+
+  @override
+  State<DspStudioPage> createState() => _DspStudioPageState();
+}
+
+class _DspStudioPageState extends State<DspStudioPage> {
+  int _tab = 0;
+  int _selectedBand = 5;
+
+  DspSettings get _dsp => dspSettings;
+
+  void _changed() {
+    setState(() {});
+    _dsp.notify();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return opaqueSettingsPage(
+      context: context,
+      title: l10n.dspStudio,
+      body: ListenableBuilder(
+        listenable: _dsp,
+        builder: (context, _) {
+          return ListView(
+            padding: EdgeInsets.only(
+              top: 8,
+              bottom: contentBottomInset(context, base: 24),
+            ),
+            children: [
+              _header(l10n),
+              _tabs(l10n),
+              if (_tab == 0) ..._eqBody(l10n) else ..._dynamicsBody(l10n),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Color get _text => colorManager.getSpecificTextColor();
+  Color get _accent => Theme.of(context).colorScheme.primary;
+
+  Widget _card({required Widget child, EdgeInsetsGeometry? padding}) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _text.withAlpha(12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _text.withAlpha(20)),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _header(AppLocalizations l10n) {
+    return _card(
+      child: Row(
+        children: [
+          Icon(Icons.tune_rounded, color: _accent, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.dspStudio,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _dsp.hasActiveFilter ? l10n.dspActive : l10n.dspBypassed,
+                  style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _dsp.enabled,
+            onChanged: (v) {
+              _dsp.enabled = v;
+              _changed();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: _text.withAlpha(16),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            _tabButton(0, l10n.dspEq),
+            _tabButton(1, l10n.dspDynamics),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabButton(int index, String label) {
+    final selected = _tab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? _text.withAlpha(28) : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? _text : _text.withAlpha(150),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _eqBody(AppLocalizations l10n) {
+    return [
+      _actions(l10n),
+      _graphCard(l10n),
+      _faders(l10n),
+      _bandDetail(l10n),
+      _presets(l10n),
+    ];
+  }
+
+  Widget _actions(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _chip(Icons.save_rounded, l10n.dspSavePreset, _savePreset),
+          _chip(
+            Icons.import_export_rounded,
+            l10n.dspExportImport,
+            _exportImport,
+          ),
+          _chip(Icons.restart_alt_rounded, l10n.dspResetFlat, () {
+            _dsp.resetFlat();
+            _changed();
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: _text.withAlpha(14),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _text.withAlpha(20)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: _text.withAlpha(170)),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(fontSize: 12, color: _text.withAlpha(190)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _graphCard(AppLocalizations l10n) {
+    return _card(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 170,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = Size(constraints.maxWidth, 170);
+                return GestureDetector(
+                  onPanDown: (d) => _dragGraph(d.localPosition, size),
+                  onPanUpdate: (d) => _dragGraph(d.localPosition, size),
+                  child: CustomPaint(
+                    size: size,
+                    painter: _ResponsePainter(
+                      dsp: _dsp,
+                      selected: _selectedBand,
+                      grid: _text.withAlpha(26),
+                      curve: _accent,
+                      node: _text,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.dspPreamp}: ${_dsp.effectivePreamp.toStringAsFixed(1)} dB',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _text.withAlpha(170),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.dspAutoClip,
+                    style: TextStyle(fontSize: 12, color: _text.withAlpha(170)),
+                  ),
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 24,
+                    child: FittedBox(
+                      fit: BoxFit.fitHeight,
+                      child: Switch(
+                        value: _dsp.autoClip,
+                        onChanged: (v) {
+                          _dsp.autoClip = v;
+                          _changed();
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (!_dsp.autoClip)
+            Slider(
+              min: -12,
+              max: 12,
+              value: _dsp.preampDb.clamp(-12, 12),
+              onChanged: (v) {
+                _dsp.preampDb = v;
+                _changed();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _dragGraph(Offset local, Size size) {
+    final freq = _xToFreq(local.dx, size.width);
+    var best = 0;
+    var bestDist = double.infinity;
+    for (var i = 0; i < _dsp.bands.length; i++) {
+      final d = (_log(_dsp.bands[i].freq) - _log(freq)).abs();
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    final gain = _yToGain(local.dy, size.height);
+    _dsp.bands[best].gain = gain;
+    _selectedBand = best;
+    _changed();
+  }
+
+  static double _log(double f) => math.log(f) / math.ln10;
+  static double _xToFreq(double x, double w) {
+    final t = (x / w).clamp(0.0, 1.0);
+    return math.pow(10, _log(20) + t * (_log(20000) - _log(20))).toDouble();
+  }
+
+  static double _yToGain(double y, double h) {
+    final t = (y / h).clamp(0.0, 1.0);
+    return 12 - t * 24;
+  }
+
+  Widget _faders(AppLocalizations l10n) {
+    return _card(
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              l10n.dspFaders,
+              style: TextStyle(fontSize: 12, color: _text.withAlpha(150)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 190,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [for (var i = 0; i < _dsp.bands.length; i++) _fader(i)],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _fader(int i) {
+    final band = _dsp.bands[i];
+    final selected = _selectedBand == i;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedBand = i),
+      onDoubleTap: () {
+        band.gain = 0;
+        _changed();
+      },
+      child: Container(
+        width: 56,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(
+          color: selected ? _text.withAlpha(16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              band.gain.toStringAsFixed(1),
+              style: TextStyle(
+                fontSize: 10,
+                color: _text.withAlpha(170),
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            Expanded(
+              child: RotatedBox(
+                quarterTurns: -1,
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 7,
+                    ),
+                    overlayShape: SliderComponentShape.noOverlay,
+                    activeTrackColor: _accent,
+                    inactiveTrackColor: _text.withAlpha(30),
+                    thumbColor: _accent,
+                  ),
+                  child: Slider(
+                    min: -12,
+                    max: 12,
+                    value: band.gain.clamp(-12, 12),
+                    onChanged: (v) {
+                      band.gain = v;
+                      _selectedBand = i;
+                      _changed();
+                    },
+                  ),
+                ),
+              ),
+            ),
+            Text(
+              _formatFreq(band.freq),
+              style: TextStyle(fontSize: 10, color: _text.withAlpha(170)),
+            ),
+            Icon(_typeIcon(band.type), size: 12, color: _text.withAlpha(120)),
+            const SizedBox(height: 4),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static IconData _typeIcon(DspFilterType t) {
+    switch (t) {
+      case DspFilterType.lowShelf:
+        return Icons.show_chart_rounded;
+      case DspFilterType.highShelf:
+        return Icons.trending_up_rounded;
+      case DspFilterType.peaking:
+        return Icons.graphic_eq_rounded;
+    }
+  }
+
+  static String _formatFreq(double f) {
+    if (f >= 1000) {
+      final k = f / 1000;
+      return k == k.roundToDouble()
+          ? '${k.toInt()}k'
+          : '${k.toStringAsFixed(1)}k';
+    }
+    return f.round().toString();
+  }
+
+  Widget _bandDetail(AppLocalizations l10n) {
+    final band = _dsp.bands[_selectedBand];
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${l10n.dspBand} ${_selectedBand + 1} · ${_formatFreq(band.freq)} Hz',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: _text,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _typeButton(band, DspFilterType.lowShelf, l10n.dspLowShelf),
+              const SizedBox(width: 6),
+              _typeButton(band, DspFilterType.peaking, l10n.dspPeaking),
+              const SizedBox(width: 6),
+              _typeButton(band, DspFilterType.highShelf, l10n.dspHighShelf),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _labeledSlider(l10n.dspFreq, band.freq, 20, 20000, (v) {
+            band.freq = v;
+            _changed();
+          }, log: true),
+          _labeledSlider(l10n.dspGain, band.gain, -12, 12, (v) {
+            band.gain = v;
+            _changed();
+          }),
+          _labeledSlider(l10n.dspQ, band.q, 0.1, 18, (v) {
+            band.q = v;
+            _changed();
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _typeButton(DspBand band, DspFilterType type, String label) {
+    final selected = band.type == type;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          band.type = type;
+          _changed();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? _accent.withAlpha(40) : _text.withAlpha(12),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: selected ? _accent.withAlpha(90) : _text.withAlpha(20),
+            ),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? _text : _text.withAlpha(160),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _labeledSlider(
+    String label,
+    double value,
+    double min,
+    double max,
+    ValueChanged<double> onChanged, {
+    bool log = false,
+  }) {
+    final shown = log ? _log(value) : value;
+    final sMin = log ? _log(min) : min;
+    final sMax = log ? _log(max) : max;
+    return Row(
+      children: [
+        SizedBox(
+          width: 52,
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 12, color: _text.withAlpha(160)),
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            min: sMin,
+            max: sMax,
+            value: shown.clamp(sMin, sMax),
+            onChanged: (v) => onChanged(log ? math.pow(10, v).toDouble() : v),
+          ),
+        ),
+        SizedBox(
+          width: 56,
+          child: Text(
+            value.toStringAsFixed(value >= 100 ? 0 : 1),
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 11,
+              color: _text.withAlpha(170),
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _presets(AppLocalizations l10n) {
+    final presets = <String, Map<String, Object?>>{
+      ...DspSettings.builtInPresets,
+      ..._dsp.customPresets,
+    };
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.dspPresets,
+            style: TextStyle(fontSize: 12, color: _text.withAlpha(150)),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in presets.entries)
+                GestureDetector(
+                  onTap: () {
+                    _dsp.applyPreset(entry.value);
+                    _changed();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _text.withAlpha(14),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: _text.withAlpha(22)),
+                    ),
+                    child: Text(
+                      entry.key,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _text.withAlpha(190),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _dynamicsBody(AppLocalizations l10n) {
+    final d = _dsp.dynamics;
+    return [
+      _card(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.dspDynamics,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: _text,
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: d.enabled,
+                  onChanged: (v) {
+                    d.enabled = v;
+                    _changed();
+                  },
+                ),
+              ],
+            ),
+            _labeledSlider(l10n.dspThreshold, d.thresholdDb, -60, 0, (v) {
+              d.thresholdDb = v;
+              _changed();
+            }),
+            _labeledSlider(l10n.dspRatio, d.ratio, 1, 20, (v) {
+              d.ratio = v;
+              _changed();
+            }),
+            _labeledSlider(l10n.dspAttack, d.attackMs, 0.1, 200, (v) {
+              d.attackMs = v;
+              _changed();
+            }),
+            _labeledSlider(l10n.dspRelease, d.releaseMs, 10, 1000, (v) {
+              d.releaseMs = v;
+              _changed();
+            }),
+            _labeledSlider(l10n.dspMakeup, d.makeupDb, 0, 24, (v) {
+              d.makeupDb = v;
+              _changed();
+            }),
+            const Divider(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.dspLimiter,
+                    style: TextStyle(fontSize: 13, color: _text.withAlpha(180)),
+                  ),
+                ),
+                Switch(
+                  value: d.limiterEnabled,
+                  onChanged: (v) {
+                    d.limiterEnabled = v;
+                    _changed();
+                  },
+                ),
+              ],
+            ),
+            if (d.limiterEnabled)
+              _labeledSlider(l10n.dspLimiterLevel, d.limiterDb, -12, 0, (v) {
+                d.limiterDb = v;
+                _changed();
+              }),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _savePreset() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dspSavePreset),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n.dspPresetName),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+    if (name != null && name.isNotEmpty) {
+      _dsp.customPresets[name] = _dsp.snapshotPreset();
+      _dsp.save();
+      _changed();
+    }
+  }
+
+  Future<void> _exportImport() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: _dsp.exportJson());
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dspExportImport),
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: controller,
+            maxLines: 10,
+            style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: controller.text));
+              Navigator.pop(context);
+            },
+            child: Text(l10n.dspCopy),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'import'),
+            child: Text(l10n.dspImport),
+          ),
+        ],
+      ),
+    );
+    if (result == 'import') {
+      final ok = _dsp.importJson(controller.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ok ? l10n.dspImported : l10n.dspImportFailed)),
+        );
+      }
+      _changed();
+    }
+  }
+}
+
+class _ResponsePainter extends CustomPainter {
+  final DspSettings dsp;
+  final int selected;
+  final Color grid;
+  final Color curve;
+  final Color node;
+
+  _ResponsePainter({
+    required this.dsp,
+    required this.selected,
+    required this.grid,
+    required this.curve,
+    required this.node,
+  });
+
+  static double _log(double f) => math.log(f) / math.ln10;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    // Horizontal dB gridlines at +12/0/-12 and vertical decade lines.
+    for (final g in [12.0, 0.0, -12.0]) {
+      final y = ((12 - g) / 24) * size.height;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+    for (final f in [100.0, 1000.0, 10000.0]) {
+      final x = ((_log(f) - _log(20)) / (_log(20000) - _log(20))) * size.width;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+
+    final path = Path();
+    const steps = 120;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final freq = math
+          .pow(10, _log(20) + t * (_log(20000) - _log(20)))
+          .toDouble();
+      final db = dsp.responseDb(freq).clamp(-24.0, 24.0);
+      final x = t * size.width;
+      final y = ((12 - db) / 24) * size.height;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = curve
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+
+    for (var i = 0; i < dsp.bands.length; i++) {
+      final b = dsp.bands[i];
+      final x =
+          ((_log(b.freq) - _log(20)) / (_log(20000) - _log(20))) * size.width;
+      final y = ((12 - b.gain.clamp(-12, 12)) / 24) * size.height;
+      final isSel = i == selected;
+      canvas.drawCircle(
+        Offset(x, y),
+        isSel ? 6 : 3.5,
+        Paint()..color = isSel ? curve : node.withAlpha(160),
+      );
+      if (isSel) {
+        canvas.drawCircle(
+          Offset(x, y),
+          9,
+          Paint()
+            ..color = curve.withAlpha(70)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ResponsePainter old) =>
+      old.dsp != dsp || old.selected != selected || old.curve != curve;
+}

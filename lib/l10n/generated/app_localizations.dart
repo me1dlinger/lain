@@ -1202,6 +1202,282 @@ abstract class AppLocalizations {
   /// **'Equalizer'**
   String get equalizer;
 
+  /// No description provided for @dspStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio DSP Studio'**
+  String get dspStudio;
+
+  /// No description provided for @dspActive.
+  ///
+  /// In en, this message translates to:
+  /// **'DSP active'**
+  String get dspActive;
+
+  /// No description provided for @dspBypassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bypassed · bit-perfect'**
+  String get dspBypassed;
+
+  /// No description provided for @dspEq.
+  ///
+  /// In en, this message translates to:
+  /// **'Parametric EQ'**
+  String get dspEq;
+
+  /// No description provided for @dspDynamics.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamics'**
+  String get dspDynamics;
+
+  /// No description provided for @dspSavePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get dspSavePreset;
+
+  /// No description provided for @dspExportImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export / Import'**
+  String get dspExportImport;
+
+  /// No description provided for @dspResetFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset flat'**
+  String get dspResetFlat;
+
+  /// No description provided for @dspPreamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-Amp'**
+  String get dspPreamp;
+
+  /// No description provided for @dspAutoClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Clip'**
+  String get dspAutoClip;
+
+  /// No description provided for @dspFaders.
+  ///
+  /// In en, this message translates to:
+  /// **'10-Band Faders'**
+  String get dspFaders;
+
+  /// No description provided for @dspBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Band'**
+  String get dspBand;
+
+  /// No description provided for @dspLowShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Shelf'**
+  String get dspLowShelf;
+
+  /// No description provided for @dspPeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Peaking'**
+  String get dspPeaking;
+
+  /// No description provided for @dspHighShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'High Shelf'**
+  String get dspHighShelf;
+
+  /// No description provided for @dspFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Freq'**
+  String get dspFreq;
+
+  /// No description provided for @dspGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gain'**
+  String get dspGain;
+
+  /// No description provided for @dspQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Q'**
+  String get dspQ;
+
+  /// No description provided for @dspPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get dspPresets;
+
+  /// No description provided for @dspPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get dspPresetName;
+
+  /// No description provided for @dspCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get dspCopy;
+
+  /// No description provided for @dspImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get dspImport;
+
+  /// No description provided for @dspImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset imported'**
+  String get dspImported;
+
+  /// No description provided for @dspImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid preset JSON'**
+  String get dspImportFailed;
+
+  /// No description provided for @dspThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold'**
+  String get dspThreshold;
+
+  /// No description provided for @dspRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratio'**
+  String get dspRatio;
+
+  /// No description provided for @dspAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get dspAttack;
+
+  /// No description provided for @dspRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get dspRelease;
+
+  /// No description provided for @dspMakeup.
+  ///
+  /// In en, this message translates to:
+  /// **'Makeup'**
+  String get dspMakeup;
+
+  /// No description provided for @dspLimiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak limiter'**
+  String get dspLimiter;
+
+  /// No description provided for @dspLimiterLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get dspLimiterLevel;
+
+  /// No description provided for @usbDac.
+  ///
+  /// In en, this message translates to:
+  /// **'USB DAC'**
+  String get usbDac;
+
+  /// No description provided for @usbDacConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'USB DAC connected'**
+  String get usbDacConnected;
+
+  /// No description provided for @usbDacNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No USB DAC'**
+  String get usbDacNone;
+
+  /// No description provided for @usbDacHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug a USB DAC / dongle to detect it automatically'**
+  String get usbDacHint;
+
+  /// No description provided for @usbDacGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get usbDacGrant;
+
+  /// No description provided for @usbDacRates.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates'**
+  String get usbDacRates;
+
+  /// No description provided for @usbDacCurrentRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Output rate'**
+  String get usbDacCurrentRate;
+
+  /// No description provided for @usbDacVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get usbDacVendor;
+
+  /// No description provided for @usbDacSignalPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal path'**
+  String get usbDacSignalPath;
+
+  /// No description provided for @usbPathSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get usbPathSource;
+
+  /// No description provided for @usbPathDsp.
+  ///
+  /// In en, this message translates to:
+  /// **'DSP'**
+  String get usbPathDsp;
+
+  /// No description provided for @usbPathBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bypass'**
+  String get usbPathBypass;
+
+  /// No description provided for @usbPathUsb.
+  ///
+  /// In en, this message translates to:
+  /// **'USB DAC'**
+  String get usbPathUsb;
+
+  /// No description provided for @usbPathSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get usbPathSystem;
+
+  /// No description provided for @usbDacNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.'**
+  String get usbDacNote;
+
   /// No description provided for @more.
   ///
   /// In en, this message translates to:

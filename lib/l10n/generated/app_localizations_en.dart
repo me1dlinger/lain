@@ -581,6 +581,145 @@ class AppLocalizationsEn extends AppLocalizations {
   String get equalizer => 'Equalizer';
 
   @override
+  String get dspStudio => 'Audio DSP Studio';
+
+  @override
+  String get dspActive => 'DSP active';
+
+  @override
+  String get dspBypassed => 'Bypassed · bit-perfect';
+
+  @override
+  String get dspEq => 'Parametric EQ';
+
+  @override
+  String get dspDynamics => 'Dynamics';
+
+  @override
+  String get dspSavePreset => 'Save preset';
+
+  @override
+  String get dspExportImport => 'Export / Import';
+
+  @override
+  String get dspResetFlat => 'Reset flat';
+
+  @override
+  String get dspPreamp => 'Pre-Amp';
+
+  @override
+  String get dspAutoClip => 'Auto-Clip';
+
+  @override
+  String get dspFaders => '10-Band Faders';
+
+  @override
+  String get dspBand => 'Band';
+
+  @override
+  String get dspLowShelf => 'Low Shelf';
+
+  @override
+  String get dspPeaking => 'Peaking';
+
+  @override
+  String get dspHighShelf => 'High Shelf';
+
+  @override
+  String get dspFreq => 'Freq';
+
+  @override
+  String get dspGain => 'Gain';
+
+  @override
+  String get dspQ => 'Q';
+
+  @override
+  String get dspPresets => 'Presets';
+
+  @override
+  String get dspPresetName => 'Preset name';
+
+  @override
+  String get dspCopy => 'Copy';
+
+  @override
+  String get dspImport => 'Import';
+
+  @override
+  String get dspImported => 'Preset imported';
+
+  @override
+  String get dspImportFailed => 'Invalid preset JSON';
+
+  @override
+  String get dspThreshold => 'Threshold';
+
+  @override
+  String get dspRatio => 'Ratio';
+
+  @override
+  String get dspAttack => 'Attack';
+
+  @override
+  String get dspRelease => 'Release';
+
+  @override
+  String get dspMakeup => 'Makeup';
+
+  @override
+  String get dspLimiter => 'Peak limiter';
+
+  @override
+  String get dspLimiterLevel => 'Limit';
+
+  @override
+  String get usbDac => 'USB DAC';
+
+  @override
+  String get usbDacConnected => 'USB DAC connected';
+
+  @override
+  String get usbDacNone => 'No USB DAC';
+
+  @override
+  String get usbDacHint => 'Plug a USB DAC / dongle to detect it automatically';
+
+  @override
+  String get usbDacGrant => 'Allow';
+
+  @override
+  String get usbDacRates => 'Rates';
+
+  @override
+  String get usbDacCurrentRate => 'Output rate';
+
+  @override
+  String get usbDacVendor => 'Vendor';
+
+  @override
+  String get usbDacSignalPath => 'Signal path';
+
+  @override
+  String get usbPathSource => 'Source';
+
+  @override
+  String get usbPathDsp => 'DSP';
+
+  @override
+  String get usbPathBypass => 'Bypass';
+
+  @override
+  String get usbPathUsb => 'USB DAC';
+
+  @override
+  String get usbPathSystem => 'System';
+
+  @override
+  String get usbDacNote =>
+      'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.';
+
+  @override
   String get more => 'More';
 
   @override

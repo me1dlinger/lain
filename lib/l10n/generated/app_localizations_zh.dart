@@ -577,6 +577,145 @@ class AppLocalizationsZh extends AppLocalizations {
   String get equalizer => '均衡器';
 
   @override
+  String get dspStudio => '音频 DSP 工作室';
+
+  @override
+  String get dspActive => 'DSP 已启用';
+
+  @override
+  String get dspBypassed => '已 bypass · 位完美';
+
+  @override
+  String get dspEq => '参数均衡';
+
+  @override
+  String get dspDynamics => '动态';
+
+  @override
+  String get dspSavePreset => '保存预设';
+
+  @override
+  String get dspExportImport => '导出 / 导入';
+
+  @override
+  String get dspResetFlat => '重置平直';
+
+  @override
+  String get dspPreamp => '前级';
+
+  @override
+  String get dspAutoClip => '自动防削波';
+
+  @override
+  String get dspFaders => '10 段推子';
+
+  @override
+  String get dspBand => '频段';
+
+  @override
+  String get dspLowShelf => '低架';
+
+  @override
+  String get dspPeaking => '峰值';
+
+  @override
+  String get dspHighShelf => '高架';
+
+  @override
+  String get dspFreq => '频率';
+
+  @override
+  String get dspGain => '增益';
+
+  @override
+  String get dspQ => 'Q 值';
+
+  @override
+  String get dspPresets => '预设';
+
+  @override
+  String get dspPresetName => '预设名称';
+
+  @override
+  String get dspCopy => '复制';
+
+  @override
+  String get dspImport => '导入';
+
+  @override
+  String get dspImported => '预设已导入';
+
+  @override
+  String get dspImportFailed => '预设 JSON 无效';
+
+  @override
+  String get dspThreshold => '阈值';
+
+  @override
+  String get dspRatio => '压缩比';
+
+  @override
+  String get dspAttack => '启动';
+
+  @override
+  String get dspRelease => '释放';
+
+  @override
+  String get dspMakeup => '补偿';
+
+  @override
+  String get dspLimiter => '峰值限制器';
+
+  @override
+  String get dspLimiterLevel => '限制';
+
+  @override
+  String get usbDac => 'USB DAC';
+
+  @override
+  String get usbDacConnected => '已连接 USB DAC';
+
+  @override
+  String get usbDacNone => '未连接 USB DAC';
+
+  @override
+  String get usbDacHint => '插入 USB DAC / 小尾巴后自动识别';
+
+  @override
+  String get usbDacGrant => '授权';
+
+  @override
+  String get usbDacRates => '采样率';
+
+  @override
+  String get usbDacCurrentRate => '输出采样率';
+
+  @override
+  String get usbDacVendor => '厂商';
+
+  @override
+  String get usbDacSignalPath => '信号路径';
+
+  @override
+  String get usbPathSource => '音源';
+
+  @override
+  String get usbPathDsp => 'DSP';
+
+  @override
+  String get usbPathBypass => '直通';
+
+  @override
+  String get usbPathUsb => 'USB DAC';
+
+  @override
+  String get usbPathSystem => '系统';
+
+  @override
+  String get usbDacNote =>
+      '识别为自动且只读；音频路由仍由 Android 管理，扬声器 / 蓝牙 / 有线播放不受影响。DSP 可选且可完全 bypass。';
+
+  @override
   String get more => '更多';
 
   @override

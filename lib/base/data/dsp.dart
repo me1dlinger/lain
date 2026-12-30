@@ -1,0 +1,453 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:lain/base/app.dart';
+
+/// Filter shapes offered by the DSP studio, mirroring the reference player's
+/// parametric EQ (low shelf / peaking / high shelf).
+enum DspFilterType { lowShelf, peaking, highShelf }
+
+/// One parametric band. Frequencies follow the reference 10-band layout.
+class DspBand {
+  double freq;
+  double gain;
+  double q;
+  DspFilterType type;
+  bool enabled;
+
+  DspBand({
+    required this.freq,
+    this.gain = 0,
+    this.q = 1.41,
+    this.type = DspFilterType.peaking,
+    this.enabled = true,
+  });
+
+  Map<String, Object?> toJson() => {
+    'f': freq,
+    'g': gain,
+    'q': q,
+    't': type.index,
+    'e': enabled,
+  };
+
+  static DspBand fromJson(Map json) => DspBand(
+    freq: (json['f'] as num?)?.toDouble() ?? 1000,
+    gain: (json['g'] as num?)?.toDouble() ?? 0,
+    q: (json['q'] as num?)?.toDouble() ?? 1.41,
+    type: DspFilterType.values[(json['t'] as num?)?.toInt() ?? 1],
+    enabled: json['e'] as bool? ?? true,
+  );
+}
+
+/// RBJ biquad coefficients, ported from the reference engine so the on-screen
+/// response curve matches what the audio filter chain actually does.
+class Biquad {
+  final double b0, b1, b2, a1, a2;
+  const Biquad(this.b0, this.b1, this.b2, this.a1, this.a2);
+
+  static const Biquad identity = Biquad(1, 0, 0, 0, 0);
+
+  static Biquad compute(
+    DspFilterType type,
+    double freq,
+    double gainDb,
+    double q,
+    double sampleRate,
+  ) {
+    if (sampleRate <= 0 ||
+        freq <= 10 ||
+        freq >= 0.49 * sampleRate ||
+        gainDb.abs() < 0.005) {
+      return identity;
+    }
+    final safeFreq = math.max(10.0, math.min(freq, sampleRate * 0.45));
+    final safeQ = math.max(0.1, math.min(q, 18.0));
+    final w0 = 2 * math.pi * (safeFreq / sampleRate);
+    final cosW0 = math.cos(w0);
+    final sinW0 = math.sin(w0);
+    final a = math.pow(10.0, gainDb / 40.0).toDouble();
+    var alpha = sinW0 / (2 * safeQ);
+    if (type == DspFilterType.peaking && safeFreq > 0.16 * sampleRate) {
+      alpha *= math.pow(math.cos(w0 * 0.5), 0.18).toDouble();
+    }
+
+    double b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+    switch (type) {
+      case DspFilterType.lowShelf:
+        final t = 2 * math.sqrt(a) * alpha;
+        b0 = a * ((a + 1) - (a - 1) * cosW0 + t);
+        b1 = 2 * a * ((a - 1) - (a + 1) * cosW0);
+        b2 = a * ((a + 1) - (a - 1) * cosW0 - t);
+        a0 = (a + 1) + (a - 1) * cosW0 + t;
+        a1 = -2 * ((a - 1) + (a + 1) * cosW0);
+        a2 = (a + 1) - (a - 1) * cosW0 - t;
+      case DspFilterType.highShelf:
+        final t = 2 * math.sqrt(a) * alpha;
+        b0 = a * ((a + 1) + (a - 1) * cosW0 + t);
+        b1 = -2 * a * ((a - 1) + (a + 1) * cosW0);
+        b2 = a * ((a + 1) - (a - 1) * cosW0 - t);
+        a0 = (a + 1) - (a - 1) * cosW0 + t;
+        a1 = 2 * ((a - 1) + (a + 1) * cosW0);
+        a2 = (a + 1) - (a - 1) * cosW0 - t;
+      case DspFilterType.peaking:
+        b0 = 1 + alpha * a;
+        b1 = -2 * cosW0;
+        b2 = 1 - alpha * a;
+        a0 = 1 + alpha / a;
+        a1 = -2 * cosW0;
+        a2 = 1 - alpha / a;
+    }
+    if (a0.abs() < 1e-12) return identity;
+    final inv = 1 / a0;
+    return Biquad(b0 * inv, b1 * inv, b2 * inv, a1 * inv, a2 * inv);
+  }
+
+  /// Magnitude response in dB at [freq] for [sampleRate].
+  double magnitudeDb(double freq, double sampleRate) {
+    final w = 2 * math.pi * (freq / sampleRate);
+    final cosW = math.cos(w);
+    final cos2W = math.cos(2 * w);
+    final sinW = math.sin(w);
+    final sin2W = math.sin(2 * w);
+    final numRe = b0 + b1 * cosW + b2 * cos2W;
+    final numIm = -(b1 * sinW + b2 * sin2W);
+    final denRe = 1 + a1 * cosW + a2 * cos2W;
+    final denIm = -(a1 * sinW + a2 * sin2W);
+    final num = numRe * numRe + numIm * numIm;
+    final den = denRe * denRe + denIm * denIm;
+    if (den <= 1e-12) return 0;
+    return 10 * (math.log(num) / math.ln10) - 10 * (math.log(den) / math.ln10);
+  }
+}
+
+/// Dynamics (compressor + peak limiter) parameters, all in user-facing units.
+class DspDynamics {
+  bool enabled = false;
+  double thresholdDb = -18;
+  double ratio = 4;
+  double attackMs = 10;
+  double releaseMs = 120;
+  double makeupDb = 0;
+  bool limiterEnabled = true;
+  double limiterDb = -1;
+
+  Map<String, Object?> toJson() => {
+    'e': enabled,
+    't': thresholdDb,
+    'r': ratio,
+    'a': attackMs,
+    'rl': releaseMs,
+    'm': makeupDb,
+    'le': limiterEnabled,
+    'ld': limiterDb,
+  };
+
+  void load(Map json) {
+    enabled = json['e'] as bool? ?? false;
+    thresholdDb = (json['t'] as num?)?.toDouble() ?? -18;
+    ratio = (json['r'] as num?)?.toDouble() ?? 4;
+    attackMs = (json['a'] as num?)?.toDouble() ?? 10;
+    releaseMs = (json['rl'] as num?)?.toDouble() ?? 120;
+    makeupDb = (json['m'] as num?)?.toDouble() ?? 0;
+    limiterEnabled = json['le'] as bool? ?? true;
+    limiterDb = (json['ld'] as num?)?.toDouble() ?? -1;
+  }
+}
+
+/// The DSP studio state: parametric EQ + preamp + dynamics, with presets and
+/// persistence. It is the single source of truth the audio handler reads when
+/// building the mpv/FFmpeg filter chain, so the normal (non-DAC) path is only
+/// touched when the user actually enables DSP.
+class DspSettings extends ChangeNotifier {
+  static const List<double> defaultFreqs = [
+    31,
+    62,
+    125,
+    250,
+    500,
+    1000,
+    2000,
+    4000,
+    8000,
+    16000,
+  ];
+
+  bool enabled = false;
+  double preampDb = 0;
+  bool autoClip = true;
+  late List<DspBand> bands;
+  final DspDynamics dynamics = DspDynamics();
+  final Map<String, Map<String, Object?>> customPresets = {};
+
+  File? _file;
+  bool _loaded = false;
+
+  DspSettings() {
+    bands = [
+      for (var i = 0; i < defaultFreqs.length; i++)
+        DspBand(
+          freq: defaultFreqs[i],
+          q: (i == 0 || i == defaultFreqs.length - 1) ? 0.707 : 1.41,
+          type: i == 0
+              ? DspFilterType.lowShelf
+              : (i == defaultFreqs.length - 1
+                    ? DspFilterType.highShelf
+                    : DspFilterType.peaking),
+        ),
+    ];
+  }
+
+  Future<void> ensureLoaded() async {
+    if (_loaded) return;
+    _loaded = true;
+    _file = File('${appSupportDir.path}/dsp_state.json');
+    try {
+      if (_file!.existsSync()) {
+        _loadFrom(jsonDecode(await _file!.readAsString()) as Map);
+      } else {
+        await _migrateLegacy();
+      }
+    } catch (_) {
+      // A corrupt DSP file must never stop playback; start from flat.
+    }
+  }
+
+  Future<void> _migrateLegacy() async {
+    try {
+      final legacy = File('${appSupportDir.path}/equalizer_state.json');
+      if (legacy.existsSync()) {
+        final list = jsonDecode(await legacy.readAsString());
+        if (list is List) {
+          for (var i = 0; i < bands.length && i < list.length; i++) {
+            bands[i].gain = (list[i] as num).toDouble();
+          }
+          enabled = bands.any((b) => b.gain.abs() > 0.01);
+        }
+      }
+    } catch (_) {}
+    save();
+  }
+
+  void _loadFrom(Map json) {
+    enabled = json['e'] as bool? ?? false;
+    preampDb = (json['p'] as num?)?.toDouble() ?? 0;
+    autoClip = json['ac'] as bool? ?? true;
+    final rawBands = json['b'];
+    if (rawBands is List) {
+      for (var i = 0; i < bands.length && i < rawBands.length; i++) {
+        final item = rawBands[i];
+        if (item is Map) {
+          final b = DspBand.fromJson(item);
+          bands[i] = b;
+        }
+      }
+    }
+    final dyn = json['d'];
+    if (dyn is Map) dynamics.load(dyn);
+    final presets = json['cp'];
+    if (presets is Map) {
+      presets.forEach((key, value) {
+        if (value is Map) {
+          customPresets['$key'] = Map<String, Object?>.from(value);
+        }
+      });
+    }
+  }
+
+  void save() {
+    final file = _file;
+    if (file == null) return;
+    try {
+      file.writeAsStringSync(jsonEncode(toJson()));
+    } catch (_) {}
+  }
+
+  Map<String, Object?> toJson() => {
+    'e': enabled,
+    'p': preampDb,
+    'ac': autoClip,
+    'b': [for (final b in bands) b.toJson()],
+    'd': dynamics.toJson(),
+    'cp': customPresets,
+  };
+
+  /// Largest positive band gain; the auto-clip preamp cancels it so the summed
+  /// response never pushes the signal above 0 dBFS.
+  double get maxGain => bands
+      .where((b) => b.enabled)
+      .fold<double>(0, (m, b) => math.max(m, b.gain));
+
+  double get effectivePreamp => autoClip ? -maxGain : preampDb;
+
+  bool get hasActiveFilter =>
+      enabled &&
+      (effectivePreamp.abs() > 0.01 ||
+          bands.any((b) => b.enabled && b.gain.abs() >= 0.01) ||
+          dynamics.enabled);
+
+  /// Combined EQ response in dB at [freq], used to draw the live curve.
+  double responseDb(double freq, {double sampleRate = 48000}) {
+    var db = effectivePreamp;
+    for (final b in bands) {
+      if (!b.enabled || b.gain.abs() < 0.005) continue;
+      db += Biquad.compute(
+        b.type,
+        b.freq,
+        b.gain,
+        b.q,
+        sampleRate,
+      ).magnitudeDb(freq, sampleRate);
+    }
+    return db;
+  }
+
+  /// Build the mpv `af` value. An empty string fully bypasses DSP so the
+  /// non-DAC / bit-perfect path is untouched when DSP is off.
+  String buildFilterGraph() {
+    if (!hasActiveFilter) return '';
+    final filters = <String>[];
+    final pre = effectivePreamp;
+    if (pre.abs() > 0.01) {
+      filters.add('volume=${_lin(pre).toStringAsFixed(4)}');
+    }
+    for (final b in bands) {
+      if (!b.enabled || b.gain.abs() < 0.01) continue;
+      final f = b.freq.toStringAsFixed(1);
+      final g = b.gain.toStringAsFixed(2);
+      final q = b.q.toStringAsFixed(3);
+      switch (b.type) {
+        case DspFilterType.lowShelf:
+          filters.add('bass=f=$f:g=$g:width_type=q:w=$q');
+        case DspFilterType.highShelf:
+          filters.add('treble=f=$f:g=$g:width_type=q:w=$q');
+        case DspFilterType.peaking:
+          filters.add('equalizer=f=$f:width_type=q:w=$q:g=$g');
+      }
+    }
+    if (dynamics.enabled) {
+      filters.add(
+        'acompressor=threshold=${_lin(dynamics.thresholdDb).toStringAsFixed(4)}'
+        ':ratio=${dynamics.ratio.toStringAsFixed(2)}'
+        ':attack=${dynamics.attackMs.toStringAsFixed(1)}'
+        ':release=${dynamics.releaseMs.toStringAsFixed(1)}'
+        ':makeup=${_lin(dynamics.makeupDb).toStringAsFixed(4)}',
+      );
+      if (dynamics.limiterEnabled) {
+        filters.add(
+          'alimiter=limit=${_lin(dynamics.limiterDb).toStringAsFixed(4)}',
+        );
+      }
+    }
+    if (filters.isEmpty) return '';
+    return 'lavfi=[${filters.join(',')}]';
+  }
+
+  static double _lin(double db) => math.pow(10.0, db / 20.0).toDouble();
+
+  /// Public trigger for UI edits so listeners (the audio handler) re-apply the
+  /// filter chain without exposing the protected [notifyListeners].
+  void notify() => notifyListeners();
+
+  void resetFlat() {
+    for (final b in bands) {
+      b.gain = 0;
+    }
+    preampDb = 0;
+    notifyListeners();
+    save();
+  }
+
+  void applyPreset(Map<String, Object?> preset) {
+    final rawBands = preset['b'];
+    if (rawBands is List) {
+      for (var i = 0; i < bands.length && i < rawBands.length; i++) {
+        final item = rawBands[i];
+        if (item is Map) bands[i].gain = (item['g'] as num?)?.toDouble() ?? 0;
+      }
+    }
+    preampDb = (preset['p'] as num?)?.toDouble() ?? 0;
+    notifyListeners();
+    save();
+  }
+
+  Map<String, Object?> snapshotPreset() => {
+    'p': preampDb,
+    'b': [
+      for (final b in bands) {'g': b.gain},
+    ],
+  };
+
+  String exportJson() => const JsonEncoder.withIndent('  ').convert(toJson());
+
+  bool importJson(String text) {
+    try {
+      final json = jsonDecode(text);
+      if (json is! Map) return false;
+      _loadFrom(json);
+      notifyListeners();
+      save();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Map<String, Map<String, Object?>> get builtInPresets => {
+    'Flat': {
+      'p': 0.0,
+      'b': [
+        for (final _ in defaultFreqs) {'g': 0.0},
+      ],
+    },
+    'Bass': {
+      'p': -2.0,
+      'b': [
+        {'g': 6.0},
+        {'g': 5.0},
+        {'g': 3.0},
+        {'g': 1.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+      ],
+    },
+    'Vocal': {
+      'p': -2.0,
+      'b': [
+        {'g': -2.0},
+        {'g': -1.0},
+        {'g': 0.0},
+        {'g': 2.0},
+        {'g': 4.0},
+        {'g': 4.0},
+        {'g': 3.0},
+        {'g': 2.0},
+        {'g': 0.0},
+        {'g': -1.0},
+      ],
+    },
+    'Treble': {
+      'p': -2.0,
+      'b': [
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 0.0},
+        {'g': 1.0},
+        {'g': 3.0},
+        {'g': 5.0},
+        {'g': 6.0},
+        {'g': 6.0},
+      ],
+    },
+  };
+}
+
+final dspSettings = DspSettings();
