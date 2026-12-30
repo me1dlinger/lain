@@ -7,6 +7,7 @@
 
 | 编号 | 功能点 | 提交 | 主要涉及文件 | 回滚注意 |
 | --- | --- | --- | --- | --- |
+| F142 | USB DAC 自动识别 + DSP 工作室（参数均衡/动态，参考 tsrossa） | `53bab39`、`fbecba2` | `android .../UsbDacController.kt`（新，UsbManager/AudioManager 热插拔只读上报）、`MainActivity.kt`（注册通道）、`lib/base/services/usb_dac_service.dart`（新）、`lib/base/data/dsp.dart`（新，RBJ biquad + lavfi 图 + 预设 + 迁移）、`lib/base/widgets/dsp_studio_page.dart` / `usb_dac_page.dart`（新）、`audio_handler.dart`（applyEqualizer 改 lavfi）、`settings_list.dart`、删除 `equalizer.dart`、l10n、`test/dsp_test.dart`（新） | DSP 关闭时 af 为空完全 bypass，非 DAC 路由不变；回滚需恢复旧 superequalizer 与 equalizer.dart、移除 USB 通道与 DSP 页 |
 | F141 | 粉彩主题无封面改用高斯模糊灰底（取代 F138 的白底） | `6796db2` | `lib/base/widgets/vivid_backdrop.dart`（新增 VividGreyBackdrop，picture 为空时作为封面替身并保留模糊层/页底蒙层）、`lib/layer/layers_manager.dart`（无封面时画灰场、保留模糊层、Material 恢复为 pageBackgroundColor）、`test/vivid_empty_backdrop_test.dart`（改为断言灰场与模糊层） | 回滚恢复 picture 为空时的白底短路（F138 行为）并还原测试；VividGreyBackdrop 可保留 |
 | F140 | 冷启动恢复暂停不计入音乐记忆 | `461d15d` | `lib/base/data/playback_journal.dart`（JournalSession.startedAt 可变 + playbackStarted（不落盘）、notePlaying 首次播放才开始并重置开始时间、pending start、_save 过滤未播放会话、isVisibleMemory）、`lib/base/widgets/session_diary_page.dart`（_isVisible 委托 isVisibleMemory）、`test/playback_journal_test.dart`（新增 3 用例） | 回滚恢复 _isVisible 以 queue.isNotEmpty 判断当前会话、notePlaying 只更新 lastActivityAt；日志格式未变，回滚安全 |
 | F139 | 专辑时间轴字号跟随全局并再小 15% | `116d9b2` | `lib/base/widgets/album_timeline_page.dart`（外层 MediaQuery textScaler 0.85） | 回滚去掉页面外层 MediaQuery，恢复按全局字号原样显示 |
