@@ -175,6 +175,7 @@ class _DspStudioPageState extends State<DspStudioPage> {
             l10n.dspExportImport,
             _exportImport,
           ),
+          _chip(Icons.auto_fix_high_rounded, l10n.dspAutoEq, _autoEq),
           _chip(Icons.restart_alt_rounded, l10n.dspResetFlat, () {
             _dsp.resetFlat();
             _changed();
@@ -222,14 +223,17 @@ class _DspStudioPageState extends State<DspStudioPage> {
                 return GestureDetector(
                   onPanDown: (d) => _dragGraph(d.localPosition, size),
                   onPanUpdate: (d) => _dragGraph(d.localPosition, size),
-                  child: CustomPaint(
-                    size: size,
-                    painter: _ResponsePainter(
-                      dsp: _dsp,
-                      selected: _selectedBand,
-                      grid: _text.withAlpha(26),
-                      curve: _accent,
-                      node: _text,
+                  child: ClipRect(
+                    child: CustomPaint(
+                      size: size,
+                      painter: _ResponsePainter(
+                        dsp: _dsp,
+                        revision: _dsp.revision,
+                        selected: _selectedBand,
+                        grid: _text.withAlpha(26),
+                        curve: _accent,
+                        node: _text,
+                      ),
                     ),
                   ),
                 );
@@ -416,6 +420,12 @@ class _DspStudioPageState extends State<DspStudioPage> {
         return Icons.trending_up_rounded;
       case DspFilterType.peaking:
         return Icons.graphic_eq_rounded;
+      case DspFilterType.lowPass:
+        return Icons.arrow_downward_rounded;
+      case DspFilterType.highPass:
+        return Icons.arrow_upward_rounded;
+      case DspFilterType.notch:
+        return Icons.remove_circle_outline_rounded;
     }
   }
 
@@ -435,22 +445,44 @@ class _DspStudioPageState extends State<DspStudioPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${l10n.dspBand} ${_selectedBand + 1} · ${_formatFreq(band.freq)} Hz',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: _text,
-            ),
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
+              Expanded(
+                child: Text(
+                  '${l10n.dspBand} ${_selectedBand + 1} · ${_formatFreq(band.freq)} Hz',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: _text,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 24,
+                child: FittedBox(
+                  fit: BoxFit.fitHeight,
+                  child: Switch(
+                    value: band.enabled,
+                    onChanged: (v) {
+                      band.enabled = v;
+                      _changed();
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
               _typeButton(band, DspFilterType.lowShelf, l10n.dspLowShelf),
-              const SizedBox(width: 6),
               _typeButton(band, DspFilterType.peaking, l10n.dspPeaking),
-              const SizedBox(width: 6),
               _typeButton(band, DspFilterType.highShelf, l10n.dspHighShelf),
+              _typeButton(band, DspFilterType.lowPass, l10n.dspLowPass),
+              _typeButton(band, DspFilterType.highPass, l10n.dspHighPass),
+              _typeButton(band, DspFilterType.notch, l10n.dspNotch),
             ],
           ),
           const SizedBox(height: 8),
@@ -473,29 +505,27 @@ class _DspStudioPageState extends State<DspStudioPage> {
 
   Widget _typeButton(DspBand band, DspFilterType type, String label) {
     final selected = band.type == type;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          band.type = type;
-          _changed();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? _accent.withAlpha(40) : _text.withAlpha(12),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
-              color: selected ? _accent.withAlpha(90) : _text.withAlpha(20),
-            ),
+    return GestureDetector(
+      onTap: () {
+        band.type = type;
+        _changed();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected ? _accent.withAlpha(40) : _text.withAlpha(12),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: selected ? _accent.withAlpha(90) : _text.withAlpha(20),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? _text : _text.withAlpha(160),
-            ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? _text : _text.withAlpha(160),
           ),
         ),
       ),
@@ -570,6 +600,7 @@ class _DspStudioPageState extends State<DspStudioPage> {
                     _dsp.applyPreset(entry.value);
                     _changed();
                   },
+                  onLongPress: () => _deletePreset(entry.key),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -743,10 +774,81 @@ class _DspStudioPageState extends State<DspStudioPage> {
       _changed();
     }
   }
+
+  Future<void> _autoEq() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dspAutoEq),
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: controller,
+            maxLines: 10,
+            autofocus: true,
+            decoration: InputDecoration(hintText: l10n.dspAutoEqHint),
+            style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: _dsp.exportAutoEq()));
+              Navigator.pop(context);
+            },
+            child: Text(l10n.dspAutoEqExport),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'import'),
+            child: Text(l10n.dspAutoEqImport),
+          ),
+        ],
+      ),
+    );
+    if (result == 'import') {
+      final ok = _dsp.importAutoEq(controller.text);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ok ? l10n.dspImported : l10n.dspImportFailed)),
+        );
+      }
+      _changed();
+    }
+  }
+
+  Future<void> _deletePreset(String name) async {
+    if (!_dsp.customPresets.containsKey(name)) return;
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.dspDeletePreset),
+        content: Text(name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      _dsp.customPresets.remove(name);
+      _dsp.save();
+      _changed();
+    }
+  }
 }
 
 class _ResponsePainter extends CustomPainter {
   final DspSettings dsp;
+  final int revision;
   final int selected;
   final Color grid;
   final Color curve;
@@ -754,6 +856,7 @@ class _ResponsePainter extends CustomPainter {
 
   _ResponsePainter({
     required this.dsp,
+    required this.revision,
     required this.selected,
     required this.grid,
     required this.curve,
@@ -761,38 +864,59 @@ class _ResponsePainter extends CustomPainter {
   });
 
   static double _log(double f) => math.log(f) / math.ln10;
+  static double _freqToT(double f) =>
+      (_log(f) - _log(20)) / (_log(20000) - _log(20));
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Keep everything inside the graph bounds; a sharp peak must never bleed
+    // into the neighbouring cards.
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height));
+
     final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    // Horizontal dB gridlines at +12/0/-12 and vertical decade lines.
-    for (final g in [12.0, 0.0, -12.0]) {
+    for (final g in [12.0, 6.0, 0.0, -6.0, -12.0]) {
       final y = ((12 - g) / 24) * size.height;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     for (final f in [100.0, 1000.0, 10000.0]) {
-      final x = ((_log(f) - _log(20)) / (_log(20000) - _log(20))) * size.width;
+      final x = _freqToT(f) * size.width;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
     }
 
     final path = Path();
-    const steps = 120;
+    final fill = Path();
+    const steps = 160;
     for (var i = 0; i <= steps; i++) {
       final t = i / steps;
       final freq = math
           .pow(10, _log(20) + t * (_log(20000) - _log(20)))
           .toDouble();
-      final db = dsp.responseDb(freq).clamp(-24.0, 24.0);
+      final db = dsp.responseDb(freq).clamp(-12.0, 12.0);
       final x = t * size.width;
       final y = ((12 - db) / 24) * size.height;
       if (i == 0) {
         path.moveTo(x, y);
+        fill.moveTo(x, size.height);
+        fill.lineTo(x, y);
       } else {
         path.lineTo(x, y);
+        fill.lineTo(x, y);
       }
     }
+    fill.lineTo(size.width, size.height);
+    fill.close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [curve.withAlpha(56), curve.withAlpha(8)],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
     canvas.drawPath(
       path,
       Paint()
@@ -803,9 +927,8 @@ class _ResponsePainter extends CustomPainter {
 
     for (var i = 0; i < dsp.bands.length; i++) {
       final b = dsp.bands[i];
-      final x =
-          ((_log(b.freq) - _log(20)) / (_log(20000) - _log(20))) * size.width;
-      final y = ((12 - b.gain.clamp(-12, 12)) / 24) * size.height;
+      final x = _freqToT(b.freq) * size.width;
+      final y = ((12 - b.gain.clamp(-12.0, 12.0)) / 24) * size.height;
       final isSel = i == selected;
       canvas.drawCircle(
         Offset(x, y),
@@ -823,9 +946,13 @@ class _ResponsePainter extends CustomPainter {
         );
       }
     }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _ResponsePainter old) =>
-      old.dsp != dsp || old.selected != selected || old.curve != curve;
+      old.revision != revision ||
+      old.selected != selected ||
+      old.curve != curve ||
+      old.grid != grid;
 }

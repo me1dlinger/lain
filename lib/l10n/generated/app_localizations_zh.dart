@@ -716,6 +716,90 @@ class AppLocalizationsZh extends AppLocalizations {
       '识别为自动且只读；音频路由仍由 Android 管理，扬声器 / 蓝牙 / 有线播放不受影响。DSP 可选且可完全 bypass。';
 
   @override
+  String get dspAutoEq => 'AutoEQ';
+
+  @override
+  String get dspAutoEqHint => '粘贴 AutoEQ / Equalizer APO 参数均衡文本';
+
+  @override
+  String get dspAutoEqExport => '导出 AutoEQ';
+
+  @override
+  String get dspAutoEqImport => '导入 AutoEQ';
+
+  @override
+  String get dspLowPass => '低通';
+
+  @override
+  String get dspHighPass => '高通';
+
+  @override
+  String get dspNotch => '陷波';
+
+  @override
+  String get dspDeletePreset => '删除预设';
+
+  @override
+  String get usbDacUsbId => 'USB ID';
+
+  @override
+  String get usbDacTransfer => '传输状态';
+
+  @override
+  String get usbDacStable => '稳定';
+
+  @override
+  String get usbDacBufferTarget => '目标缓冲';
+
+  @override
+  String get usbDacRate => '输出采样率';
+
+  @override
+  String get usbDacDepth => '输出位深度';
+
+  @override
+  String get usbDacAuto => '自适应';
+
+  @override
+  String get usbDacVolume => 'USB 音量';
+
+  @override
+  String get usbDacVolumeMode => '音量控制';
+
+  @override
+  String get usbDacVolSystem => '系统 / 硬件';
+
+  @override
+  String get usbDacVolSoftware => '软件';
+
+  @override
+  String get usbDacHeadroom => '数字余量';
+
+  @override
+  String get usbDacDither => 'TPDF 抖动';
+
+  @override
+  String get usbDacFgBuffer => '前台缓冲区';
+
+  @override
+  String get usbDacBitFallback => '位深兼容';
+
+  @override
+  String get usbDacChanFallback => '声道兼容';
+
+  @override
+  String get usbDacSource => '源文件';
+
+  @override
+  String get usbDacPlaybackStream => '播放流';
+
+  @override
+  String get usbDacEndpoint => 'DAC 端点';
+
+  @override
+  String get usbDacOnlyWhenConnected => '连接 USB DAC 后可调整输出格式';
+
+  @override
   String get more => '更多';
 
   @override

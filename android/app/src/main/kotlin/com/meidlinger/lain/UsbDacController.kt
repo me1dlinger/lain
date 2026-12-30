@@ -48,6 +48,17 @@ class UsbDacController(private val context: Context) {
                     requestPermission()
                     result.success(true)
                 }
+                "getVolume" -> result.success(readVolume())
+                "setVolume" -> {
+                    val v = (call.argument<Double>("value") ?: 1.0).coerceIn(0.0, 1.0)
+                    val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    audioManager.setStreamVolume(
+                        AudioManager.STREAM_MUSIC,
+                        Math.round(v * max).toInt(),
+                        0
+                    )
+                    result.success(readVolume())
+                }
                 else -> result.notImplemented()
             }
         }
@@ -128,6 +139,14 @@ class UsbDacController(private val context: Context) {
             "currentRate" to currentRate,
             "hasPermission" to (device != null && usbManager.hasPermission(device)),
         )
+    }
+
+    private fun readVolume(): Map<String, Any?> {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val value = if (max > 0) cur.toDouble() / max else 0.0
+        val db = if (value > 0) 20 * Math.log10(value) else -96.0
+        return mapOf("value" to value, "db" to db, "max" to max, "current" to cur)
     }
 
     private fun requestPermission() {

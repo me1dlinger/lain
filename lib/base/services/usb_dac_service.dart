@@ -102,6 +102,28 @@ class UsbDacService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// System music-stream volume (maps to DAC hardware volume on most dongles).
+  Future<Map<String, double>> readVolume() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'getVolume',
+      );
+      if (raw != null) {
+        return {
+          'value': (raw['value'] as num?)?.toDouble() ?? 1,
+          'db': (raw['db'] as num?)?.toDouble() ?? 0,
+        };
+      }
+    } catch (_) {}
+    return {'value': 1, 'db': 0};
+  }
+
+  Future<void> setVolume(double value) async {
+    try {
+      await _channel.invokeMethod<bool>('setVolume', {'value': value});
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _sub?.cancel();

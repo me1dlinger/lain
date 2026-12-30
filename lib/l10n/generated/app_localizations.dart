@@ -1478,6 +1478,174 @@ abstract class AppLocalizations {
   /// **'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.'**
   String get usbDacNote;
 
+  /// No description provided for @dspAutoEq.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEQ'**
+  String get dspAutoEq;
+
+  /// No description provided for @dspAutoEqHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an AutoEQ / Equalizer APO parametric profile'**
+  String get dspAutoEqHint;
+
+  /// No description provided for @dspAutoEqExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export AutoEQ'**
+  String get dspAutoEqExport;
+
+  /// No description provided for @dspAutoEqImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import AutoEQ'**
+  String get dspAutoEqImport;
+
+  /// No description provided for @dspLowPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Low Pass'**
+  String get dspLowPass;
+
+  /// No description provided for @dspHighPass.
+  ///
+  /// In en, this message translates to:
+  /// **'High Pass'**
+  String get dspHighPass;
+
+  /// No description provided for @dspNotch.
+  ///
+  /// In en, this message translates to:
+  /// **'Notch'**
+  String get dspNotch;
+
+  /// No description provided for @dspDeletePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset'**
+  String get dspDeletePreset;
+
+  /// No description provided for @usbDacUsbId.
+  ///
+  /// In en, this message translates to:
+  /// **'USB ID'**
+  String get usbDacUsbId;
+
+  /// No description provided for @usbDacTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer status'**
+  String get usbDacTransfer;
+
+  /// No description provided for @usbDacStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get usbDacStable;
+
+  /// No description provided for @usbDacBufferTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target buffer'**
+  String get usbDacBufferTarget;
+
+  /// No description provided for @usbDacRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Output sample rate'**
+  String get usbDacRate;
+
+  /// No description provided for @usbDacDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Output bit depth'**
+  String get usbDacDepth;
+
+  /// No description provided for @usbDacAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive'**
+  String get usbDacAuto;
+
+  /// No description provided for @usbDacVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'USB volume'**
+  String get usbDacVolume;
+
+  /// No description provided for @usbDacVolumeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume control'**
+  String get usbDacVolumeMode;
+
+  /// No description provided for @usbDacVolSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System / hardware'**
+  String get usbDacVolSystem;
+
+  /// No description provided for @usbDacVolSoftware.
+  ///
+  /// In en, this message translates to:
+  /// **'Software'**
+  String get usbDacVolSoftware;
+
+  /// No description provided for @usbDacHeadroom.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital headroom'**
+  String get usbDacHeadroom;
+
+  /// No description provided for @usbDacDither.
+  ///
+  /// In en, this message translates to:
+  /// **'TPDF dither'**
+  String get usbDacDither;
+
+  /// No description provided for @usbDacFgBuffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreground buffer'**
+  String get usbDacFgBuffer;
+
+  /// No description provided for @usbDacBitFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Bit-depth fallback'**
+  String get usbDacBitFallback;
+
+  /// No description provided for @usbDacChanFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel fallback'**
+  String get usbDacChanFallback;
+
+  /// No description provided for @usbDacSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get usbDacSource;
+
+  /// No description provided for @usbDacPlaybackStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback stream'**
+  String get usbDacPlaybackStream;
+
+  /// No description provided for @usbDacEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'DAC endpoint'**
+  String get usbDacEndpoint;
+
+  /// No description provided for @usbDacOnlyWhenConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a USB DAC to adjust output format'**
+  String get usbDacOnlyWhenConnected;
+
   /// No description provided for @more.
   ///
   /// In en, this message translates to:

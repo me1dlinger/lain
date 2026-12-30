@@ -54,6 +54,8 @@ import 'package:lain/base/utils/dynamic_lyrics_page_route.dart';
 import 'package:lain/base/utils/common_utils.dart';
 import 'package:lain/base/utils/path.dart';
 import 'package:lain/base/data/dsp.dart';
+import 'package:lain/base/data/usb_output_settings.dart';
+import 'package:lain/base/services/usb_dac_service.dart';
 import 'package:lain/base/widgets/lyric_list_view.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/stats.dart';
@@ -441,6 +443,8 @@ class MyAudioHandler extends BaseAudioHandler {
     trackTransitionSecondsNotifier.addListener(_onTransitionSettingsChanged);
     abLoop.enabled.addListener(_onAbLoopChanged);
     dspSettings.addListener(_onDspChanged);
+    usbOutputSettings.addListener(_onDspChanged);
+    usbDacService.addListener(_onDspChanged);
 
     if (Platform.isIOS) {
       (_player.platform as NativePlayer).setProperty('audio-exclusive', 'yes');
@@ -4888,14 +4892,54 @@ class MyAudioHandler extends BaseAudioHandler {
     _dspDebounce = Timer(const Duration(milliseconds: 150), applyEqualizer);
   }
 
-  /// Applies the DSP studio (parametric EQ + preamp + dynamics) as an mpv
-  /// lavfi filter chain. When DSP is off the chain is empty, leaving the
-  /// normal / non-DAC playback path bit-for-bit untouched.
+  /// Applies the DSP studio (parametric EQ + preamp + dynamics) plus the USB
+  /// output stage (headroom / resample / format / dither) as one mpv lavfi
+  /// chain. When DSP is off and no USB output override is active the chain is
+  /// empty, leaving the normal / non-DAC path bit-for-bit untouched.
   Future<void> applyEqualizer() async {
     await dspSettings.ensureLoaded();
-    final af = dspSettings.buildFilterGraph();
-    await (_player.platform as NativePlayer).setProperty('af', af);
+    await usbOutputSettings.ensureLoaded();
+    final platform = _player.platform;
+    if (platform is! NativePlayer) return;
+    final usb = usbDacService.info.connected;
+    final filters = <String>[
+      if (dspSettings.enabled) ...dspSettings.filterList(),
+      ...usbOutputSettings.outputFilters(usbConnected: usb),
+    ];
+    final af = filters.isEmpty ? '' : 'lavfi=[${filters.join(',')}]';
+    await platform.setProperty('af', af);
+    await platform.setProperty(
+      'audio-buffer',
+      (usbOutputSettings.bufferMs / 1000).toStringAsFixed(3),
+    );
+    await platform.setProperty(
+      'audio-channels',
+      usb && usbOutputSettings.channelFallback ? 'stereo' : 'auto',
+    );
+    if (usbOutputSettings.volumeMode == 'software') {
+      await _player.setVolume(usbOutputSettings.volume * 100);
+    }
     saveEqualizerState();
+    usbOutputSettings.save();
+  }
+
+  /// Live output parameters mpv reports (format / rate / channels), used by
+  /// the DAC signal-path view.
+  Future<Map<String, dynamic>> readAudioOutParams() async {
+    final platform = _player.platform;
+    if (platform is! NativePlayer) return {};
+    try {
+      final format = await platform.getProperty('audio-out-params/format');
+      final rate = await platform.getProperty('audio-out-params/samplerate');
+      final channels = await platform.getProperty('audio-out-params/channels');
+      return {
+        'format': format,
+        'samplerate': int.tryParse('$rate'),
+        'channels': int.tryParse('$channels'),
+      };
+    } catch (_) {
+      return {};
+    }
   }
 }
 

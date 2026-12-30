@@ -720,6 +720,92 @@ class AppLocalizationsEn extends AppLocalizations {
       'Detection is automatic and read-only; Android keeps owning audio routing, so speaker / Bluetooth / wired playback is unchanged. DSP is optional and fully bypassable.';
 
   @override
+  String get dspAutoEq => 'AutoEQ';
+
+  @override
+  String get dspAutoEqHint =>
+      'Paste an AutoEQ / Equalizer APO parametric profile';
+
+  @override
+  String get dspAutoEqExport => 'Export AutoEQ';
+
+  @override
+  String get dspAutoEqImport => 'Import AutoEQ';
+
+  @override
+  String get dspLowPass => 'Low Pass';
+
+  @override
+  String get dspHighPass => 'High Pass';
+
+  @override
+  String get dspNotch => 'Notch';
+
+  @override
+  String get dspDeletePreset => 'Delete preset';
+
+  @override
+  String get usbDacUsbId => 'USB ID';
+
+  @override
+  String get usbDacTransfer => 'Transfer status';
+
+  @override
+  String get usbDacStable => 'Stable';
+
+  @override
+  String get usbDacBufferTarget => 'Target buffer';
+
+  @override
+  String get usbDacRate => 'Output sample rate';
+
+  @override
+  String get usbDacDepth => 'Output bit depth';
+
+  @override
+  String get usbDacAuto => 'Adaptive';
+
+  @override
+  String get usbDacVolume => 'USB volume';
+
+  @override
+  String get usbDacVolumeMode => 'Volume control';
+
+  @override
+  String get usbDacVolSystem => 'System / hardware';
+
+  @override
+  String get usbDacVolSoftware => 'Software';
+
+  @override
+  String get usbDacHeadroom => 'Digital headroom';
+
+  @override
+  String get usbDacDither => 'TPDF dither';
+
+  @override
+  String get usbDacFgBuffer => 'Foreground buffer';
+
+  @override
+  String get usbDacBitFallback => 'Bit-depth fallback';
+
+  @override
+  String get usbDacChanFallback => 'Channel fallback';
+
+  @override
+  String get usbDacSource => 'Source';
+
+  @override
+  String get usbDacPlaybackStream => 'Playback stream';
+
+  @override
+  String get usbDacEndpoint => 'DAC endpoint';
+
+  @override
+  String get usbDacOnlyWhenConnected =>
+      'Connect a USB DAC to adjust output format';
+
+  @override
   String get more => 'More';
 
   @override

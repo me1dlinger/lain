@@ -7,7 +7,7 @@ import 'package:lain/base/app.dart';
 
 /// Filter shapes offered by the DSP studio, mirroring the reference player's
 /// parametric EQ (low shelf / peaking / high shelf).
-enum DspFilterType { lowShelf, peaking, highShelf }
+enum DspFilterType { lowShelf, peaking, highShelf, lowPass, highPass, notch }
 
 /// One parametric band. Frequencies follow the reference 10-band layout.
 class DspBand {
@@ -92,6 +92,27 @@ class Biquad {
         a0 = (a + 1) - (a - 1) * cosW0 + t;
         a1 = 2 * ((a - 1) + (a + 1) * cosW0);
         a2 = (a + 1) - (a - 1) * cosW0 - t;
+      case DspFilterType.lowPass:
+        b0 = (1 - cosW0) / 2;
+        b1 = 1 - cosW0;
+        b2 = (1 - cosW0) / 2;
+        a0 = 1 + alpha;
+        a1 = -2 * cosW0;
+        a2 = 1 - alpha;
+      case DspFilterType.highPass:
+        b0 = (1 + cosW0) / 2;
+        b1 = -(1 + cosW0);
+        b2 = (1 + cosW0) / 2;
+        a0 = 1 + alpha;
+        a1 = -2 * cosW0;
+        a2 = 1 - alpha;
+      case DspFilterType.notch:
+        b0 = 1;
+        b1 = -2 * cosW0;
+        b2 = 1;
+        a0 = 1 + alpha;
+        a1 = -2 * cosW0;
+        a2 = 1 - alpha;
       case DspFilterType.peaking:
         b0 = 1 + alpha * a;
         b1 = -2 * cosW0;
@@ -184,6 +205,16 @@ class DspSettings extends ChangeNotifier {
 
   File? _file;
   bool _loaded = false;
+
+  /// Bumped on every change so painters can detect edits even though this is a
+  /// long-lived singleton (identity comparison would never repaint).
+  int revision = 0;
+
+  @override
+  void notifyListeners() {
+    revision++;
+    super.notifyListeners();
+  }
 
   DspSettings() {
     bands = [
@@ -282,17 +313,24 @@ class DspSettings extends ChangeNotifier {
 
   double get effectivePreamp => autoClip ? -maxGain : preampDb;
 
+  static bool isPassType(DspFilterType t) =>
+      t == DspFilterType.lowPass ||
+      t == DspFilterType.highPass ||
+      t == DspFilterType.notch;
+
   bool get hasActiveFilter =>
       enabled &&
       (effectivePreamp.abs() > 0.01 ||
-          bands.any((b) => b.enabled && b.gain.abs() >= 0.01) ||
+          bands.any(
+            (b) => b.enabled && (isPassType(b.type) || b.gain.abs() >= 0.01),
+          ) ||
           dynamics.enabled);
 
   /// Combined EQ response in dB at [freq], used to draw the live curve.
   double responseDb(double freq, {double sampleRate = 48000}) {
     var db = effectivePreamp;
     for (final b in bands) {
-      if (!b.enabled || b.gain.abs() < 0.005) continue;
+      if (!b.enabled || (!isPassType(b.type) && b.gain.abs() < 0.005)) continue;
       db += Biquad.compute(
         b.type,
         b.freq,
@@ -304,17 +342,17 @@ class DspSettings extends ChangeNotifier {
     return db;
   }
 
-  /// Build the mpv `af` value. An empty string fully bypasses DSP so the
-  /// non-DAC / bit-perfect path is untouched when DSP is off.
-  String buildFilterGraph() {
-    if (!hasActiveFilter) return '';
+  /// The individual FFmpeg filters (no lavfi wrapper) so the DAC output stage
+  /// can append resample / format / dither filters to the same chain.
+  List<String> filterList() {
     final filters = <String>[];
     final pre = effectivePreamp;
     if (pre.abs() > 0.01) {
       filters.add('volume=${_lin(pre).toStringAsFixed(4)}');
     }
     for (final b in bands) {
-      if (!b.enabled || b.gain.abs() < 0.01) continue;
+      if (!b.enabled) continue;
+      if (!isPassType(b.type) && b.gain.abs() < 0.01) continue;
       final f = b.freq.toStringAsFixed(1);
       final g = b.gain.toStringAsFixed(2);
       final q = b.q.toStringAsFixed(3);
@@ -325,6 +363,12 @@ class DspSettings extends ChangeNotifier {
           filters.add('treble=f=$f:g=$g:width_type=q:w=$q');
         case DspFilterType.peaking:
           filters.add('equalizer=f=$f:width_type=q:w=$q:g=$g');
+        case DspFilterType.lowPass:
+          filters.add('lowpass=f=$f:width_type=q:w=$q');
+        case DspFilterType.highPass:
+          filters.add('highpass=f=$f:width_type=q:w=$q');
+        case DspFilterType.notch:
+          filters.add('bandreject=f=$f:width_type=q:w=$q');
       }
     }
     if (dynamics.enabled) {
@@ -341,6 +385,14 @@ class DspSettings extends ChangeNotifier {
         );
       }
     }
+    return filters;
+  }
+
+  /// Build the mpv `af` value. An empty string fully bypasses DSP so the
+  /// non-DAC / bit-perfect path is untouched when DSP is off.
+  String buildFilterGraph() {
+    if (!hasActiveFilter) return '';
+    final filters = filterList();
     if (filters.isEmpty) return '';
     return 'lavfi=[${filters.join(',')}]';
   }
@@ -393,6 +445,110 @@ class DspSettings extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Import an AutoEQ / Equalizer APO parametric profile (Preamp + Filter
+  /// lines). Mirrors the reference importer's tolerant token handling.
+  bool importAutoEq(String text) {
+    final plain = text
+        .replaceAll('−', '-')
+        .replaceAll(' ', ' ')
+        .replaceAll('⁄', '/')
+        .replaceAll(' ', ' ');
+    final preampRe = RegExp(
+      r'preamp:\s*(-?\d+(?:\.\d+)?)\s*dB',
+      caseSensitive: false,
+    );
+    final filterRe = RegExp(
+      r'filter\s*(\d+):\s*(ON|OFF)\s+([A-Za-z]+)\s+Fc\s*(\d+(?:\.\d+)?)\s*Hz'
+      r'(?:\s+Gain\s*(-?\d+(?:\.\d+)?)\s*dB)?(?:\s+Q\s*(\d+(?:\.\d+)?))?',
+      caseSensitive: false,
+    );
+    final preampMatch = preampRe.firstMatch(plain);
+    var count = 0;
+    for (final m in filterRe.allMatches(plain)) {
+      final slot = (int.tryParse(m.group(1)!) ?? (count + 1)) - 1;
+      if (slot < 0 || slot >= bands.length) continue;
+      final type = _autoEqType(m.group(3)!);
+      if (type == null) continue;
+      final b = bands[slot];
+      b.type = type;
+      b.freq = double.tryParse(m.group(4)!) ?? b.freq;
+      b.gain = isPassType(type) ? 0 : (double.tryParse(m.group(5) ?? '') ?? 0);
+      b.q = double.tryParse(m.group(6) ?? '') ?? 0.707;
+      b.enabled = m.group(2)!.toUpperCase() == 'ON';
+      count++;
+    }
+    if (count == 0) return false;
+    if (preampMatch != null) {
+      preampDb = double.tryParse(preampMatch.group(1)!) ?? 0;
+      autoClip = false;
+    }
+    enabled = true;
+    notifyListeners();
+    save();
+    return true;
+  }
+
+  static DspFilterType? _autoEqType(String code) {
+    switch (code.toUpperCase()) {
+      case 'PK':
+      case 'PEQ':
+        return DspFilterType.peaking;
+      case 'LS':
+      case 'LSC':
+      case 'LSQ':
+        return DspFilterType.lowShelf;
+      case 'HS':
+      case 'HSC':
+      case 'HSQ':
+        return DspFilterType.highShelf;
+      case 'LP':
+      case 'LPQ':
+        return DspFilterType.lowPass;
+      case 'HP':
+      case 'HPQ':
+        return DspFilterType.highPass;
+      case 'NO':
+      case 'NOTCH':
+        return DspFilterType.notch;
+      default:
+        return null;
+    }
+  }
+
+  static String _autoEqCode(DspFilterType t) {
+    switch (t) {
+      case DspFilterType.peaking:
+        return 'PK';
+      case DspFilterType.lowShelf:
+        return 'LSC';
+      case DspFilterType.highShelf:
+        return 'HSC';
+      case DspFilterType.lowPass:
+        return 'LPQ';
+      case DspFilterType.highPass:
+        return 'HPQ';
+      case DspFilterType.notch:
+        return 'NO';
+    }
+  }
+
+  /// Export as AutoEQ / Equalizer APO parametric text.
+  String exportAutoEq() {
+    final sb = StringBuffer(
+      'Preamp: ${effectivePreamp.toStringAsFixed(1)} dB\n',
+    );
+    for (var idx = 0; idx < bands.length; idx++) {
+      final b = bands[idx];
+      if (!b.enabled) continue;
+      if (!isPassType(b.type) && b.gain.abs() < 0.01) continue;
+      sb.write(
+        'Filter ${idx + 1}: ON ${_autoEqCode(b.type)} Fc ${b.freq.toStringAsFixed(0)} Hz '
+        'Gain ${b.gain.toStringAsFixed(1)} dB Q ${b.q.toStringAsFixed(2)}\n',
+      );
+    }
+    return sb.toString();
   }
 
   static Map<String, Map<String, Object?>> get builtInPresets => {
