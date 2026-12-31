@@ -1658,6 +1658,12 @@ abstract class AppLocalizations {
   /// **'Live buffer ahead'**
   String get usbDacBufferLevel;
 
+  /// No description provided for @usbDacLiveWaterline.
+  ///
+  /// In en, this message translates to:
+  /// **'Live foreground buffer'**
+  String get usbDacLiveWaterline;
+
   /// No description provided for @usbDacBackgroundBuffer.
   ///
   /// In en, this message translates to:

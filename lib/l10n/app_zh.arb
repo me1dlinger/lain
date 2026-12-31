@@ -259,6 +259,7 @@
   "usbDacExclusive": "USB DAC 独占",
   "usbDacOff": "已关闭",
   "usbDacBufferLevel": "当前缓冲水位",
+  "usbDacLiveWaterline": "前台实时水位",
   "usbDacBackgroundBuffer": "后台缓冲区",
   "dspFaderHint": "长按推子后拖动",
   "autoEqTitle": "AutoEQ 耳机配置",

@@ -811,6 +811,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usbDacBufferLevel => 'Live buffer ahead';
 
   @override
+  String get usbDacLiveWaterline => 'Live foreground buffer';
+
+  @override
   String get usbDacBackgroundBuffer => 'Background buffer';
 
   @override

@@ -315,6 +315,7 @@
   "usbDacExclusive": "USB DAC exclusive",
   "usbDacOff": "Off",
   "usbDacBufferLevel": "Live buffer ahead",
+  "usbDacLiveWaterline": "Live foreground buffer",
   "usbDacBackgroundBuffer": "Background buffer",
   "dspFaderHint": "Long-press a fader to drag",
   "autoEqTitle": "AutoEQ Headphone Profiles",

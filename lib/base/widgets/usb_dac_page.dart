@@ -274,18 +274,34 @@ class _UsbDacPageState extends State<UsbDacPage> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            '${_out.bufferMs} ms',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: _text,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            l10n.usbDacFgBuffer,
-            style: TextStyle(fontSize: 11, color: _text.withAlpha(140)),
+          Builder(
+            builder: (context) {
+              final liveExclusive =
+                  audioHandler.isUsbExclusiveActive && level != null;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    liveExclusive
+                        ? '${level.round()} ms'
+                        : '${_out.bufferMs} ms',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: _text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(
+                    liveExclusive ? l10n.usbDacLiveWaterline : l10n.usbDacFgBuffer,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: _text.withAlpha(140),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 10),
           Container(height: 1, color: _text.withAlpha(20)),

@@ -56,6 +56,7 @@ import 'package:lain/base/utils/path.dart';
 import 'package:lain/base/data/dsp.dart';
 import 'package:lain/base/data/usb_output_settings.dart';
 import 'package:lain/base/services/usb_dac_service.dart';
+import 'package:lain/base/services/usb_dac_exclusive.dart';
 import 'package:lain/base/widgets/lyric_list_view.dart';
 import 'package:lain/base/data/history.dart';
 import 'package:lain/base/data/stats.dart';
@@ -262,6 +263,25 @@ class MyAudioHandler extends BaseAudioHandler {
 
   Timer? _positionTimer;
 
+  // ---- Exclusive USB DAC playback (native libusb engine) ----
+  bool _exclusiveActive = false;
+  bool _exclusiveOpening = false;
+  bool _exclusiveEndScheduled = false;
+  // ignore: unused_field
+  String? _exclusivePath;
+  String? _exclusiveBlockedSongId;
+  Duration _exclusivePosition = Duration.zero;
+  Duration _exclusiveDuration = Duration.zero;
+  Timer? _exclusiveTimer;
+  int _exclusivePlayGeneration = 0;
+  double _exclusiveVolumePercent = 100;
+  final _positionStreamCtrl = StreamController<Duration>.broadcast();
+  final _durationStreamCtrl = StreamController<Duration>.broadcast();
+
+  /// Whether the current track is being played straight to the USB DAC by the
+  /// native exclusive engine (libusb) instead of mpv.
+  bool get isUsbExclusiveActive => _exclusiveActive;
+
   /// Whether the current output is a classic Bluetooth route (A2DP/SCO). On
   /// these units metadata can be missed entirely at startup and lyric updates
   /// can sit at the old line until the unit sees a playback-state change, so
@@ -445,6 +465,7 @@ class MyAudioHandler extends BaseAudioHandler {
     dspSettings.addListener(_onDspChanged);
     usbOutputSettings.addListener(_onDspChanged);
     usbDacService.addListener(_onDspChanged);
+    usbDacExclusive.events.listen(_onExclusiveEngineEvent);
 
     if (Platform.isIOS) {
       (_player.platform as NativePlayer).setProperty('audio-exclusive', 'yes');
@@ -650,9 +671,14 @@ class MyAudioHandler extends BaseAudioHandler {
     });
 
     _player.stream.position.listen((position) {
+      if (_exclusiveActive) return;
+      _positionStreamCtrl.add(position);
       _updateCurrentLyricIndex(position);
       _enforceAbLoop(position);
       _maybeStartTrackFade(position, _player.state.duration);
+    });
+    _player.stream.duration.listen((duration) {
+      if (!_exclusiveActive) _durationStreamCtrl.add(duration);
     });
 
     _player.stream.playlist.listen((playlist) {
@@ -713,7 +739,7 @@ class MyAudioHandler extends BaseAudioHandler {
       'A-B loop: ${position.inMilliseconds}ms >= B '
       '${b.inMilliseconds}ms, back to ${a.inMilliseconds}ms',
     );
-    unawaited(_player.seek(a));
+    unawaited(seek(a));
     Future<void>.delayed(const Duration(milliseconds: 250), () {
       _abLoopSeeking = false;
     });
@@ -828,7 +854,7 @@ class MyAudioHandler extends BaseAudioHandler {
         playing: isPlayingNotifier.value,
         processingState: stop ? .idle : .ready,
         speed: _player.state.rate,
-        updatePosition: postion ?? _player.state.position,
+        updatePosition: postion ?? getPosition(),
         queueIndex: _serviceQueueIndex,
       ),
     );
@@ -1590,6 +1616,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _clearedPosition = Duration.zero;
     _endLoadGrace();
     _endStallGrace();
+    unawaited(_stopExclusiveSession());
     _player.stop();
     updateIsPlaying(false);
     updatePlaybackState(stop: true);
@@ -1905,7 +1932,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _playbackVolumeDucked = true;
     _volumeBeforeDuck = _volumeTarget;
     _cancelFade();
-    _player.setVolume(duckedVolumeScaled * 100);
+    _setPlayerVolume(duckedVolumeScaled * 100);
   }
 
   /// Gives the volume back to the level the player was using before the duck.
@@ -1919,7 +1946,7 @@ class MyAudioHandler extends BaseAudioHandler {
     }
     _wasPlayingOnLastDuck = false;
     _cancelFade();
-    _player.setVolume(
+    _setPlayerVolume(
       _volumeBeforeDuck > 0 ? _volumeBeforeDuck : _volumeTarget,
     );
   }
@@ -2037,6 +2064,10 @@ class MyAudioHandler extends BaseAudioHandler {
   /// without closing the audio device. The app still owns the queue and the
   /// media session; only the sample hand-off happens inside mpv.
   Future<void> _prepareGaplessNext({bool force = false}) async {
+    if (_exclusiveActive || _exclusiveOpening) {
+      _clearGaplessNext();
+      return;
+    }
     if (!_gaplessWanted || loadingSong || _loading || currentIndex < 0) {
       _clearGaplessNext();
       return;
@@ -2245,7 +2276,7 @@ class MyAudioHandler extends BaseAudioHandler {
     final songId = currentSongNotifier.value?.id;
     final fadeDuration = Duration(milliseconds: remainingMs);
     unawaited(() async {
-      await _fadeTo(0, duration: fadeDuration, from: _player.state.volume);
+      await _fadeTo(0, duration: fadeDuration, from: _currentPlayerVolumePercent);
       if (generation != _fadeOutGeneration ||
           currentSongNotifier.value?.id != songId ||
           !isPlayingNotifier.value) {
@@ -2510,6 +2541,7 @@ class MyAudioHandler extends BaseAudioHandler {
     // exactly how a track could show the previous one's cover.
     _broadcast.nextGeneration();
     _loading = true;
+    _exclusiveEndScheduled = false;
     abLoop.clear();
     _clearGaplessNext();
     _cancelTrackFade();
@@ -2525,12 +2557,12 @@ class MyAudioHandler extends BaseAudioHandler {
       if (_playLastSyncTime != null) {
         _playedDuration += DateTime.now().difference(_playLastSyncTime!);
       }
-      if (_player.state.duration.inSeconds > 0) {
+      if (getCurrentDuration().inSeconds > 0) {
         // The share listened to is measured in *played* time, not by how far
         // the progress bar moved: dragging it to the end adds nothing, and a
         // pause does not count either.
         double times =
-            _playedDuration.inSeconds / _player.state.duration.inSeconds;
+            _playedDuration.inSeconds / getCurrentDuration().inSeconds;
         if (times > 0.5 &&
             autoCacheSongsNotifier.value &&
             !(isStreamSource && lanDirectActive)) {
@@ -2700,13 +2732,29 @@ class MyAudioHandler extends BaseAudioHandler {
     final fadeEnabled = _fadeEnabled || longFadeIn > 0;
     if (fadeEnabled) {
       _cancelFade();
-      _player.setVolume(0);
+      _setPlayerVolume(0);
     } else {
       _restorePlayerVolume();
     }
 
+    final willUseExclusive = _isExclusiveCandidate(currentSong);
+    if (_exclusiveActive && !willUseExclusive) {
+      await _stopExclusiveSession();
+    }
+    var startedExclusive = false;
     try {
-      if (currentSong.cacheExist && !(isStreamSource && lanDirectActive)) {
+      if (willUseExclusive) {
+        final path = _exclusiveCandidatePath(currentSong)!;
+        startedExclusive = await _startExclusiveTrack(
+          currentSong,
+          path,
+          start: start,
+          fadeEnabled: fadeEnabled,
+        );
+      }
+      if (startedExclusive) {
+        // The native engine owns the audio output; mpv stays idle.
+      } else if (currentSong.cacheExist && !(isStreamSource && lanDirectActive)) {
         await _player.open(
           Media(currentSong.cachePath!, start: start),
           play: isPlayingNotifier.value,
@@ -2828,7 +2876,9 @@ class MyAudioHandler extends BaseAudioHandler {
     refreshServiceMediaItem(force: true, kind: MediaUpdateKind.track);
     _scheduleSessionAnnounce('load');
     _planNextTransition();
-    unawaited(_prepareGaplessNext());
+    if (!_exclusiveActive) {
+      unawaited(_prepareGaplessNext());
+    }
   }
 
   /// Turns the track into something the player can open: a cache file, a local
@@ -3150,7 +3200,7 @@ class MyAudioHandler extends BaseAudioHandler {
         playing: playing,
         processingState: .ready,
         speed: _player.state.rate,
-        updatePosition: _player.state.position,
+        updatePosition: getPosition(),
         queueIndex: _serviceQueueIndex,
       ),
     );
@@ -4555,11 +4605,16 @@ class MyAudioHandler extends BaseAudioHandler {
     final fadeEnabled = _fadeEnabled || longFadeIn > 0;
     if (fadeEnabled) {
       _cancelFade();
-      _player.setVolume(0);
+      _setPlayerVolume(0);
     } else {
       _restorePlayerVolume();
     }
-    _player.play();
+    if (_exclusiveActive) {
+      unawaited(usbDacExclusive.resume());
+      _startExclusiveTimer();
+    } else {
+      _player.play();
+    }
     if (fadeEnabled) {
       unawaited(_fadeTo(_volumeTarget, from: 0, duration: _fadeHalf));
     }
@@ -4605,7 +4660,7 @@ class MyAudioHandler extends BaseAudioHandler {
     if (song == null) {
       return;
     }
-    final duration = song.duration ?? _player.state.duration;
+    final duration = song.duration ?? getCurrentDuration();
     if (duration <= const Duration(seconds: 30)) {
       return;
     }
@@ -4628,6 +4683,7 @@ class MyAudioHandler extends BaseAudioHandler {
   /// A notification, a car and the OS lock screen read the position from the
   /// session; without a periodic update it only changes on play/pause/seek.
   void _startPositionTimer() {
+    if (_exclusiveActive) _startExclusiveTimer();
     _positionTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
       _positionState.writeAsString(getPosition().inMilliseconds.toString());
       playbackJournal.notePosition(getPosition());
@@ -4656,7 +4712,13 @@ class MyAudioHandler extends BaseAudioHandler {
     if (generation != _transportGeneration) {
       return;
     }
-    _player.pause();
+    if (_exclusiveActive) {
+      unawaited(usbDacExclusive.pause());
+      _exclusiveTimer?.cancel();
+      _exclusiveTimer = null;
+    } else {
+      _player.pause();
+    }
     _restorePlayerVolume();
     playbackJournal.notePosition(getPosition());
     unawaited(playbackJournal.flush());
@@ -4678,6 +4740,7 @@ class MyAudioHandler extends BaseAudioHandler {
     _restorePlayerVolume();
     await _endLoadGrace();
     await _endStallGrace();
+    await _stopExclusiveSession();
     _player.stop();
     await activateAudioSession(false);
     await updateIsPlaying(false);
@@ -4696,7 +4759,14 @@ class MyAudioHandler extends BaseAudioHandler {
   @override
   Future<void> seek(Duration position) async {
     updatePlaybackState(postion: position);
-    await _player.seek(position);
+    if (_exclusiveActive) {
+      _exclusivePosition = position < Duration.zero ? Duration.zero : position;
+      await usbDacExclusive.seek(_exclusivePosition.inMilliseconds / 1000.0);
+      _positionStreamCtrl.add(_exclusivePosition);
+      _updateCurrentLyricIndex(_exclusivePosition);
+    } else {
+      await _player.seek(position);
+    }
     // ensure position is updated
     await Future.delayed(Duration(milliseconds: 50));
     updateLyricsNotifier.value++;
@@ -4760,18 +4830,22 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   Stream<Duration> getPositionStream() {
-    return _player.stream.position;
+    return _positionStreamCtrl.stream;
   }
 
   Stream<Duration> getDurationStream() {
-    return _player.stream.duration;
+    return _durationStreamCtrl.stream;
   }
 
   Duration getPosition() {
+    if (_exclusiveActive) return _exclusivePosition;
     return _player.state.position;
   }
 
   Duration getCurrentDuration() {
+    if (_exclusiveActive && _exclusiveDuration > Duration.zero) {
+      return _exclusiveDuration;
+    }
     return _player.state.duration;
   }
 
@@ -4783,7 +4857,7 @@ class MyAudioHandler extends BaseAudioHandler {
     if (_playbackVolumeDucked) {
       _volumeBeforeDuck = _volumeTarget;
     }
-    _player.setVolume(
+    _setPlayerVolume(
       _playbackVolumeDucked ? duckedVolumeScaled * 100 : _volumeTarget,
     );
   }
@@ -4804,8 +4878,29 @@ class MyAudioHandler extends BaseAudioHandler {
   /// fade-out left it at zero. Never changes the volume setting itself.
   void _restorePlayerVolume() {
     _cancelFade();
-    _player.setVolume(_volumeTarget);
+    _setPlayerVolume(_volumeTarget);
   }
+
+  /// Single entry point for the app volume (0..100 scale). mpv always gets the
+  /// value; when the exclusive engine owns the output it gets the same level
+  /// (hardware DAC volume in system mode, software DSP gain otherwise).
+  void _setPlayerVolume(double value) {
+    _player.setVolume(value);
+    if (_exclusiveActive) {
+      _exclusiveVolumePercent = value.clamp(0.0, 100.0);
+      unawaited(
+        usbDacExclusive.setVolume(
+          volume: (value / 100).clamp(0.0, 1.0),
+          hardware: _exclusiveHardwareVolume,
+        ),
+      );
+    }
+  }
+
+  bool get _exclusiveHardwareVolume => usbOutputSettings.volumeMode == 'system';
+
+  double get _currentPlayerVolumePercent =>
+      _exclusiveActive ? _exclusiveVolumePercent : _player.state.volume;
 
   /// Ramps the player volume from where it is now to [target]. A newer ramp or
   /// transport command cancels this one, and the future still completes so a
@@ -4821,9 +4916,9 @@ class MyAudioHandler extends BaseAudioHandler {
     // A fade-in starts from silence explicitly: the player's reported volume
     // can still be the old value right after setVolume(0), which made the
     // "ramp" a no-op.
-    final start = from ?? _player.state.volume;
+    final start = from ?? _currentPlayerVolumePercent;
     if ((start - target).abs() < 0.5) {
-      _player.setVolume(target);
+      _setPlayerVolume(target);
       if (token == _fadeToken) {
         isAudioFadingNotifier.value = false;
       }
@@ -4850,11 +4945,11 @@ class MyAudioHandler extends BaseAudioHandler {
       elapsed += tickMs;
       final progress = (elapsed / totalMs).clamp(0.0, 1.0);
       final eased = 1 - math.pow(1 - progress, 3).toDouble();
-      _player.setVolume(start + (target - start) * eased);
+      _setPlayerVolume(start + (target - start) * eased);
       if (progress >= 1) {
         timer.cancel();
         _fadeTimer = null;
-        _player.setVolume(target);
+        _setPlayerVolume(target);
         if (token == _fadeToken) {
           isAudioFadingNotifier.value = false;
         }
@@ -4880,7 +4975,243 @@ class MyAudioHandler extends BaseAudioHandler {
   }
 
   void _applyPlaybackSpeed() {
+    if (_exclusiveActive) return;
     unawaited(_player.setRate(playbackSpeedNotifier.value));
+  }
+
+  // ---- Exclusive USB DAC playback ----
+
+  String? _exclusiveCandidatePath(MyAudioMetadata song) {
+    if (song.cacheExist && !(isStreamSource && lanDirectActive)) {
+      return song.cachePath;
+    }
+    if (sourceType == SourceType.local) return song.path;
+    return null;
+  }
+
+  bool _isExclusiveCandidate(MyAudioMetadata song) {
+    if (!Platform.isAndroid) return false;
+    if (!usbDacService.info.connected || !usbDacService.info.hasPermission) {
+      return false;
+    }
+    if (!usbOutputSettings.enabled) return false;
+    if (_exclusiveBlockedSongId != null &&
+        _exclusiveBlockedSongId == song.id) {
+      return false;
+    }
+    final path = _exclusiveCandidatePath(song);
+    if (path == null) return false;
+    final lower = path.toLowerCase();
+    return lower.endsWith('.flac') || lower.endsWith('.wav');
+  }
+
+  Map<String, dynamic>? _exclusiveDspPayload() {
+    if (!dspSettings.enabled) return null;
+    final bands = dspSettings.bands;
+    return {
+      'enabled': true,
+      'preamp': dspSettings.effectivePreamp,
+      'freqs': [for (final b in bands) b.freq],
+      'gains': [
+        for (final b in bands)
+          b.enabled && !DspSettings.isPassType(b.type) ? b.gain : 0.0,
+      ],
+      'qs': [for (final b in bands) b.q],
+      'types': [for (final b in bands) b.type.index],
+      'comp': {
+        'enabled': dspSettings.dynamics.enabled,
+        'threshold': dspSettings.dynamics.thresholdDb,
+        'ratio': dspSettings.dynamics.ratio,
+        'attack': dspSettings.dynamics.attackMs,
+        'release': dspSettings.dynamics.releaseMs,
+        'makeup': dspSettings.dynamics.makeupDb,
+      },
+    };
+  }
+
+  Future<bool> _startExclusiveTrack(
+    MyAudioMetadata song,
+    String path, {
+    Duration? start,
+    required bool fadeEnabled,
+  }) async {
+    _exclusiveOpening = true;
+    final generation = ++_exclusivePlayGeneration;
+    _exclusiveTimer?.cancel();
+    _exclusiveTimer = null;
+    final wasActive = _exclusiveActive;
+    _exclusiveActive = false;
+    _exclusiveEndScheduled = false;
+    try {
+      // mpv has to release the audio route before libusb claims the DAC.
+      _player.stop();
+      if (wasActive) {
+        await usbDacExclusive.stop();
+      }
+      await dspSettings.ensureLoaded();
+      await usbOutputSettings.ensureLoaded();
+      final opened = await usbDacExclusive.open(
+        fgMs: usbOutputSettings.bufferMs,
+        bgMs: usbOutputSettings.backgroundBufferMs,
+      );
+      if (!opened || generation != _exclusivePlayGeneration) {
+        await usbDacExclusive.close();
+        _exclusiveOpening = false;
+        return false;
+      }
+      double initialVolume = _volumeTarget;
+      if (_playbackVolumeDucked) initialVolume = duckedVolumeScaled * 100;
+      if (fadeEnabled) initialVolume = 0;
+      final code = await usbDacExclusive.play(
+        path: path,
+        volume: (initialVolume / 100).clamp(0.0, 1.0),
+        hardware: _exclusiveHardwareVolume,
+        fgMs: usbOutputSettings.bufferMs,
+        bgMs: usbOutputSettings.backgroundBufferMs,
+        dsp: _exclusiveDspPayload(),
+      );
+      if (code != 0 || generation != _exclusivePlayGeneration) {
+        logger.output('[usb-exclusive] engine refused $path code=$code');
+        if (code == -2 || code == -1) _exclusiveBlockedSongId = song.id;
+        await usbDacExclusive.close();
+        _exclusiveOpening = false;
+        return false;
+      }
+      final engineSeconds = await usbDacExclusive.duration();
+      _exclusiveDuration = engineSeconds > 0.2
+          ? Duration(milliseconds: (engineSeconds * 1000).round())
+          : (song.duration ?? Duration.zero);
+      _exclusivePosition = start ?? Duration.zero;
+      _exclusiveActive = true;
+      _exclusiveOpening = false;
+      _exclusivePath = path;
+      _exclusiveVolumePercent = initialVolume.clamp(0.0, 100.0);
+      _exclusiveEndScheduled = false;
+      if (start != null && start > Duration.zero) {
+        await usbDacExclusive.seek(start.inMilliseconds / 1000.0);
+      }
+      if (!isPlayingNotifier.value) {
+        await usbDacExclusive.pause();
+      }
+      _durationStreamCtrl.add(_exclusiveDuration);
+      _positionStreamCtrl.add(_exclusivePosition);
+      if (isPlayingNotifier.value) _startExclusiveTimer();
+      return true;
+    } catch (e) {
+      logger.output('[usb-exclusive] start failed: $e');
+      await usbDacExclusive.close();
+      _exclusiveActive = false;
+      _exclusiveOpening = false;
+      return false;
+    }
+  }
+
+  void _startExclusiveTimer() {
+    _exclusiveTimer?.cancel();
+    _exclusiveTimer = Timer.periodic(const Duration(milliseconds: 200), (
+      _,
+    ) async {
+      if (!_exclusiveActive) return;
+      final seconds = await usbDacExclusive.position();
+      if (!_exclusiveActive) return;
+      final pos = Duration(milliseconds: (seconds * 1000).round());
+      if (pos != _exclusivePosition) {
+        _exclusivePosition = pos;
+        _positionStreamCtrl.add(pos);
+        _updateCurrentLyricIndex(pos);
+        _enforceAbLoop(pos);
+        _maybeStartTrackFade(pos, _exclusiveDuration);
+      }
+      if (await usbDacExclusive.isFinished()) {
+        unawaited(_onExclusiveFinished());
+      }
+    });
+  }
+
+  Future<void> _stopExclusiveSession() async {
+    if (!_exclusiveActive && !_exclusiveOpening) return;
+    _exclusiveActive = false;
+    _exclusiveOpening = false;
+    _exclusivePlayGeneration++;
+    _exclusiveTimer?.cancel();
+    _exclusiveTimer = null;
+    _exclusivePath = null;
+    _exclusivePosition = Duration.zero;
+    _exclusiveDuration = Duration.zero;
+    await usbDacExclusive.close();
+  }
+
+  Future<void> _fallbackFromExclusive(String reason) async {
+    if (!_exclusiveActive && !_exclusiveOpening) return;
+    final song = currentSongNotifier.value;
+    final pos = _exclusivePosition;
+    final wasOpening = _exclusiveOpening;
+    _exclusiveActive = false;
+    _exclusiveOpening = false;
+    _exclusivePlayGeneration++;
+    _exclusiveTimer?.cancel();
+    _exclusiveTimer = null;
+    _exclusivePath = null;
+    await usbDacExclusive.close();
+    if (wasOpening) return;
+    if (song == null) return;
+    if (reason == 'incompatible' || reason == 'file' || reason == 'stall') {
+      _exclusiveBlockedSongId = song.id;
+    }
+    _loading = false;
+    final resumePos =
+        (reason == 'disconnected' || reason == 'stall' || reason == 'switch-off') &&
+            pos > const Duration(seconds: 1)
+        ? pos
+        : null;
+    logger.output('[usb-exclusive] fallback to mpv ($reason)');
+    await load(start: resumePos);
+  }
+
+  void _onExclusiveEngineEvent(Map<String, dynamic> event) {
+    final type = '${event['type'] ?? ''}';
+    switch (type) {
+      case 'finished':
+        if (_exclusiveActive) unawaited(_onExclusiveFinished());
+      case 'incompatible':
+        final id = currentSongNotifier.value?.id;
+        if (id != null) _exclusiveBlockedSongId = id;
+        logger.output(
+          '[usb-exclusive] format refused: ${event['reason']}',
+        );
+      case 'stall':
+        logger.output('[usb-exclusive] USB stall fault, falling back to mpv');
+        unawaited(_fallbackFromExclusive('stall'));
+      case 'disconnected':
+        logger.output('[usb-exclusive] DAC detached, falling back to mpv');
+        unawaited(_fallbackFromExclusive('disconnected'));
+      default:
+        break;
+    }
+  }
+
+  Future<void> _onExclusiveFinished() async {
+    if (!_exclusiveActive || _exclusiveEndScheduled) return;
+    if (_hasSwitchInFlight() || loadingSong || _loading) return;
+    _exclusiveEndScheduled = true;
+    _exclusiveTimer?.cancel();
+    _exclusiveTimer = null;
+    final song = currentSongNotifier.value;
+    if (song == null) return;
+    if (_exclusiveDuration > Duration.zero) {
+      _exclusivePosition = _exclusiveDuration;
+    }
+    _positionStreamCtrl.add(_exclusivePosition);
+    if (playModeNotifier.value == 2) {
+      _loading = false;
+      _completionLog('exclusive track finished, repeat one');
+      await load();
+    } else {
+      _autoAdvanceCount++;
+      _completedAdvanceCount++;
+      _completionLog('exclusive track finished, advancing');
+      await skipToNext(automatic: true);
+    }
   }
 
   Timer? _dspDebounce;
@@ -4888,6 +5219,15 @@ class MyAudioHandler extends BaseAudioHandler {
   /// DSP edits arrive from sliders at high frequency; coalesce them so the
   /// mpv filter chain is rebuilt at most a few times a second.
   void _onDspChanged() {
+    if (_exclusiveActive &&
+        !(usbDacService.info.connected && usbDacService.info.hasPermission)) {
+      unawaited(_fallbackFromExclusive('disconnected'));
+      return;
+    }
+    if (_exclusiveActive && !usbOutputSettings.enabled) {
+      unawaited(_fallbackFromExclusive('switch-off'));
+      return;
+    }
     _dspDebounce?.cancel();
     _dspDebounce = Timer(const Duration(milliseconds: 150), applyEqualizer);
   }
@@ -4921,7 +5261,22 @@ class MyAudioHandler extends BaseAudioHandler {
       usb && usbOutputSettings.channelFallback ? 'stereo' : 'auto',
     );
     if (usbOutputSettings.volumeMode == 'software') {
-      await _player.setVolume(usbOutputSettings.volume * 100);
+      _setPlayerVolume(usbOutputSettings.volume * 100);
+    }
+    if (_exclusiveActive) {
+      unawaited(usbDacExclusive.setDsp(_exclusiveDspPayload()));
+      unawaited(
+        usbDacExclusive.configure(
+          fgMs: usbOutputSettings.bufferMs,
+          bgMs: usbOutputSettings.backgroundBufferMs,
+        ),
+      );
+      unawaited(
+        usbDacExclusive.setVolume(
+          volume: (_currentPlayerVolumePercent / 100).clamp(0.0, 1.0),
+          hardware: _exclusiveHardwareVolume,
+        ),
+      );
     }
     saveEqualizerState();
     usbOutputSettings.save();
@@ -4931,6 +5286,12 @@ class MyAudioHandler extends BaseAudioHandler {
   /// playhead), in milliseconds. Returns null when nothing is buffered or the
   /// property is unavailable, so the UI can show a real, fluctuating value.
   Future<double?> readBufferLevel() async {
+    if (_exclusiveActive) {
+      final snap = await usbDacExclusive.snapshot();
+      final ms = (snap['waterlineMs'] as num?)?.toDouble();
+      if (ms == null || ms <= 0) return null;
+      return ms;
+    }
     final platform = _player.platform;
     if (platform is! NativePlayer) return null;
     try {
@@ -4946,6 +5307,17 @@ class MyAudioHandler extends BaseAudioHandler {
   /// Live output parameters mpv reports (format / rate / channels), used by
   /// the DAC signal-path view.
   Future<Map<String, dynamic>> readAudioOutParams() async {
+    if (_exclusiveActive) {
+      final snap = await usbDacExclusive.snapshot();
+      final bit = (snap['bitDepth'] as num?)?.toInt() ?? 0;
+      final rate = (snap['sampleRate'] as num?)?.toInt() ?? 0;
+      final ch = (snap['channels'] as num?)?.toInt() ?? 2;
+      return {
+        'format': bit > 0 ? '${bit}bit PCM' : 'PCM',
+        'samplerate': rate > 0 ? rate : null,
+        'channels': ch,
+      };
+    }
     final platform = _player.platform;
     if (platform is! NativePlayer) return {};
     try {

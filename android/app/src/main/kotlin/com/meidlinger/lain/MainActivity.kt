@@ -31,6 +31,7 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
 
     private var audioFocusController: AudioFocusController? = null
     private var usbDacController: UsbDacController? = null
+    private var usbExclusiveController: UsbExclusiveController? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -38,6 +39,10 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
         // USB DAC auto-detection / capability reporting. Observation only; the
         // OS keeps owning audio routing so non-DAC playback is untouched.
         usbDacController = UsbDacController(this).also {
+            it.register(flutterEngine.dartExecutor.binaryMessenger)
+        }
+        // Exclusive libusb playback for local FLAC/WAV while a DAC is attached.
+        usbExclusiveController = UsbExclusiveController(this).also {
             it.register(flutterEngine.dartExecutor.binaryMessenger)
         }
 
@@ -337,6 +342,8 @@ class MainActivity: AudioServiceActivity(), GamepadsCompatibleActivity {
         audioFocusController = null
         usbDacController?.unregister()
         usbDacController = null
+        usbExclusiveController?.release()
+        usbExclusiveController = null
         super.onDestroy()
     }
 }

@@ -805,6 +805,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usbDacBufferLevel => '当前缓冲水位';
 
   @override
+  String get usbDacLiveWaterline => '前台实时水位';
+
+  @override
   String get usbDacBackgroundBuffer => '后台缓冲区';
 
   @override
