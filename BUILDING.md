@@ -11,8 +11,8 @@
 ```json
 {
   "versionName": "1.0.0-beta1",
-  "nextBuildNumber": 949324,
-  "lastVersionCode": 951323
+  "nextBuildNumber": 949325,
+  "lastVersionCode": 951324
 }
 ```
 
@@ -46,7 +46,9 @@ versionCode 由 build number 加 ABI 偏移得到（Flutter 的分包规则）�
 | Android SDK | platform `android-37.0`、build-tools `37.0.0`、NDK（版本取 `flutter.ndkVersion`）、CMake |
 | Gradle | 使用工程自带的 wrapper，不要另装 |
 
-`android/app/build.gradle.kts` 固定 `compileSdk = 37` 与 `compileSdkMinor = 0`。SDK 把 platform 37 安装为 `android-37.0` 目录，`compileSdkMinor` 让 AGP 按 `android-37.0` 解析；不要手动把目录改名为 `android-37`。
+`android/app/build.gradle.kts` 固定 `compileSdk = 37` 与 `compileSdkMinor = 0`。
+
+`android/app/build.gradle.kts` 通过 `externalNativeBuild.cmake` 编译 `android/app/src/main/cpp/usbdac`（tsrossa USB 音频引擎 + 随仓库提供的 libusb 1.0.30 源码），产物为 `liblainusb.so`。构建不联网下载依赖；libusb 采用 LGPL-2.1，tsrossa 引擎采用 Apache-2.0，许可证见 `usbdac/LICENSE.tsrossa` 与 `usbdac/libusb/COPYING`。SDK 把 platform 37 安装为 `android-37.0` 目录，`compileSdkMinor` 让 AGP 按 `android-37.0` 解析；不要手动把目录改名为 `android-37`。
 
 ---
 

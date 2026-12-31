@@ -62,10 +62,13 @@
 | 951321 | 1.0.0-beta1 | `81cb3b8` | 修复缓冲水位假数据改用真实缓存水位；USB DAC 加独占开关；均衡器改为一键预设库 + 长按拖拽推子；重命名「均衡器调整」并移除说明小字 |
 | 951322 | 1.0.0-beta1 | `2602d46` | 内置 AutoEQ 8850 个耳机配置库（搜索/类型/来源/品牌筛选，一键应用）；修复架式滤波系数导致曲线贴底；插入 USB DAC 自动弹授权提示 |
 | 951323 | 1.0.0-beta1 | `e1e681a` | 修复推子长按跳值、点图误改增益；AutoEQ 频段按频率升序排列；USB DAC 授权改为轮询兜底自动弹窗 |
+| 951324 | 1.0.0-beta1 | `c9f9e3f` | 原生 USB DAC 独占引擎（libusb 直连，本地 FLAC/WAV），真实前台缓冲水位与前台/后台缓冲配置生效；其余场景回退 mpv |
 
 ## 951232 起的逐步记录
 
-- 规范产物是 arm64 split APK；最近一次是 versionCode 951323（已核对 `aapt dump badging`，APK 约 69MB，SHA-256 `eaf6057c1f083fbbbb7a4b2178b4424dba49c8a4d0ac0abf8addfe2fc8aab564`），在 951232 的基础上：
+- 规范产物是 arm64 split APK；最近一次是 versionCode 951324（已核对 `aapt dump badging`，versionName `1.0.0-beta1`，APK 约 70MB，SHA-256 `81c635969b053cf9d3446465c5ea2cbca1420161992aaae9a345c3bcd07d0b17`），在 951232 的基础上：
+  - 951324：原生 USB DAC 独占引擎与真实缓冲水位（提交）：把参考工程 tsrossa 的 C++ USB Audio Class 引擎（dr_flac/dr_wav 解码、UAC1/UAC2 协商、libusb isochronous 传输、PEQ/压缩）与 libusb 1.0.30 源码内嵌到 `android/app/src/main/cpp/usbdac`，通过 CMake 编译为 `liblainusb.so`，JNI 类为 `com.meidlinger.lain.audio.UsbAudioEngine`。新增 `UsbExclusiveController` 与原 `com.meidlinger.lain.usb_exclusive` 通道：插入 DAC、已授权、USB 输出总开关开启且当前是本地 FLAC/WAV 时，由原生引擎直接向 DAC 输出，绕过 Android AudioFlinger；其余格式、在线流、非 DAC 路由、关闭开关或任何失败/断开/卡顿/格式拒绝时立即关闭会话并回退 mpv 原链路。前台缓冲配置映射为 USB 等时传输入队几何（按设备帧率换算 transfers × packets，50–1500ms 目标），后台缓冲配置限制解码环形缓冲的预读窗口与起始预读（真实生效）；传输状态页在独占播放时显示实时前台水位（解码待播帧 + 已提交 URB 队列 + DSP 前视，每 200ms 从引擎读取的真实值），后台缓冲水位仍按原 mpv 缓存显示。独占时位置/时长流、歌词、进度条、A/B 循环、淡入淡出、音量（系统模式走 UAC 硬件音量、软件模式走引擎 DSP 音量）、自动下一首/单曲循环和当前 EQ（峰值/低架/高架 + 压缩器）都接入引擎。限制：独占仅支持本地 FLAC/WAV；低通/高通/陷波滤波在引擎中不生效；输出采样率/位深度下拉只作用于 mpv 链路，独占时由引擎按文件格式与 DAC 能力协商；本机无真机，USB 独占与水位需真机确认。
+
   - 951233：统一歌曲信息弹窗——在线源只读复用本地布局并新增「刷新标签缓存」（`8e69f5e`），移除信息里的原始歌词行，本地源不显示刷新按钮；
   - 951234：自动逐字歌词保留英文单词间空格，自动逐字缓存版本升到 2（`764b324`）；
   - 951235：本地音乐广播支持封面方式与自定义歌词布局，歌曲广播设置页预览默认实时（`c581b31`）；在线源广播路径未改；
