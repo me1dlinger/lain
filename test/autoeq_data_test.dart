@@ -6,9 +6,9 @@ import 'package:lain/base/data/dsp.dart';
 
 void main() {
   test('bundled AutoEQ asset has 8850 profiles and applies correctly', () {
-    final json = jsonDecode(
-      File('assets/autoeq/autoeq.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final json =
+        jsonDecode(File('assets/autoeq/autoeq.json').readAsStringSync())
+            as Map<String, dynamic>;
     final items = json['items'] as List;
     expect(items.length, 8850);
     expect(json['count'], 8850);
@@ -29,14 +29,17 @@ void main() {
     expect(dsp.autoEqName, '${first['n']}');
     expect(dsp.bands.first.freq, closeTo(105, 0.01));
     expect(dsp.bands.first.type, DspFilterType.lowShelf);
+    for (var i = 1; i < dsp.bands.length; i++) {
+      expect(dsp.bands[i].freq, greaterThanOrEqualTo(dsp.bands[i - 1].freq));
+    }
     expect(dsp.buildFilterGraph(), contains('bass='));
     expect(dsp.buildFilterGraph(), contains('equalizer='));
   });
 
   test('applying a built-in preset resets AutoEQ band shapes', () {
-    final json = jsonDecode(
-      File('assets/autoeq/autoeq.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final json =
+        jsonDecode(File('assets/autoeq/autoeq.json').readAsStringSync())
+            as Map<String, dynamic>;
     final first = (json['items'] as List).first as Map;
     final dsp = DspSettings();
     dsp.applyAutoEqProfile(

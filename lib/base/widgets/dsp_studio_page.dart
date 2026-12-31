@@ -22,6 +22,9 @@ class DspStudioPage extends StatefulWidget {
 class _DspStudioPageState extends State<DspStudioPage> {
   int _tab = 0;
   int _selectedBand = 5;
+  int? _dragBand;
+  double _dragStartGain = 0;
+  double? _dragStartY;
 
   DspSettings get _dsp => dspSettings;
 
@@ -274,8 +277,50 @@ class _DspStudioPageState extends State<DspStudioPage> {
               builder: (context, constraints) {
                 final size = Size(constraints.maxWidth, 170);
                 return GestureDetector(
-                  onPanDown: (d) => _dragGraph(d.localPosition, size),
-                  onPanUpdate: (d) => _dragGraph(d.localPosition, size),
+                  onTapUp: (d) {
+                    // A tap only selects the nearest band; it never jumps the
+                    // node's gain to the tap position.
+                    final index = _nearestBand(d.localPosition, size);
+                    if (index != null) {
+                      setState(() => _selectedBand = index);
+                    }
+                  },
+                  onPanStart: (d) {
+                    final index = _nearestBand(
+                      d.localPosition,
+                      size,
+                      maxDistance: 32,
+                    );
+                    if (index == null) {
+                      _dragBand = null;
+                      return;
+                    }
+                    tryVibrateLight();
+                    setState(() {
+                      _selectedBand = index;
+                      _dragBand = index;
+                      _dragStartGain = _dsp.bands[index].gain;
+                      _dragStartY = d.localPosition.dy;
+                    });
+                  },
+                  onPanUpdate: (d) {
+                    final band = _dragBand;
+                    final startY = _dragStartY;
+                    if (band == null || startY == null) return;
+                    final deltaY = d.localPosition.dy - startY;
+                    final next = (_dragStartGain - deltaY / size.height * 24)
+                        .clamp(-12.0, 12.0);
+                    _dsp.bands[band].gain = next;
+                    _changed();
+                  },
+                  onPanEnd: (_) {
+                    _dragBand = null;
+                    _dragStartY = null;
+                  },
+                  onPanCancel: () {
+                    _dragBand = null;
+                    _dragStartY = null;
+                  },
                   child: ClipRect(
                     child: CustomPaint(
                       size: size,
@@ -346,33 +391,28 @@ class _DspStudioPageState extends State<DspStudioPage> {
     );
   }
 
-  void _dragGraph(Offset local, Size size) {
-    final freq = _xToFreq(local.dx, size.width);
+  int? _nearestBand(
+    Offset local,
+    Size size, {
+    double maxDistance = double.infinity,
+  }) {
     var best = 0;
     var bestDist = double.infinity;
     for (var i = 0; i < _dsp.bands.length; i++) {
-      final d = (_log(_dsp.bands[i].freq) - _log(freq)).abs();
+      final b = _dsp.bands[i];
+      final x =
+          ((_log(b.freq) - _log(20)) / (_log(20000) - _log(20))) * size.width;
+      final y = ((12 - b.gain.clamp(-12.0, 12.0)) / 24) * size.height;
+      final d = (local - Offset(x, y)).distance;
       if (d < bestDist) {
         bestDist = d;
         best = i;
       }
     }
-    final gain = _yToGain(local.dy, size.height);
-    _dsp.bands[best].gain = gain;
-    _selectedBand = best;
-    _changed();
+    return bestDist <= maxDistance ? best : null;
   }
 
   static double _log(double f) => math.log(f) / math.ln10;
-  static double _xToFreq(double x, double w) {
-    final t = (x / w).clamp(0.0, 1.0);
-    return math.pow(10, _log(20) + t * (_log(20000) - _log(20))).toDouble();
-  }
-
-  static double _yToGain(double y, double h) {
-    final t = (y / h).clamp(0.0, 1.0);
-    return 12 - t * 24;
-  }
 
   Widget _faders(AppLocalizations l10n) {
     return _card(
@@ -1009,7 +1049,7 @@ class _ResponsePainter extends CustomPainter {
 /// A vertical fader that only starts changing after a long press, so swiping
 /// the page (or the fader row) never accidentally edits the EQ. Tap selects the
 /// band, double-tap centres it.
-class _VerticalFader extends StatelessWidget {
+class _VerticalFader extends StatefulWidget {
   final double value;
   final bool selected;
   final bool enabled;
@@ -1031,37 +1071,63 @@ class _VerticalFader extends StatelessWidget {
   });
 
   @override
+  State<_VerticalFader> createState() => _VerticalFaderState();
+}
+
+class _VerticalFaderState extends State<_VerticalFader> {
+  double _height = 0;
+  double? _startValue;
+  double? _startY;
+
+  void _begin(LongPressStartDetails d) {
+    tryVibrateLight();
+    widget.onSelect();
+    setState(() {
+      _startValue = widget.value;
+      _startY = d.localPosition.dy;
+    });
+  }
+
+  void _update(LongPressMoveUpdateDetails d) {
+    final startValue = _startValue;
+    final startY = _startY;
+    if (startValue == null || startY == null || _height <= 12) return;
+    final usable = _height - 12;
+    final deltaY = d.localPosition.dy - startY;
+    final next = (startValue - (deltaY / usable) * 24).clamp(-12.0, 12.0);
+    widget.onChanged(next);
+  }
+
+  void _end(LongPressEndDetails d) {
+    setState(() {
+      _startValue = null;
+      _startY = null;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = constraints.maxHeight;
-        void update(Offset local) {
-          if (height <= 0) return;
-          final usable = height - 12;
-          final t = (1 - (local.dy - 6) / usable).clamp(0.0, 1.0);
-          onChanged(-12 + t * 24);
-        }
-
+        _height = constraints.maxHeight;
         return Semantics(
           button: true,
-          label: '${value.toStringAsFixed(1)} dB',
+          label: '${widget.value.toStringAsFixed(1)} dB',
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: onSelect,
-            onDoubleTap: onReset,
-            onLongPressStart: (d) {
-              tryVibrateLight();
-              onSelect();
-            },
-            onLongPressMoveUpdate: (d) => update(d.localPosition),
+            onTap: widget.onSelect,
+            onDoubleTap: widget.onReset,
+            onLongPressStart: _begin,
+            onLongPressMoveUpdate: _update,
+            onLongPressEnd: _end,
             child: CustomPaint(
-              size: Size(constraints.maxWidth, height),
+              size: Size(constraints.maxWidth, constraints.maxHeight),
               painter: _FaderPainter(
-                value: value,
-                selected: selected,
-                enabled: enabled,
-                trackColor: trackColor,
-                activeColor: activeColor,
+                value: widget.value,
+                selected: widget.selected,
+                enabled: widget.enabled,
+                trackColor: widget.trackColor,
+                activeColor: widget.activeColor,
               ),
             ),
           ),

@@ -11,6 +11,8 @@ import android.hardware.usb.UsbManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
@@ -24,19 +26,26 @@ class UsbDacController(private val context: Context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var eventSink: EventChannel.EventSink? = null
     private var registered = false
+    private var requestedDeviceId: Int? = null
 
     private val permissionAction = "com.meidlinger.lain.USB_PERMISSION"
+    private val handler = Handler(Looper.getMainLooper())
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
             when (intent.action) {
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                    requestedDeviceId = null
                     emit("attached")
-                    // Ask for access as soon as the DAC is plugged in, so the
-                    // system prompt appears without opening the DAC page.
-                    requestPermission()
+                    // Ask as soon as the DAC is plugged in. Fall back to the
+                    // periodic check below if the device list is not ready yet.
+                    val device = deviceFromIntent(intent) ?: usbAudioDevice()
+                    requestPermission(device)
                 }
-                UsbManager.ACTION_USB_DEVICE_DETACHED -> emit("detached")
+                UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    requestedDeviceId = null
+                    emit("detached")
+                }
                 permissionAction -> {
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
                     emit(if (granted) "permission_granted" else "permission_denied")
@@ -45,12 +54,31 @@ class UsbDacController(private val context: Context) {
         }
     }
 
+    /**
+     * OEMs do not always deliver USB attach broadcasts to background receivers.
+     * Poll cheaply while the app process is alive, and request access once per
+     * attached device so the system dialog shows up without visiting the page.
+     */
+    private val permissionCheck = object : Runnable {
+        override fun run() {
+            if (!registered) return
+            val device = usbAudioDevice()
+            if (device == null) {
+                requestedDeviceId = null
+            } else if (!usbManager.hasPermission(device) && requestedDeviceId != device.deviceId) {
+                requestPermission(device)
+            }
+            handler.postDelayed(this, 1200)
+        }
+    }
+
     fun register(messenger: io.flutter.plugin.common.BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getDacInfo" -> result.success(buildInfo())
                 "requestPermission" -> {
-                    requestPermission()
+                    // Manual tap always re-asks, even after a previous denial.
+                    requestPermission(force = true)
                     result.success(true)
                 }
                 "getVolume" -> result.success(readVolume())
@@ -88,16 +116,14 @@ class UsbDacController(private val context: Context) {
             context.registerReceiver(receiver, filter)
         }
         registered = true
-        // If a DAC was already attached when the app opened, prompt once here.
-        val existing = usbAudioDevice()
-        if (existing != null && !usbManager.hasPermission(existing)) {
-            requestPermission()
-        }
+        // Wait until the activity is resumed before asking for permission.
+        handler.postDelayed(permissionCheck, 800)
     }
 
     fun unregister() {
         if (!registered) return
         registered = false
+        handler.removeCallbacks(permissionCheck)
         try {
             context.unregisterReceiver(receiver)
         } catch (_: Exception) {
@@ -113,6 +139,19 @@ class UsbDacController(private val context: Context) {
         info.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
             info.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
             info.type == AudioDeviceInfo.TYPE_USB_ACCESSORY
+
+    private fun deviceFromIntent(intent: Intent): UsbDevice? {
+        return try {
+            if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun usbAudioDevice(): UsbDevice? {
         for (device in usbManager.deviceList.values) {
@@ -159,12 +198,18 @@ class UsbDacController(private val context: Context) {
         return mapOf("value" to value, "db" to db, "max" to max, "current" to cur)
     }
 
-    private fun requestPermission() {
-        val device = usbAudioDevice() ?: return
+    private fun requestPermission(
+        device: UsbDevice? = usbAudioDevice(),
+        force: Boolean = false
+    ) {
+        if (device == null) return
         if (usbManager.hasPermission(device)) {
+            requestedDeviceId = device.deviceId
             emit("permission_granted")
             return
         }
+        if (!force && requestedDeviceId == device.deviceId) return
+        requestedDeviceId = device.deviceId
         val flags = if (Build.VERSION.SDK_INT >= 31) {
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         } else {

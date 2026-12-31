@@ -455,20 +455,35 @@ class DspSettings extends ChangeNotifier {
     for (var i = 0; i < bands.length; i++) {
       bands[i] = _flatBand(i)..enabled = false;
     }
-    for (var i = 0; i < rawBands.length && i < bands.length; i++) {
-      final item = rawBands[i];
+    final parsed =
+        <({DspFilterType type, double freq, double gain, double q})>[];
+    for (final item in rawBands) {
       if (item is! List || item.length < 4) continue;
+      parsed.add((
+        type:
+            DspFilterType.values[(item[0] as num).toInt().clamp(
+              0,
+              DspFilterType.values.length - 1,
+            )],
+        freq: (item[1] as num).toDouble(),
+        gain: (item[2] as num).toDouble(),
+        q: (item[3] as num).toDouble(),
+      ));
+    }
+    // AutoEQ lists filters in optimization order, not by frequency. Sort them
+    // so the horizontal faders read low -> high like every other preset.
+    parsed.sort((a, b) => a.freq.compareTo(b.freq));
+    for (var i = 0; i < parsed.length && i < bands.length; i++) {
       final b = bands[i];
-      b.type =
-          DspFilterType.values[(item[0] as num).toInt().clamp(
-            0,
-            DspFilterType.values.length - 1,
-          )];
-      b.freq = (item[1] as num).toDouble();
-      b.gain = (item[2] as num).toDouble();
-      b.q = (item[3] as num).toDouble();
+      b.type = parsed[i].type;
+      b.freq = parsed[i].freq;
+      b.gain = parsed[i].gain;
+      b.q = parsed[i].q;
       b.enabled = true;
     }
+    // Keep every slot in ascending frequency order, including trailing unused
+    // slots, so the fader row always reads low -> high.
+    bands.sort((a, b) => a.freq.compareTo(b.freq));
     preampDb = preamp;
     autoClip = false;
     enabled = true;
